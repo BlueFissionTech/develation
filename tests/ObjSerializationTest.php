@@ -3,21 +3,40 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Obj;
+use BlueFission\Behavioral\Behaviors\Event;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Characterizes the trusted native serialization contract independently of Mem.
+ * Covers trusted native serialization of Obj value state, independently of Mem.
  */
 class ObjSerializationTest extends TestCase
 {
     public function testFreshObjectRoundTripsThroughNativeSerialization(): void
     {
         $original = new Obj();
+        $original->field('name', 'Ada')->field('count', 3);
 
         // This payload is produced locally, never supplied by an untrusted source.
         $serialized = serialize($original);
         $restored = unserialize($serialized);
 
         $this->assertInstanceOf(Obj::class, $restored);
+        $this->assertSame('Ada', $restored->field('name'));
+        $this->assertSame(3, $restored->field('count'));
+    }
+
+    public function testRuntimeObserversCanBeReattachedAfterRoundTrip(): void
+    {
+        $original = new Obj();
+        $original->when(Event::CHANGE, static function (): void {});
+        $restored = unserialize(serialize($original));
+        $changes = 0;
+
+        $restored->when(Event::CHANGE, function () use (&$changes): void {
+            $changes++;
+        });
+        $restored->field('name', 'Grace');
+
+        $this->assertGreaterThan(0, $changes);
     }
 }
