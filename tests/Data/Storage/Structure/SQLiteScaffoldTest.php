@@ -67,9 +67,14 @@ class SQLiteScaffoldTest extends TestCase
             $this->assertTrue(SQLiteLink::tableExists('fixture', $target));
             $this->assertFalse(SQLiteLink::tableExists('fixture', $other));
 
-            SQLiteScaffold::create('fixture', function (SQLiteStructure $structure): void {
-                $structure->text('label');
-            }, $link);
+            try {
+                SQLiteScaffold::create('fixture', function (SQLiteStructure $structure): void {
+                    $structure->text('label');
+                }, $link);
+                $this->fail('A failed borrowed create should throw a catchable exception.');
+            } catch (\RuntimeException $failure) {
+                $this->assertStringContainsString('already exists', $failure->getMessage());
+            }
             $this->assertNotSame(SQLiteLink::STATUS_SUCCESS, $link->status());
 
             SQLiteScaffold::delete('fixture', $link);
@@ -170,6 +175,42 @@ class SQLiteScaffoldTest extends TestCase
             'info' => SQLiteLink::STATUS_SUCCESS,
             'data' => ['entity' => 'fixture', 'operation' => 'delete'],
         ]], $events);
+    }
+
+    public function testFailedBorrowedCreateEmitsMetadataAndThrowsForThatOperation(): void
+    {
+        $directory = TestEnvironment::tempDir('sqlite_scaffold');
+        $this->tempDirectories[] = $directory;
+        $link = $this->linkFor($directory . DIRECTORY_SEPARATOR . 'failure.sqlite');
+
+        $failures = [];
+        $link->when(Event::FAILURE, function ($behavior, $meta) use (&$failures): void {
+            $failures[] = $meta;
+        });
+
+        SQLiteScaffold::create('fixture', function (SQLiteStructure $structure): void {
+            $structure->text('label');
+        }, $link);
+
+        $exception = null;
+        try {
+            SQLiteScaffold::create('fixture', function (SQLiteStructure $structure): void {
+                $structure->text('label');
+            }, $link);
+        } catch (\RuntimeException $failure) {
+            $exception = $failure;
+        }
+
+        $this->assertInstanceOf(\RuntimeException::class, $exception);
+        $this->assertStringContainsString('already exists', $exception->getMessage());
+        $this->assertCount(1, $failures);
+        $this->assertInstanceOf(Meta::class, $failures[0]);
+        $this->assertSame(Action::CREATE, $failures[0]->when->name());
+        $this->assertSame(['entity' => 'fixture', 'operation' => 'create'], $failures[0]->data);
+        $this->assertStringContainsString('already exists', $failures[0]->info);
+
+        $this->assertSame(SQLiteLink::STATUS_SUCCESS, $link->query('SELECT 1')->status());
+        $this->assertStringContainsString('already exists', $exception->getMessage());
     }
 
     private function linkFor(string $database): SQLiteLink

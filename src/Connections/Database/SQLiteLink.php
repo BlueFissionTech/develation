@@ -35,6 +35,7 @@ class SQLiteLink extends Connection implements IConfigurable
     private $_last_row;
     protected $_database_key = null;
     private bool $_connection_acquired = false;
+    private $_result_statement = null;
 
     // property to store the configuration
     protected $_config = [
@@ -88,6 +89,7 @@ class SQLiteLink extends Connection implements IConfigurable
         }
 
         if ($this->_connection_acquired) {
+            $this->releaseCurrentResult();
             $this->releaseConnection();
         }
 
@@ -115,6 +117,7 @@ class SQLiteLink extends Connection implements IConfigurable
      */
     protected function _close(): void
     {
+        $this->releaseCurrentResult();
         $this->releaseConnection();
         $this->_connection = null;
         $this->_database_key = null;
@@ -136,11 +139,13 @@ class SQLiteLink extends Connection implements IConfigurable
      *
      * @param string|array $query  The query to perform
      * @param array|null $bindings Values to bind when supplied with a string query
+     * Each query finalizes the previous link-owned SQLite3Result before running.
      * @return IObj
      */
     public function query($query = null, $bindings = null): IObj
     {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
+        $this->releaseCurrentResult();
 
         $db = $this->_connection;
 
@@ -249,12 +254,45 @@ class SQLiteLink extends Connection implements IConfigurable
             $result = $statement->execute();
             if ($result === false) {
                 $statement->close();
+            } else {
+                $this->_result_statement = $statement;
             }
 
             return $result;
         } catch (\Throwable $exception) {
             $statement->close();
             throw $exception;
+        }
+    }
+
+    /**
+     * Finalizes the current link-owned result and any prepared statement that produced it.
+     *
+     * Callers may read the raw result returned by result(), but the link owns its lifetime:
+     * a later query or close invalidates it. Cleanup is best-effort when a caller has already
+     * finalized the native result directly.
+     */
+    private function releaseCurrentResult(): void
+    {
+        $result = $this->_result;
+        $statement = $this->_result_statement;
+        $this->_result = null;
+        $this->_result_statement = null;
+
+        if ($result instanceof \SQLite3Result) {
+            try {
+                $result->finalize();
+            } catch (\Throwable) {
+                // The result may already have been finalized by a caller.
+            }
+        }
+
+        if ($statement instanceof \SQLite3Stmt) {
+            try {
+                $statement->close();
+            } catch (\Throwable) {
+                // The statement may already have been closed with its result.
+            }
         }
     }
 

@@ -154,6 +154,37 @@ class SQLiteLinkTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($linkA->connection(), $linkB->connection());
     }
 
+    public function testReplacingAndClosingLinkFinalizesOwnedResultsWithoutClosingSharedConnection(): void
+    {
+        [$database] = $this->databasePair();
+        $link = $this->linkFor($database);
+        $peer = $this->linkFor($database);
+
+        $link->query('SELECT 1 AS value UNION ALL SELECT 2 AS value');
+        $firstResult = $link->result();
+        $this->assertSame(1, $firstResult->fetchArray(SQLITE3_ASSOC)['value']);
+
+        $link->query('SELECT ? AS value', [3]);
+        $secondResult = $link->result();
+        $this->assertSame(3, $secondResult->fetchArray(SQLITE3_ASSOC)['value']);
+        try {
+            $firstResult->fetchArray(SQLITE3_ASSOC);
+            $this->fail('Replacing the result should finalize the prior link-owned cursor.');
+        } catch (\Error $exception) {
+            $this->assertStringContainsString('already closed', $exception->getMessage());
+        }
+
+        $link->close();
+        $this->assertNull($link->result());
+        try {
+            $secondResult->fetchArray(SQLITE3_ASSOC);
+            $this->fail('Closing the link should finalize its current cursor.');
+        } catch (\Error $exception) {
+            $this->assertStringContainsString('already closed', $exception->getMessage());
+        }
+
+        $this->assertSame(4, $peer->query('SELECT 4 AS value')->result()->fetchArray(SQLITE3_ASSOC)['value']);
+    }
     private function linkFor(string $database): SQLiteLink
     {
         $link = new SQLiteLink(['database' => $database]);

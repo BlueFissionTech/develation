@@ -21,6 +21,7 @@ class SQLiteScaffold implements IScaffold
      * @param string $entity The name of the table to be created.
      * @param callable $processor The function used to configure the structure of the table.
      * @param SQLiteLink|null $connection An already-open connection borrowed from its owner.
+     * @throws \RuntimeException When a borrowed operation fails.
      */
     public static function create($entity, callable $processor, ?SQLiteLink $connection = null)
     {
@@ -34,17 +35,7 @@ class SQLiteScaffold implements IScaffold
         $query = $structure->build();
 
         if ($connection) {
-            $connection->query($query);
-            $connection->perform(
-                $connection->status() === SQLiteLink::STATUS_SUCCESS
-                    ? Event::CREATED
-                    : [Event::ACTION_FAILED, Event::FAILURE],
-                new Meta(
-                    when: Action::CREATE,
-                    info: $connection->status(),
-                    data: ['entity' => $entity, 'operation' => 'create']
-                )
-            );
+            self::executeBorrowed('create', $entity, $query, $connection, Event::CREATED);
             return;
         }
 
@@ -70,22 +61,13 @@ class SQLiteScaffold implements IScaffold
      *
      * @param string $entity The name of the table to be deleted.
      * @param SQLiteLink|null $connection An already-open connection borrowed from its owner.
+     * @throws \RuntimeException When a borrowed operation fails.
      */
     public static function delete($entity, ?SQLiteLink $connection = null)
     {
         $query = "DROP TABLE IF EXISTS `{$entity}`";
         if ($connection) {
-            $connection->query($query);
-            $connection->perform(
-                $connection->status() === SQLiteLink::STATUS_SUCCESS
-                    ? Event::DELETED
-                    : [Event::ACTION_FAILED, Event::FAILURE],
-                new Meta(
-                    when: Action::DELETE,
-                    info: $connection->status(),
-                    data: ['entity' => $entity, 'operation' => 'delete']
-                )
-            );
+            self::executeBorrowed('delete', $entity, $query, $connection, Event::DELETED);
             return;
         }
 
@@ -93,5 +75,50 @@ class SQLiteScaffold implements IScaffold
         $sqlite->activate();
         $sqlite->run($query);
         print("Dropping {$entity}. " . $sqlite->status(). "\n");
+    }
+
+    /**
+     * Execute a borrowed-link scaffold operation and report the outcome for that operation.
+     */
+    private static function executeBorrowed(
+        string $operation,
+        string $entity,
+        string $query,
+        SQLiteLink $connection,
+        string $successEvent
+    ): void
+    {
+        if ($connection->connection() !== null) {
+            $connection->query($query);
+        }
+
+        $status = $connection->status() ?: SQLiteLink::STATUS_NOTCONNECTED;
+        $success = $status === SQLiteLink::STATUS_SUCCESS;
+        $meta = new Meta(
+            when: $operation === 'create' ? Action::CREATE : Action::DELETE,
+            info: $status,
+            data: ['entity' => $entity, 'operation' => $operation]
+        );
+
+        try {
+            $connection->perform(
+                $success ? $successEvent : [Event::ACTION_FAILED, Event::FAILURE],
+                $meta
+            );
+        } catch (\Throwable $observerFailure) {
+            if ($success) {
+                throw $observerFailure;
+            }
+
+            throw new \RuntimeException(
+                "SQLite {$operation} failed for '{$entity}': {$status}",
+                0,
+                $observerFailure
+            );
+        }
+
+        if (!$success) {
+            throw new \RuntimeException("SQLite {$operation} failed for '{$entity}': {$status}");
+        }
     }
 }
