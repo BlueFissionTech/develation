@@ -2,6 +2,8 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Arr;
+use BlueFission\Val;
+use BlueFission\Flag;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Collections\Collection;
 use BlueFission\Collections\Group;
@@ -64,6 +66,72 @@ class ArrTest extends ValTest {
 	{
 		$this->expectException(\InvalidArgumentException::class);
 		Arr::sum([1, 'not numeric']);
+	}
+
+	public function testNumericExtremaPreserveValuesAndSourceOrder()
+	{
+		$values = ['first' => 3.75, 'second' => -2, 'third' => 9.5, 'tie' => 9.5];
+		$object = Arr::make($values);
+		$changes = 0;
+		$actions = 0;
+		$object->when(Event::CHANGE, function () use (&$changes) { $changes++; });
+		$object->when(Event::ACTION_PERFORMED, function () use (&$actions) { $actions++; });
+
+		$this->assertSame(-2, $object->lowest());
+		$this->assertSame(9.5, $object->highest());
+		$this->assertSame(-2, Arr::lowest($values));
+		$this->assertSame(9.5, Arr::highest($values));
+		$this->assertSame($values, $object->val());
+		$this->assertSame(0, $changes);
+		$this->assertSame(2, $actions);
+		$this->assertSame(9, $object->max()); // Legacy integer contract remains unchanged.
+	}
+
+	public function testNumericExtremaPreserveSignedZeroAndLargeFiniteValues()
+	{
+		$this->assertSame('-0', sprintf('%g', Arr::lowest([0.0, -0.0])));
+		$this->assertSame('-0', sprintf('%g', Arr::lowest([-0.0, 0.0])));
+		$this->assertSame('0', sprintf('%g', Arr::highest([-0.0, 0.0])));
+		$this->assertSame('0', sprintf('%g', Arr::highest([0.0, -0.0])));
+		$this->assertSame(1.0e300, Arr::highest([1.0e299, 1.0e300]));
+		$this->assertSame(1.5, Arr::lowest([2, 1.5]));
+		$this->assertSame(2, Arr::lowest(['a' => 2, 'b' => 2.0]));
+		$this->assertSame(2.0, Arr::highest(['a' => 2.0, 'b' => 2]));
+	}
+
+	public function testNumericExtremaCompareMixedIntegersAndFloatsPrecisely()
+	{
+		$this->assertSame(3.5, Arr::highest([3, 3.5]));
+		$this->assertSame(3, Arr::lowest([3.5, 3]));
+		$this->assertSame(-3.5, Arr::lowest([-3, -3.5]));
+		$this->assertSame(-3, Arr::highest([-3.5, -3]));
+		$this->assertSame(0, Arr::highest([-0.5, 0]));
+		$this->assertSame(0, Arr::lowest([0.5, 0]));
+
+		if (PHP_INT_SIZE > 4) {
+			$largeInteger = 9007199254740993;
+			$roundedFloat = 9007199254740992.0;
+			$this->assertSame($largeInteger, Arr::highest([$roundedFloat, $largeInteger]));
+			$this->assertSame($roundedFloat, Arr::lowest([$largeInteger, $roundedFloat]));
+			$this->assertSame(PHP_INT_MAX, Arr::lowest([(float) PHP_INT_MAX, PHP_INT_MAX]));
+			$this->assertSame((float) PHP_INT_MAX, Arr::highest([PHP_INT_MAX, (float) PHP_INT_MAX]));
+		} else {
+			$this->assertSame(PHP_INT_MAX, Arr::highest([(float) PHP_INT_MAX, PHP_INT_MAX]));
+		}
+	}
+
+	public function testNumericExtremaRejectEmptyAndUnsupportedValues()
+	{
+		foreach ([[], ['5', 2], [NAN, 2], [INF, 2], [false, 2]] as $values) {
+			foreach (['lowest', 'highest'] as $method) {
+				try {
+					Arr::$method($values);
+					$this->fail('Expected invalid collection rejection');
+				} catch (\UnderflowException|\InvalidArgumentException $exception) {
+					$this->assertInstanceOf($values === [] ? \UnderflowException::class : \InvalidArgumentException::class, $exception);
+				}
+			}
+		}
 	}
 
 	public function testSortDescPreservesKeysAndNativeTieOrder()
@@ -655,13 +723,40 @@ class ArrTest extends ValTest {
 		$this->assertFalse( $falseResult );
 	}
 	
-	public function testDoesntRecognizeZeroAsEmpty()
+	public function testRecognizesWrappedZeroAsPresent()
 	{
-		$falseResult = $this->zeroObject->isNotEmpty();
-		$trueResult = $this->zeroObject->isEmpty();
+		$this->assertSame([0], $this->zeroObject->val());
+		$this->assertSame(1, $this->zeroObject->count());
+		$this->assertFalse($this->zeroObject->isEmpty());
+		$this->assertTrue($this->zeroObject->isNotEmpty());
+	}
 	
-		$this->assertTrue( $trueResult );
-		$this->assertFalse( $falseResult );
+	public function testEmptinessUsesArrayCardinalityForSparseAndFalsyElements()
+	{
+		foreach ([[false], [0], [''], [null], ['name' => null], [1 => true]] as $array) {
+			$values = Arr::make($array);
+			$this->assertSame(1, $values->count());
+			$this->assertSame(1, $values->size());
+			$this->assertFalse($values->isEmpty());
+			$this->assertTrue($values->isNotEmpty());
+			$this->assertFalse(Arr::isEmpty($array));
+		}
+
+		$filtered = Arr::make([false, true])->filter(fn ($value) => $value);
+		$this->assertSame([1 => true], $filtered->val());
+		$this->assertSame(1, $filtered->count());
+		$this->assertFalse($filtered->isEmpty());
+		$this->assertSame([true], $filtered->values()->val());
+		$this->assertFalse($filtered->values()->isEmpty());
+
+		$collection = (new Collection([false, true]))->filter(fn ($value) => $value);
+		$this->assertSame([1 => true], $collection->toArray());
+		$this->assertSame(1, $collection->count());
+		$this->assertFalse(Arr::isEmpty($collection->toArray()));
+		$this->assertTrue(Arr::isEmpty([]));
+		$this->assertTrue(Val::make(false)->isEmpty());
+		$this->assertFalse(Flag::make(false)->isEmpty());
+		$this->assertFalse(Arr::make([false])->isEmpty());
 	}
 
 	public function testAccurateFalsiness()

@@ -3,6 +3,7 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Num;
+use BlueFission\Behavioral\Behaviors\Event;
 
 class NumTest extends ValTest
 {
@@ -37,6 +38,52 @@ class NumTest extends ValTest
         $this->assertFalse(is_numeric($object->val()));
         $this->assertTrue(is_numeric($object()));
         // $this->assertTrue(is_numeric($object->cast()->val()));
+    }
+
+    public function testAutomaticCastingPreservesLargeFiniteFloatsAndCallableIsolation()
+    {
+        foreach ([1e100, -1e100, (float)PHP_INT_MAX] as $value) {
+            $number = new Num($value);
+
+            $this->assertSame($value, $number->val());
+            $this->assertSame($value, $number());
+            $this->assertSame($value, $number->val());
+            $this->assertSame($value, (new Num($value))->cast()->val());
+            $this->assertSame($value, (new Num($value, cast: true))->val());
+        }
+    }
+
+    public function testAutomaticCastingKeepsRepresentableIntegersAndNegativeZeroDistinct()
+    {
+        $this->assertSame(42, (new Num(42.0))->cast()->val());
+        $this->assertSame(PHP_INT_MIN, (new Num((float)PHP_INT_MIN))->cast()->val());
+        $this->assertSame(42, (new Num('42'))->cast()->val());
+        $this->assertSame(42, (new Num('42', cast: true))->val());
+        $this->assertSame(PHP_INT_MAX, (new Num((string)PHP_INT_MAX))->cast()->val());
+        $this->assertSame(PHP_INT_MIN, (new Num((string)PHP_INT_MIN, cast: true))->val());
+        $this->assertSame(2.5, (new Num(2.5))->cast()->val());
+        $this->assertSame(1e100, (new Num('1e100', cast: true))->val());
+        $this->assertSame(0, (new Num(null))->cast()->val());
+
+        $negativeZero = new Num(-0.0);
+        $this->assertSame(serialize(-0.0), serialize($negativeZero()));
+        $this->assertSame(serialize(-0.0), serialize($negativeZero->cast()->val()));
+        $this->assertSame(serialize(-0.0), serialize((new Num(-0.0, cast: true))->val()));
+    }
+
+    public function testAutomaticCastingPreservesNonfiniteValuesAndChangeEvent()
+    {
+        $this->assertTrue(is_infinite((new Num(INF))->cast()->val()));
+        $this->assertTrue(is_nan((new Num(NAN))->cast()->val()));
+
+        $number = new Num(1e100);
+        $changes = 0;
+        $number->when(Event::CHANGE, function () use (&$changes): void {
+            $changes++;
+        });
+        $this->assertSame(1e100, $number->cast()->val());
+        $this->assertSame('double', $number->getType());
+        $this->assertSame(1, $changes);
     }
 
     public function testZeroAsValidNumber()
@@ -218,6 +265,46 @@ class NumTest extends ValTest
         $this->assertEquals(6, $number->divide(4)->val());
     }
 
+    public function testArithmeticPreservesNativeSignedZeroForInstanceAndStaticDispatch(): void
+    {
+        $cases = [
+            ['multiply', -0.0, 0.9, -0.0 * 0.9],
+            ['divide', -0.0, 0.9, -0.0 / 0.9],
+            ['add', -0.0, -0.0, -0.0 + -0.0],
+            ['subtract', -0.0, 0.0, -0.0 - 0.0],
+            ['multiply', -0.0, '0.9', -0.0 * 0.9],
+            ['multiply', '-0.0', 0.9, '-0.0' * 0.9],
+            ['divide', '-0e0', 0.9, '-0e0' / 0.9],
+            ['add', -0.0, 0.0, -0.0 + 0.0],
+            ['subtract', -0.0, -0.0, -0.0 - -0.0],
+            ['multiply', -0.0, -1.0, -0.0 * -1.0],
+        ];
+
+        foreach ($cases as [$operation, $left, $right, $expected]) {
+            $actual = Num::make($left)->$operation($right)->val();
+            $static = Num::$operation($left, $right);
+            $this->assertIsFloat($actual);
+            $this->assertIsFloat($static);
+            $this->assertSame(json_encode($expected, JSON_PRESERVE_ZERO_FRACTION), json_encode($actual, JSON_PRESERVE_ZERO_FRACTION));
+            $this->assertSame(json_encode($expected, JSON_PRESERVE_ZERO_FRACTION), json_encode($static, JSON_PRESERVE_ZERO_FRACTION));
+        }
+    }
+
+    public function testArithmeticRetainsInvalidAndNonFiniteOperandPolicy(): void
+    {
+        $this->assertSame(0, Num::make(2)->multiply('not numeric')->val());
+        $this->assertSame(3, Num::make(2)->add('1')->val());
+        $this->assertSame(INF, Num::make(INF)->multiply(2)->val());
+        $this->assertTrue(is_nan(Num::make(NAN)->add(2)->val()));
+
+        $changes = 0;
+        $number = Num::make(-0.0);
+        $number->when(\BlueFission\Behavioral\Behaviors\Event::CHANGE, static function () use (&$changes): void { $changes++; });
+        $number->multiply(0.9);
+        $this->assertSame('-0.0', json_encode($number->val(), JSON_PRESERVE_ZERO_FRACTION));
+        $this->assertSame(0, $changes);
+    }
+
     public function testMathAliasesAcceptValueObjects()
     {
         $number = Num::make(10);
@@ -286,6 +373,48 @@ class NumTest extends ValTest
         $this->assertSame(12.75, $number->abs()->val());
         $this->assertSame(12.8, $number->round(1)->val());
         $this->assertSame(12, $number->int());
+    }
+
+    public function testFloorAndCeilMatchNativeValuesAndDispatchTypes(): void
+    {
+        $cases = [1.2, -1.2, 2, -0.0, 1.0e20];
+        foreach ($cases as $input) {
+            foreach (['floor', 'ceil'] as $method) {
+                $expected = $method($input);
+                $number = Num::make($input);
+                $this->assertSame($number, $number->$method());
+                $this->assertIsFloat($number->val());
+                $this->assertSame(json_encode($expected, JSON_PRESERVE_ZERO_FRACTION), json_encode($number->val(), JSON_PRESERVE_ZERO_FRACTION));
+                $static = Num::$method($input);
+                $this->assertIsFloat($static);
+                $this->assertSame(json_encode($expected, JSON_PRESERVE_ZERO_FRACTION), json_encode($static, JSON_PRESERVE_ZERO_FRACTION));
+            }
+        }
+    }
+
+    public function testFloorAndCeilRetainNativeNonFiniteAndInvalidInputPolicy(): void
+    {
+        $this->assertSame(INF, Num::floor(INF));
+        $this->assertSame(-INF, Num::ceil(-INF));
+        $this->assertTrue(is_nan(Num::floor(NAN)));
+        $this->assertTrue(is_nan(Num::ceil(NAN)));
+
+        $number = Num::make(1.2);
+        $changes = 0;
+        $number->when(\BlueFission\Behavioral\Behaviors\Event::CHANGE, static function () use (&$changes): void { $changes++; });
+        $number->floor();
+        $this->assertSame(1.0, $number->val());
+        $this->assertSame(1, $changes);
+
+        foreach (['floor', 'ceil'] as $method) {
+            $invalid = Num::make('not numeric');
+            try {
+                $invalid->$method();
+                $this->fail('Invalid input must not be rounded.');
+            } catch (\TypeError $exception) {
+                $this->assertSame('not numeric', $invalid->val());
+            }
+        }
     }
 
     public function testIncrementAndDecrementHelpers()
