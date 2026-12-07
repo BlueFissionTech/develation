@@ -25,6 +25,17 @@ class ObjSerializationTest extends TestCase
         $this->assertSame(3, $restored->field('count'));
     }
 
+    public function testLegacySleepPayloadsRestoreSerializableArrayData(): void
+    {
+        $restored = (new \ReflectionClass(Obj::class))->newInstanceWithoutConstructor();
+        $restored->__unserialize([
+            '_data' => ['name' => 'Legacy'],
+            '_type' => Obj::class,
+        ]);
+
+        $this->assertSame('Legacy', $restored->field('name'));
+    }
+
     public function testRuntimeObserversCanBeReattachedAfterRoundTrip(): void
     {
         $original = new Obj();
