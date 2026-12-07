@@ -98,6 +98,7 @@ Helper API notes:
 - `Arr::isEmpty()` / `isNotEmpty()` describe structural cardinality: any retained element counts, including `false`, `0`, an empty string, or `null`, and sparse numeric keys remain significant after `filter()`. Use `values()` when a dense list is required. Scalar `Val` and `Flag` emptiness semantics remain separate from array cardinality.
 - Use `Arr::values($array)` to reindex list values while preserving order. Use `BlueFission\Net\HTTP::pathSegment($segment)` to encode a single URL path segment; `HTTP::urlScheme()`, `HTTP::urlHost()`, `HTTP::urlPort()`, `HTTP::urlPath()`, or `HTTP::urlParts()` for normalized URL component parsing; `HTTP::jsonDecode()` for deterministic JSON fallback handling; and `HTTP::headerLine()`, `HTTP::statusText()`, or `HTTP::statusLine()` for side-effect-free HTTP metadata helpers.
 - Use `Arr::sum($array)` or `Arr::make($array)->sum()` for a non-mutating total of integers, floats, and numeric strings. Empty arrays total `0`; non-numeric entries throw `InvalidArgumentException`. Native `array_sum()` remains appropriate at a low-level boundary when its permissive coercion is intentional.
+- Use `Arr::lowest($values)` / `Arr::highest($values)` (or the instance helpers) for value-preserving finite numeric collection extrema, for example `Arr::lowest([2.5, 1.25])` returns `1.25`. These non-mutating reads accept only integers and floats, compare mixed integer/float values without rounding large integers to floats, reject non-finite and mixed nonnumeric entries, and throw `UnderflowException` on an empty array. Equal nonzero values keep the first encountered type; negative zero wins a lowest tie and positive zero a highest tie. Existing `min()` / `max()` remain integer-oriented; binary `Num::min()` has a distinct operand contract.
 - `HTTP::jsonEncode($value, $flags, $depth)` forwards optional native JSON flags and nesting depth; omitting them preserves the existing output. `HTTP::jsonDecode($json, $assoc, $default, $depth, $flags)` still returns the caller's default on a decode error unless `JSON_THROW_ON_ERROR` is passed. With that flag, native `JsonException` propagates and the default is never used; valid JSON `null` remains distinct from invalid input. Use `JSON_THROW_ON_ERROR` without recovery flags when malformed UTF-8 must be rejected. Recovery flags such as `JSON_INVALID_UTF8_SUBSTITUTE` retain their native behavior when explicitly requested. If the native encoder is unavailable, the legacy fallback accepts only zero flags and default depth; it returns `false` for unsupported options or depth rather than silently ignoring them.
 - `Arr::toArray($value)` preserves arrays, wraps scalar and generic object values, and converts DevElation `ICollection` implementations through their explicit `contents()` contract.
 - Use `Arr::mergeRecursive($base, $next)` when associative keys should be replaced recursively and numeric lists should append in order while preserving duplicates.
@@ -110,12 +111,14 @@ Helper API notes:
 - Use `Num::plus()`, `Num::minus()`, `Num::times()`, and `Num::by()` as readable aliases for fluent math. Math helpers unwrap `Val` objects when appropriate.
 - Use `Num::floor(1.8)` and `Num::ceil(-1.8)` for raw float results (`1.0` and `-1.0`), or `Num::make(1.8)->floor()->val()` for fluent mutation. These helpers follow native PHP `floor`/`ceil`, including signed zero and non-finite floats; invalid nonnumeric input raises `TypeError` rather than being silently converted.
 - Use `Num::clamp($value, $lower, $upper)` or `Num::make($value)->clamp($lower, $upper)` for an inclusive, non-mutating numeric bound. Equal bounds return that bound; reversed bounds or non-numeric inputs throw `InvalidArgumentException`. Integers, floats, numeric strings, and `IVal` operands are accepted.
+- `Num::cast()` and callable reads (`$number()`) automatically choose an integer only when the value fits the native integer range; large finite floats and negative zero remain floats. Callable reads cast a clone and return the converted scalar, while `val()` reads the stored value without automatic casting. Explicit `cast()` emits a change event; constructor casting uses `new Num($value, cast: true)` and the usual load event. Value filters still apply at the normal `val()` boundary.
 - Use `Num::isInt()`, `Num::isFloat()` / `Num::isDouble()`, `Num::isFinite()`, and `Flag::isBool()` / `Flag::isBoolean()` when native scalar type checks must not coerce strings or numeric values. `Num::isFinite()` accepts native integers and finite floats, but rejects numeric strings, `NAN`, and infinities; the instance form checks the stored value.
 - Use `Num::deg2rad($degrees)`, `Num::rad2deg($radians)`, `Num::sin($radians)`, `Num::cos($radians)`, and `Num::atan2($y, $x)` for hookable angle and trigonometry helpers. Angles passed to trigonometry helpers are radians.
 - Use `Ref::is($value)` as the reference/resource predicate, `Ref::resource($handle, ['owned' => false])` for already-open caller-owned handles, `Ref::open($target, ['mode' => 'r'])` when the primitive should call `fopen()` and own the stream, `Ref::bind($value)` for PHP reference binding, and `ref($value)` / `Ref::make($value)` for generic wrapping. `Ref` supports cursor helpers such as `tell()`, `seek()`, `rewind()`, `eof()`, `truncate()`, and generator-based `chunks()` for streaming reads. Keep native handles where direct PHP interop is clearer.
 - `BlueFission\Data\FileSystem::fileExists($path)` checks concrete file paths without initializing storage state. `BlueFission\Data\File::exists()` / `isReachable()` and `BlueFission\Data\Directory::exists()` / `isReachable()` can check explicit paths or hierarchy labels without creating missing paths.
 - `FileSystem::isWritable($path)` is a non-mutating advisory probe: existing files require file writability; missing file targets require an existing writable parent; directories, missing parents, and invalid paths return `false`. Permissions can change after the probe, so actual write results and errors remain authoritative.
 - Use `BlueFission\Data\FileSystem::lines($eol)` for read-only file line values and `FileSystem::entries()` for sorted directory entry values. Missing targets return empty arrays and are not created. Use `FileSystem::fileBasename($path)` and `FileSystem::pathDirectory($path)` for path components, `FileSystem::mkdir($dir, recursive: true, permissions: 0777)` for bounded nested directory creation, and `copy()` / `move()` for package-owned file transfer operations that preserve status and event metadata.
+- `FileSystem::matchingFiles($directory, $pattern = '*')` returns sorted **basenames** of regular files in one local directory. `*` matches zero or more Unicode characters and `?` one; other supported pattern characters are literal, and matching is case-sensitive even on case-insensitive filesystems. Hidden files can match; symlinks, directories and nested files cannot. Slash/backslash, `..` traversal, bracket classes, empty or invalid UTF-8 patterns are rejected rather than treated as paths. A valid no-match returns `[]`; invalid paths/patterns raise `InvalidArgumentException`, missing or unreadable directories `RuntimeException`, and non-directories `UnexpectedValueException`. The helper neither creates paths nor applies content filters. Callers remain responsible for authorizing the directory path; this is not a sandbox.
 - Use `BlueFission\Connections\Stdio::input()` or `Stdio::readInput()` to read request/body streams without interactive `stream_select()` polling. Empty or unreadable input returns an empty string.
 
 ### DateTime Handling
@@ -144,6 +147,7 @@ Handle queues, storage solutions, databases, Redis, MemQ, files, and logs with a
 - [Data Management Documentation](data_management.md)
 - [SQLite Storage Contract](sqlite.md)
 - [Async and Transport Compatibility](async.md)
+- [IPC Storage Boundary](docs/ipc-storage-boundary.md)
 - [Schema Documentation](schema.md)
 - [Graph Documentation](graph.md)
 - [Prototypes Documentation](prototypes.md)
@@ -318,6 +322,18 @@ Help flags obey the same rules. A failed strict parse clears previous options
 and does not emit the processed event. Existing parsers remain permissive by
 default, as does `Flag::parseBool()`; migrate command handlers individually,
 and do not rely on the old truthy coercion for write authorization.
+`BlueFission\Cli\ArgvTokenizer::tokenize($line, $allowedCommands)` converts one
+authored command line to argv for `Args::parse()` without invoking a shell.
+`$allowedCommands` is a required array of exact, case-sensitive command names;
+an empty or unknown command fails before any dispatcher is called. Single and
+double quotes group spaces and can produce empty arguments. A backslash
+escapes a quote or another backslash; outside quotes it can also escape an
+ASCII space. Other backslashes remain literal, so Windows path separators are
+not consumed. Unquoted `;`, `|`, `&`, `<`, `>`, backticks, `$`, `%`, `(`, `)` and
+`!` are rejected; inside quotes they remain literal data. NUL, line breaks
+and unclosed quotes fail. The tokenizer does not expand variables, wildcards,
+paths or home directories, and it never launches a process. Callers must still
+authorize command dispatch and validate arguments after tokenization.
 
 For sensitive CLI input, use `BlueFission\Cli\Util\Prompt::askSensitive($message,
 $reader, $default = null, $trim = false)` with a caller-supplied reader. The
