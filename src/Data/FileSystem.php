@@ -16,8 +16,12 @@ use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
+use BlueFission\Exceptions\NotImplementedException;
+use BlueFission\Data\Exceptions\InvalidFileTargetException;
+use BlueFission\Data\Exceptions\FileWriteDeniedException;
+use BlueFission\Data\Exceptions\PartialFileWriteException;
 
-class FileSystem extends Data implements IData {
+class FileSystem extends Data implements IGlob {
 	/**
 	 * The file handle for the file being processed
 	 *
@@ -38,6 +42,9 @@ class FileSystem extends Data implements IData {
 	 * @var bool $_isLocked
 	 */
 	private $_isLocked = false;
+
+	/** Trackable lock coordination registry; locking remains intentionally unimplemented. */
+	private static array $_lockRegistry = [];
 
 	/**
 	 * The configuration options for the FileSystem class
@@ -384,7 +391,7 @@ class FileSystem extends Data implements IData {
 		if ($filepath && file_exists($filepath) && is_readable($filepath)) {
 			$mimeType = @finfo_file($finfo, $filepath);
 		}
-		$content = ($mimeType && Str::sub($mimeType, 0, 4) == 'text') ? stripslashes($content) : $content;
+		$content = ($this->config('stripSlashes') && $mimeType && Str::sub($mimeType, 0, 4) == 'text') ? stripslashes($content) : $content;
 
 		$status = '';
 		$isNewFile = false;
@@ -461,7 +468,7 @@ class FileSystem extends Data implements IData {
 
 		$filepath = $path.DIRECTORY_SEPARATOR.$file;
 
-		$content = (Val::isNotEmpty($this->contents()) && Str::is($this->contents()) ) ? stripslashes($this->contents()) : $this->contents();
+		$content = ($this->config('stripSlashes') && Val::isNotEmpty($this->contents()) && Str::is($this->contents()) ) ? stripslashes($this->contents()) : $this->contents();
 		$status = '';
 
 		if ($this->_handle) {
@@ -831,6 +838,181 @@ class FileSystem extends Data implements IData {
 		$this->trigger([Event::ACTION_FAILED, Event::FAILURE], new Meta(when: Action::CREATE, info: $this->status()));
 
 		return $this;
+	}
+
+
+	/**
+	 * Resolve the configured target. Parent directories must already exist.
+	 */
+	private function persistenceTarget(): string
+	{
+		$file = $this->file();
+		$directory = $this->path();
+		if (!$file || !$directory || !is_dir($directory)) {
+			throw new InvalidFileTargetException('A file name and existing parent directory are required.');
+		}
+		if (str_contains($file, "\0") || basename($file) !== $file || $file === '.' || $file === '..') {
+			throw new InvalidFileTargetException('The file name must be a single safe path segment.');
+		}
+		$root = realpath($this->config('root') ?: $directory);
+		$parent = realpath($directory);
+		if ($root === false || $parent === false || !($parent === $root || str_starts_with($parent, rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR))) {
+			throw new InvalidFileTargetException('The parent directory is outside the configured root.');
+		}
+		$target = $parent.DIRECTORY_SEPARATOR.$file;
+		if (is_link($target) || (file_exists($target) && !is_file($target))) {
+			throw new InvalidFileTargetException('The target must be a regular file and must not be a symbolic link.');
+		}
+		return $target;
+	}
+
+	private function writeAll($handle, string $contents, string $target): void
+	{
+		$length = strlen($contents);
+		$written = 0;
+		while ($written < $length) {
+			$count = @fwrite($handle, substr($contents, $written));
+			if ($count === false || $count === 0) {
+				throw new PartialFileWriteException("Write did not complete for {$target}.");
+			}
+			$written += $count;
+		}
+		if (!fflush($handle)) {
+			throw new PartialFileWriteException("Could not flush the completed write for {$target}.");
+		}
+	}
+
+	/**
+	 * Replace the target with exactly the supplied bytes. Atomic replacement
+	 * is opt-in and limited to the host filesystem's rename semantics.
+	 */
+	public function replace(string $contents): IObj
+	{
+		$target = null;
+		$temporary = null;
+		try {
+			$target = $this->persistenceTarget();
+			$directory = dirname($target);
+			if (!is_writable($directory) || (file_exists($target) && !is_writable($target))) {
+				throw new FileWriteDeniedException("The target is not writable: {$target}");
+			}
+			$destination = $target;
+			if ($this->config('atomicReplace')) {
+				$temporary = @tempnam($directory, '.bf-replace-');
+				if ($temporary === false) {
+					throw new FileWriteDeniedException("Could not create a temporary replacement in {$directory}.");
+				}
+				$destination = $temporary;
+			}
+			$handle = @fopen($destination, 'wb');
+			if ($handle === false) {
+				throw new FileWriteDeniedException("Could not open target for replacement: {$destination}");
+			}
+			try {
+				$this->writeAll($handle, $contents, $destination);
+			} finally {
+				fclose($handle);
+			}
+			$written = @file_get_contents($destination);
+			if ($written === false || $written !== $contents) {
+				throw new PartialFileWriteException("Byte verification failed for {$destination}.");
+			}
+			if ($temporary !== null) {
+				if (file_exists($target)) {
+					$permissions = @fileperms($target);
+					if ($permissions !== false) {
+						@chmod($temporary, $permissions & 0777);
+					}
+				} else {
+					@chmod($temporary, 0666 & ~umask());
+				}
+				if (!@rename($temporary, $target)) {
+					throw new PartialFileWriteException("Could not move the completed temporary file into place: {$target}");
+				}
+			}
+			$verified = @file_get_contents($target);
+			if ($verified === false || $verified !== $contents) {
+				throw new PartialFileWriteException("Final target byte verification failed for {$target}.");
+			}
+			$this->contents($contents);
+			$status = "Successfully replaced file '" . basename($target) . "'";
+			$this->status($status);
+			$this->trigger([Event::SUCCESS, Event::SAVED, Event::UPDATED], new Meta(when: Action::UPDATE, info: $status, data: $target));
+			return $this;
+		} catch (InvalidFileTargetException|FileWriteDeniedException|PartialFileWriteException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE, Event::ACTION_FAILED], new Meta(when: Action::UPDATE, info: $exception->getMessage(), data: $target));
+			throw $exception;
+		} finally {
+			if ($temporary !== null && file_exists($temporary)) {
+				@unlink($temporary);
+			}
+		}
+	}
+
+	/** Append bytes to the configured target without transforming them. */
+	public function append(string $contents): IObj
+	{
+		$target = null;
+		try {
+			$target = $this->persistenceTarget();
+			if (!is_writable(dirname($target)) || (file_exists($target) && !is_writable($target))) {
+				throw new FileWriteDeniedException("The target is not writable: {$target}");
+			}
+			$handle = @fopen($target, 'ab');
+			if ($handle === false) {
+				throw new FileWriteDeniedException("Could not open target for append: {$target}");
+			}
+			try {
+				$this->writeAll($handle, $contents, $target);
+			} finally {
+				fclose($handle);
+			}
+			$status = "Successfully appended to file '" . basename($target) . "'";
+			$this->status($status);
+			$this->trigger([Event::SUCCESS, Event::SAVED], new Meta(when: Action::SAVE, info: $status, data: $target));
+			return $this;
+		} catch (InvalidFileTargetException|FileWriteDeniedException|PartialFileWriteException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE, Event::ACTION_FAILED], new Meta(when: Action::SAVE, info: $exception->getMessage(), data: $target));
+			throw $exception;
+		}
+	}
+
+	/** NOT IMPLEMENTED: record boundaries and idempotency semantics need review. */
+	public function appendOnce(string $contents): IObj
+	{
+		throw new NotImplementedException('FileSystem::appendOnce() is NOT IMPLEMENTED.');
+	}
+
+	/** NOT IMPLEMENTED: shared cross-process coordination is not yet implemented or tested. */
+	public function lock(): IObj
+	{
+		$target = $this->persistenceTarget();
+		self::$_lockRegistry[$target] = [
+			'state' => 'not_implemented',
+			'pid' => getmypid(),
+			'requested_at' => microtime(true),
+		];
+		throw new NotImplementedException('FileSystem::lock() is NOT IMPLEMENTED; the request was recorded for diagnostics only.');
+	}
+
+	/** NOT IMPLEMENTED: shared cross-process coordination is not yet implemented or tested. */
+	public function unlock(): IObj
+	{
+		$target = $this->persistenceTarget();
+		self::$_lockRegistry[$target] = [
+			'state' => 'unlock_not_implemented',
+			'pid' => getmypid(),
+			'requested_at' => microtime(true),
+		];
+		throw new NotImplementedException('FileSystem::unlock() is NOT IMPLEMENTED; no lock state was changed.');
+	}
+
+	/** Process-local diagnostics only; this registry does not provide locking. */
+	public static function lockRegistry(): array
+	{
+		return self::$_lockRegistry;
 	}
 
 	/**
