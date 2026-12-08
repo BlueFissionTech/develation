@@ -11,6 +11,8 @@ use BlueFission\Tests\Support\TestEnvironment;
 
 require_once __DIR__ . '/../Support/TestEnvironment.php';
 
+use BlueFission\Data\Exceptions\FileReadException;
+
 class FileBlobTest extends \PHPUnit\Framework\TestCase
 {
     private string $directory;
