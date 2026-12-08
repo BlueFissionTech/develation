@@ -194,6 +194,26 @@ class FileBlobTest extends \PHPUnit\Framework\TestCase
         } catch (InvalidFileTargetException $exception) {
             $this->assertSame('protected', file_get_contents($outside));
         }
+
+        $linkedReader = (new File())->bind($linked)->contents('preserve me');
+        try {
+            $linkedReader->read();
+            $this->fail('A symbolic-link read target must be rejected.');
+        } catch (InvalidFileTargetException $exception) {
+            $this->assertSame('preserve me', $linkedReader->contents());
+        }
+    }
+
+    public function testConfiguredGlobSupportsPathsWithSpaces(): void
+    {
+        $name = 'report with spaces.bin';
+        $bytes = "literal\\\\slashes\r\nA\0B\xff";
+        $filesystem = $this->filesystem($name);
+        $file = (new File())->bind($filesystem)->contents($bytes);
+
+        $file->write();
+        $this->assertSame($bytes, file_get_contents($this->directory . DIRECTORY_SEPARATOR . $name));
+        $this->assertSame($bytes, $file->read()->contents());
     }
 
     public function testConfiguredPersistenceDefaultsAreExplicit(): void
