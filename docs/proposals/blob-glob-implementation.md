@@ -13,7 +13,7 @@ This document records the implementation contract introduced on the follow-on br
 - `File::append()` appends to the in-memory buffer only.
 - `File::write()` delegates to `IGlob::replace()`.
 - `FileSystem::replace()` replaces the configured target with the exact supplied byte sequence.
-- `FileSystem::append()` appends bytes to the configured target.
+- `FileSystem::append()` appends bytes to the configured target, creating the file if it is missing while requiring the parent directory to exist.
 - `FileSystem::appendOnce()` is a **NOT IMPLEMENTED** stub. Its idempotency boundary must be defined before implementation.
 - `FileSystem::lock()` and `unlock()` are **NOT IMPLEMENTED** stubs. The process-local registry is diagnostic scaffolding only and does not provide mutual exclusion.
 
