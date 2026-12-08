@@ -1,8 +1,8 @@
 <?php
 
-namespace BlueFission\\Data;
+namespace BlueFission\Data;
 
-use BlueFission\\IObj;
+use BlueFission\IObj;
 
 /**
  * A generic persistence/resource boundary for content-bearing objects.
