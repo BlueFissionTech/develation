@@ -953,24 +953,30 @@ class FileSystem extends Data implements IGlob {
 	/** Append bytes to the configured target without transforming them. */
 	public function append(string $contents): IObj
 	{
-		$target = $this->persistenceTarget();
-		if (!is_writable(dirname($target)) || (file_exists($target) && !is_writable($target))) {
-			$message = "The target is not writable: {$target}";
-			$this->status($message);
-			throw new FileWriteDeniedException($message);
-		}
-		$handle = @fopen($target, 'ab');
-		if ($handle === false) {
-			throw new FileWriteDeniedException("Could not open target for append: {$target}");
-		}
+		$target = null;
 		try {
-			$this->writeAll($handle, $contents, $target);
-		} finally {
-			fclose($handle);
+			$target = $this->persistenceTarget();
+			if (!is_writable(dirname($target)) || (file_exists($target) && !is_writable($target))) {
+				throw new FileWriteDeniedException("The target is not writable: {$target}");
+			}
+			$handle = @fopen($target, 'ab');
+			if ($handle === false) {
+				throw new FileWriteDeniedException("Could not open target for append: {$target}");
+			}
+			try {
+				$this->writeAll($handle, $contents, $target);
+			} finally {
+				fclose($handle);
+			}
+			$status = "Successfully appended to file '" . basename($target) . "'";
+			$this->status($status);
+			$this->trigger([Event::SUCCESS, Event::SAVED], new Meta(when: Action::SAVE, info: $status, data: $target));
+			return $this;
+		} catch (InvalidFileTargetException|FileWriteDeniedException|PartialFileWriteException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE, Event::ACTION_FAILED], new Meta(when: Action::SAVE, info: $exception->getMessage(), data: $target));
+			throw $exception;
 		}
-		$this->status("Successfully appended to file '" . basename($target) . "'");
-		$this->trigger([Event::SUCCESS, Event::SAVED], new Meta(when: Action::SAVE, info: $this->status(), data: $target));
-		return $this;
 	}
 
 	/** NOT IMPLEMENTED: record boundaries and idempotency semantics need review. */
