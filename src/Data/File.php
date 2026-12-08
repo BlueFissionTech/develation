@@ -148,7 +148,7 @@ class File extends Hierarchical implements IDispatcher, IBlob
         $glob = $this->requireGlob();
         $contents = $this->contents();
         if (!is_string($contents)) {
-            throw new \\InvalidArgumentException('File contents must be a string before writing.');
+            throw new \InvalidArgumentException('File contents must be a string before writing.');
         }
         $glob->replace($contents);
         return $this;
