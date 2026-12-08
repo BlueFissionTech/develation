@@ -60,6 +60,12 @@ class FileBlobTest extends \PHPUnit\Framework\TestCase
         $shorter = '0';
         $file->contents($shorter)->write();
         $this->assertSame($shorter, file_get_contents($this->directory . DIRECTORY_SEPARATOR . 'document.bin'));
+
+        $file->contents('')->write();
+        $this->assertSame('', file_get_contents($this->directory . DIRECTORY_SEPARATOR . 'document.bin'));
+        $file->contents('repeated')->write();
+        $file->write();
+        $this->assertSame('repeated', file_get_contents($this->directory . DIRECTORY_SEPARATOR . 'document.bin'));
     }
 
     public function testAtomicReplacementPreservesExactBytes(): void
@@ -99,8 +105,12 @@ class FileBlobTest extends \PHPUnit\Framework\TestCase
             $this->assertStringContainsString('NOT IMPLEMENTED', $exception->getMessage());
         }
 
-        $this->expectException(NotImplementedException::class);
-        $filesystem->lock();
+        try {
+            $filesystem->lock();
+            $this->fail('lock must remain an explicit stub.');
+        } catch (NotImplementedException $exception) {
+            $this->assertArrayHasKey($this->directory . DIRECTORY_SEPARATOR . 'document.bin', FileSystem::lockRegistry());
+        }
     }
 
     public function testSlashStrippingIsOptIn(): void
