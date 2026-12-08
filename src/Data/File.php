@@ -21,6 +21,8 @@ use BlueFission\Data\Exceptions\UnboundBlobException;
  *
  * @package BlueFission\Data
  */
+use BlueFission\Data\Exceptions\FileReadException;
+
 class File extends Hierarchical implements IDispatcher, IBlob
 {
     use Dispatches {
