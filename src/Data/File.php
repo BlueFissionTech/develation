@@ -10,7 +10,7 @@ use BlueFission\Collections\Hierarchical;
 use BlueFission\Data\Support\ResolvesFilesystemPath;
 use BlueFission\DevElation as Dev;
 use BlueFission\Val;
-use ReflectionClass;
+use BlueFission\Data\Exceptions\UnboundBlobException;
 
 /**
  * Class File
@@ -20,7 +20,7 @@ use ReflectionClass;
  *
  * @package BlueFission\Data
  */
-class File extends Hierarchical implements IDispatcher
+class File extends Hierarchical implements IDispatcher, IBlob
 {
     use Dispatches {
         Dispatches::__construct as private __dispatchesConstruct;
@@ -48,6 +48,29 @@ class File extends Hierarchical implements IDispatcher
     {
         parent::__construct(); // Set up hierarchy
         $this->__dispatchesConstruct(); // Initialize Dispatches trait
+    }
+
+
+    /** Bind a persistence resource; the IGlob owns target configuration. */
+    public function bind(IGlob $glob): self
+    {
+        $this->_root = $glob;
+        return $this;
+    }
+
+    public function isBound(): bool
+    {
+        return $this->_root instanceof IGlob;
+    }
+
+    private function requireGlob(): IGlob
+    {
+        if (!$this->_root instanceof IGlob) {
+            $message = 'This File is buffer-only; bind an IGlob before reading or writing.';
+            $this->trigger(\BlueFission\Behavioral\Behaviors\Event::FAILURE);
+            throw new UnboundBlobException($message);
+        }
+        return $this->_root;
     }
 
     /**
@@ -113,46 +136,21 @@ class File extends Hierarchical implements IDispatcher
      */
     public function read(): ICollection
     {
-        // Check if storage has a readable interface
-        if (method_exists($this->_root, 'read')) {
-            $storage = new ReflectionClass(get_class($this->_root));
-
-            // Read metadata using static field names
-            $this->_label = $this->_root->config($storage->getStaticPropertyValue('NAME_FIELD'));
-
-            $path = $this->_root->config($storage->getStaticPropertyValue('PATH_FIELD'));
-            $separator = $storage->getStaticPropertyValue('PATH_SEPARATOR');
-            $this->path(explode($separator, $path));
-
-            $this->contents($this->_root->contents());
-        }
-
+        $glob = $this->requireGlob();
+        $glob->read();
+        $this->contents($glob->contents());
         return $this;
     }
 
-    /**
-     * Write the current file contents and metadata to the storage backend.
-     *
-     * @return ICollection Returns self for chaining.
-     */
+    /** Persist the buffer as a byte-exact replacement through IGlob. */
     public function write(): ICollection
     {
-        // Check if storage has a write method
-        if (method_exists($this->_root, 'write')) {
-            $storage = new ReflectionClass(get_class($this->_root));
-
-            // Write metadata
-            $this->_root->config($storage->getStaticPropertyValue('NAME_FIELD'), $this->_label);
-            $this->_root->config(
-                $storage->getStaticPropertyValue('PATH_FIELD'),
-                implode($storage->getStaticPropertyValue('PATH_SEPARATOR'), $this->path())
-            );
-
-            // Write contents
-            $this->_root->contents($this->contents());
-            $this->_root->write();
+        $glob = $this->requireGlob();
+        $contents = $this->contents();
+        if (!is_string($contents)) {
+            throw new \\InvalidArgumentException('File contents must be a string before writing.');
         }
-
+        $glob->replace($contents);
         return $this;
     }
 }
