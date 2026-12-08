@@ -56,9 +56,7 @@ class FileSystem extends Data implements IGlob {
 		'filter'=>['..','.htm','.html','.pl','.txt'], 
 		'root'=>'', 
 		'doNotConfirm'=>'false', 
-		'lock'=>false,
-		'stripSlashes'=>false,
-		'atomicReplace'=>false 
+		'lock'=>false 
 	];
 
 	/**
@@ -925,6 +923,8 @@ class FileSystem extends Data implements IGlob {
 					if ($permissions !== false) {
 						@chmod($temporary, $permissions & 0777);
 					}
+				} else {
+					@chmod($temporary, 0666 & ~umask());
 				}
 				if (!@rename($temporary, $target)) {
 					throw new PartialFileWriteException("Could not move the completed temporary file into place: {$target}");
