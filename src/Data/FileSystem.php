@@ -56,9 +56,7 @@ class FileSystem extends Data implements IGlob {
 		'filter'=>['..','.htm','.html','.pl','.txt'], 
 		'root'=>'', 
 		'doNotConfirm'=>'false', 
-		'lock'=>false,
-		'stripSlashes'=>false,
-		'atomicReplace'=>false 
+		'lock'=>false 
 	];
 
 	/**
@@ -306,6 +304,7 @@ class FileSystem extends Data implements IGlob {
 
 		$path = Arr::join($pathParts, DIRECTORY_SEPARATOR);
 		$realpath = realpath($path);
+<<<<<<< HEAD
 
 		return $realpath ? $realpath : $path;
 	}
@@ -391,6 +390,91 @@ class FileSystem extends Data implements IGlob {
 
 		$content = $this->contents();
 
+=======
+
+		return $realpath ? $realpath : $path;
+	}
+
+	/**
+	 * Read a file
+	 * @return void
+	 */
+	protected function _read(): void
+	{
+		$file = $this->file();
+		$path = $this->path();
+		$filepath = $path.DIRECTORY_SEPARATOR.$file;
+
+		if (!$file) {
+			$this->status("No file specified");
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
+			return;
+		}
+
+		if (!$this->allowedDir($path)) {
+			$this->status( "Location is outside of allowed path.");
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
+			return;
+		}
+		
+		if ( $this->exists($filepath) && !$this->config('lock'))
+		{
+			$this->contents(file_get_contents($filepath));
+			
+			$this->status("File $file read successfully");
+
+			$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status()));
+			return;
+		}
+		elseif ( $this->_handle )
+		{
+			$this->contents($this->_handle->read(filesize($filepath)));
+			if ( $this->contents() === false )
+			{
+				$this->status( "File $file could not be read" );
+				$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
+			}
+			
+			return;
+		}
+		else	
+		{
+			$this->status( "No such file. File does not exist" );
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
+			return;
+		}
+	}
+
+	/**
+	 * Write contents to file
+	 * @return void
+	 */
+	protected function _write(): void
+	{
+		$path = $this->path();
+		$file = $this->file();
+
+		if (!$file) {
+			$status = "No file specified";
+			$this->status($status);
+			$this->trigger([Event::ACTION_FAILED, Event::FAILURE], new Meta(when: Action::SAVE, info: $status));
+			return;
+		}
+
+		if (!$this->allowedDir($path)) {
+			$status = "Location is outside of allowed path.";
+			$this->status($status);
+			$this->trigger([Event::ACTION_FAILED, Event::FAILURE], new Meta(when: Action::SAVE, info: $status));
+			return;
+		}
+
+		$finfo = finfo_open(FILEINFO_MIME);
+
+		$filepath = $path.DIRECTORY_SEPARATOR.$file;
+
+		$content = $this->contents();
+
+>>>>>>> 8e85f02 (Preserve source line endings in IGlob implementation)
 		$mimeType = null;
 		if ($filepath && file_exists($filepath) && is_readable($filepath)) {
 			$mimeType = @finfo_file($finfo, $filepath);
@@ -940,6 +1024,8 @@ class FileSystem extends Data implements IGlob {
 					if ($permissions !== false) {
 						@chmod($temporary, $permissions & 0777);
 					}
+				} else {
+					@chmod($temporary, 0666 & ~umask());
 				}
 				if (!@rename($temporary, $target)) {
 					throw new PartialFileWriteException("Could not move the completed temporary file into place: {$target}");
