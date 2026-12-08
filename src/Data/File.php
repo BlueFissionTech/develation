@@ -21,6 +21,8 @@ use BlueFission\Data\Exceptions\UnboundBlobException;
  *
  * @package BlueFission\Data
  */
+use BlueFission\Data\Exceptions\FileReadException;
+
 class File extends Hierarchical implements IDispatcher, IBlob
 {
     use Dispatches {
@@ -139,7 +141,11 @@ class File extends Hierarchical implements IDispatcher, IBlob
     {
         $glob = $this->requireGlob();
         $glob->read();
-        $this->contents($glob->contents());
+        $contents = $glob->contents();
+        if (!is_string($contents)) {
+            throw new FileReadException('The bound IGlob did not return readable string content.');
+        }
+        $this->contents($contents);
         return $this;
     }
 

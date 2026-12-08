@@ -11,6 +11,8 @@ use BlueFission\Tests\Support\TestEnvironment;
 
 require_once __DIR__ . '/../Support/TestEnvironment.php';
 
+use BlueFission\Data\Exceptions\FileReadException;
+
 class FileBlobTest extends \PHPUnit\Framework\TestCase
 {
     private string $directory;
@@ -43,6 +45,15 @@ class FileBlobTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('first second', $file->contents());
         $this->assertFalse($file->isBound());
 
+        try {
+            $file->read();
+            $this->fail('An unbound read must fail deliberately.');
+        } catch (UnboundBlobException $exception) {
+            $this->assertStringContainsString('buffer-only', $exception->getMessage());
+        }
+
+        $this->assertSame('first second', $file->contents());
+
         $this->expectException(UnboundBlobException::class);
         $file->write();
     }
@@ -66,6 +77,11 @@ class FileBlobTest extends \PHPUnit\Framework\TestCase
         $file->contents('repeated')->write();
         $file->write();
         $this->assertSame('repeated', file_get_contents($this->directory . DIRECTORY_SEPARATOR . 'document.bin'));
+
+        $binary = "A\0B\xff";
+        $file->contents($binary)->write();
+        $this->assertSame($binary, file_get_contents($this->directory . DIRECTORY_SEPARATOR . 'document.bin'));
+        $this->assertSame($binary, $file->read()->contents());
     }
 
     public function testAtomicReplacementPreservesExactBytes(): void
@@ -125,4 +141,87 @@ class FileBlobTest extends \PHPUnit\Framework\TestCase
         $legacy->contents('C:\\data\\vectors')->write();
         $this->assertSame('C:datavectors', file_get_contents($path));
     }
+
+    public function testFailedReadPreservesBlobBuffer(): void
+    {
+        $filesystem = $this->filesystem('missing.txt');
+        $file = (new File())->bind($filesystem)->contents('keep this buffer');
+
+        try {
+            $file->read();
+            $this->fail('A missing target must raise a catchable read exception.');
+        } catch (FileReadException $exception) {
+            $this->assertSame('keep this buffer', $file->contents());
+        }
+    }
+
+    public function testPathValidationRejectsTraversalAndNonRegularTargets(): void
+    {
+        $outside = TestEnvironment::tempDir('bf_glob_outside');
+        try {
+            $filesystem = $this->filesystem('../outside.txt');
+            $this->expectException(InvalidFileTargetException::class);
+            $filesystem->replace('must not escape');
+        } finally {
+            TestEnvironment::removeDir($outside);
+        }
+    }
+
+    public function testPathValidationRejectsDirectoriesAndSymlinks(): void
+    {
+        $directory = $this->directory . DIRECTORY_SEPARATOR . 'nested-target';
+        mkdir($directory);
+
+        $filesystem = $this->filesystem('nested-target');
+        try {
+            $filesystem->replace('not a file');
+            $this->fail('A directory must not be replaced as a regular file.');
+        } catch (InvalidFileTargetException $exception) {
+            $this->assertDirectoryExists($directory);
+        }
+
+        $outside = $this->directory . DIRECTORY_SEPARATOR . 'outside.txt';
+        file_put_contents($outside, 'protected');
+        $link = $this->directory . DIRECTORY_SEPARATOR . 'link.txt';
+        if (!function_exists('symlink') || !@symlink($outside, $link)) {
+            $this->markTestSkipped('Symbolic links are unavailable in this test environment.');
+        }
+
+        $linked = $this->filesystem('link.txt');
+        try {
+            $linked->replace('must not follow link');
+            $this->fail('A symbolic-link target must be rejected.');
+        } catch (InvalidFileTargetException $exception) {
+            $this->assertSame('protected', file_get_contents($outside));
+        }
+
+        $linkedReader = (new File())->bind($linked)->contents('preserve me');
+        try {
+            $linkedReader->read();
+            $this->fail('A symbolic-link read target must be rejected.');
+        } catch (InvalidFileTargetException $exception) {
+            $this->assertSame('preserve me', $linkedReader->contents());
+        }
+    }
+
+    public function testConfiguredGlobSupportsPathsWithSpaces(): void
+    {
+        $name = 'report with spaces.bin';
+        $bytes = "literal\\\\slashes\r\nA\0B\xff";
+        $filesystem = $this->filesystem($name);
+        $file = (new File())->bind($filesystem)->contents($bytes);
+
+        $file->write();
+        $this->assertSame($bytes, file_get_contents($this->directory . DIRECTORY_SEPARATOR . $name));
+        $this->assertSame($bytes, $file->read()->contents());
+    }
+
+    public function testConfiguredPersistenceDefaultsAreExplicit(): void
+    {
+        $filesystem = $this->filesystem();
+        $this->assertFalse($filesystem->config('stripSlashes'));
+        $this->assertFalse($filesystem->config('atomicReplace'));
+    }
+
+
 }

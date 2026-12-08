@@ -21,6 +21,8 @@ use BlueFission\Data\Exceptions\InvalidFileTargetException;
 use BlueFission\Data\Exceptions\FileWriteDeniedException;
 use BlueFission\Data\Exceptions\PartialFileWriteException;
 
+use BlueFission\Data\Exceptions\FileReadException;
+
 class FileSystem extends Data implements IGlob {
 	/**
 	 * The file handle for the file being processed
@@ -56,7 +58,9 @@ class FileSystem extends Data implements IGlob {
 		'filter'=>['..','.htm','.html','.pl','.txt'], 
 		'root'=>'', 
 		'doNotConfirm'=>'false', 
-		'lock'=>false 
+		'lock'=>false,
+		'stripSlashes'=>false,
+		'atomicReplace'=>false
 	];
 
 	/**
@@ -315,49 +319,41 @@ class FileSystem extends Data implements IGlob {
 	protected function _read(): void
 	{
 		$file = $this->file();
-		$path = $this->path();
-		$filepath = $path.DIRECTORY_SEPARATOR.$file;
-
-		if (!$file) {
-			$this->status("No file specified");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
+		try {
+			$filepath = $this->persistenceTarget();
+		} catch (InvalidFileTargetException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $exception->getMessage()));
+			throw $exception;
 		}
 
-		if (!$this->allowedDir($path)) {
-			$this->status( "Location is outside of allowed path.");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
+		if (!$this->exists($filepath)) {
+			$message = "No such file. File does not exist";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message, data: $filepath));
+			throw new FileReadException($message);
 		}
-		
-		if ( $this->exists($filepath) && !$this->config('lock'))
-		{
-			$this->contents(file_get_contents($filepath));
-			
-			$this->status("File $file read successfully");
 
-			$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status()));
-			return;
+		if (!$this->config('lock')) {
+			$contents = @file_get_contents($filepath);
+		} elseif ($this->_handle) {
+			$size = @filesize($filepath);
+			$contents = $size === false ? false : $this->_handle->read($size);
+		} else {
+			$contents = false;
 		}
-		elseif ( $this->_handle )
-		{
-			$this->contents($this->_handle->read(filesize($filepath)));
-			if ( $this->contents() === false )
-			{
-				$this->status( "File $file could not be read" );
-				$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			}
-			
-			return;
+
+		if (!is_string($contents)) {
+			$message = "File $file could not be read";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message, data: $filepath));
+			throw new FileReadException($message);
 		}
-		else	
-		{
-			$this->status( "No such file. File does not exist" );
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
-		}
+
+		$this->contents($contents);
+		$this->status("File $file read successfully");
+		$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status(), data: $filepath));
 	}
-
 	/**
 	 * Write contents to file
 	 * @return void
