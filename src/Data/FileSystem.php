@@ -890,18 +890,15 @@ class FileSystem extends Data implements IGlob {
 	 */
 	public function replace(string $contents): IObj
 	{
-		$target = $this->persistenceTarget();
-		$directory = dirname($target);
-		if (!is_writable($directory) || (file_exists($target) && !is_writable($target))) {
-			$message = "The target is not writable: {$target}";
-			$this->status($message);
-			$this->trigger([Event::FAILURE], new Meta(when: Action::UPDATE, info: $message, data: $target));
-			throw new FileWriteDeniedException($message);
-		}
-
+		$target = null;
 		$temporary = null;
-		$destination = $target;
 		try {
+			$target = $this->persistenceTarget();
+			$directory = dirname($target);
+			if (!is_writable($directory) || (file_exists($target) && !is_writable($target))) {
+				throw new FileWriteDeniedException("The target is not writable: {$target}");
+			}
+			$destination = $target;
 			if ($this->config('atomicReplace')) {
 				$temporary = @tempnam($directory, '.bf-replace-');
 				if ($temporary === false) {
@@ -922,8 +919,20 @@ class FileSystem extends Data implements IGlob {
 			if ($written === false || $written !== $contents) {
 				throw new PartialFileWriteException("Byte verification failed for {$destination}.");
 			}
-			if ($temporary !== null && !@rename($temporary, $target)) {
-				throw new PartialFileWriteException("Could not move the completed temporary file into place: {$target}");
+			if ($temporary !== null) {
+				if (file_exists($target)) {
+					$permissions = @fileperms($target);
+					if ($permissions !== false) {
+						@chmod($temporary, $permissions & 0777);
+					}
+				}
+				if (!@rename($temporary, $target)) {
+					throw new PartialFileWriteException("Could not move the completed temporary file into place: {$target}");
+				}
+			}
+			$verified = @file_get_contents($target);
+			if ($verified === false || $verified !== $contents) {
+				throw new PartialFileWriteException("Final target byte verification failed for {$target}.");
 			}
 			$this->contents($contents);
 			$status = "Successfully replaced file '" . basename($target) . "'";
@@ -973,13 +982,25 @@ class FileSystem extends Data implements IGlob {
 	/** NOT IMPLEMENTED: shared cross-process coordination is not yet implemented or tested. */
 	public function lock(): IObj
 	{
-		throw new NotImplementedException('FileSystem::lock() is NOT IMPLEMENTED.');
+		$target = $this->persistenceTarget();
+		self::$_lockRegistry[$target] = [
+			'state' => 'not_implemented',
+			'pid' => getmypid(),
+			'requested_at' => microtime(true),
+		];
+		throw new NotImplementedException('FileSystem::lock() is NOT IMPLEMENTED; the request was recorded for diagnostics only.');
 	}
 
 	/** NOT IMPLEMENTED: shared cross-process coordination is not yet implemented or tested. */
 	public function unlock(): IObj
 	{
-		throw new NotImplementedException('FileSystem::unlock() is NOT IMPLEMENTED.');
+		$target = $this->persistenceTarget();
+		self::$_lockRegistry[$target] = [
+			'state' => 'unlock_not_implemented',
+			'pid' => getmypid(),
+			'requested_at' => microtime(true),
+		];
+		throw new NotImplementedException('FileSystem::unlock() is NOT IMPLEMENTED; no lock state was changed.');
 	}
 
 	/** Process-local diagnostics only; this registry does not provide locking. */
