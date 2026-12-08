@@ -1,8 +1,8 @@
 <?php
 
-namespace BlueFission\\Data;
+namespace BlueFission\Data;
 
-use BlueFission\\Collections\\ICollection;
+use BlueFission\Collections\ICollection;
 
 /**
  * A content-bearing object that may be backed by a persistence resource.
