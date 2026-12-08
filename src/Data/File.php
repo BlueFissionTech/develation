@@ -8,6 +8,7 @@ use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Collections\ICollection;
 use BlueFission\Collections\Hierarchical;
 use BlueFission\Data\Support\ResolvesFilesystemPath;
+use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\DevElation as Dev;
 use BlueFission\Val;
 use BlueFission\Data\Exceptions\UnboundBlobException;
@@ -67,7 +68,7 @@ class File extends Hierarchical implements IDispatcher, IBlob
     {
         if (!$this->_root instanceof IGlob) {
             $message = 'This File is buffer-only; bind an IGlob before reading or writing.';
-            $this->trigger(\BlueFission\Behavioral\Behaviors\Event::FAILURE);
+            $this->trigger(Event::FAILURE);
             throw new UnboundBlobException($message);
         }
         return $this->_root;
