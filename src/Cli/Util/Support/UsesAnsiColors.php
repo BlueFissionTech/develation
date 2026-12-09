@@ -1,7 +1,7 @@
 <?php
-namespace BlueFission\\Cli\\Util\\Support;
+namespace BlueFission\Cli\Util\Support;
 
-use BlueFission\\Cli\\Util\\Ansi;
+use BlueFission\Cli\Util\Ansi;
 
 /**
  * Applies semantic ANSI color settings shared by CLI utilities.
