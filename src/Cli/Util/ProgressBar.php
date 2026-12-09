@@ -42,7 +42,7 @@ class ProgressBar extends Obj
         'showCount' => DataTypes::BOOLEAN,
     ];
 
-    public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null)
+    public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null)
     {
         parent::__construct();
 
@@ -50,13 +50,16 @@ class ProgressBar extends Obj
         $width = Dev::apply('_in', $width);
         $fillChar = Dev::apply('_in', $fillChar) ?? BlockChars::char('full');
         $emptyChar = Dev::apply('_in', $emptyChar) ?? BlockChars::char('light');
-        $pendingChar = Dev::apply('_in', $this->getValue('pendingChar')) ?? BlockChars::char('medium');
+        $pendingChar = Dev::apply('_in', $pendingChar) ?? BlockChars::char('medium');
+        $activeChar = Dev::apply('_in', $activeChar) ?? BlockChars::char('dark');
 
         $this->setValue('total', (int)Num::max(0, $total));
         $this->setValue('current', 0);
         $this->setValue('width', (int)Num::max(1, $width));
         $this->setValue('fillChar', $fillChar);
         $this->setValue('emptyChar', $emptyChar);
+        $this->setValue('pendingChar', $pendingChar);
+        $this->setValue('activeChar', $activeChar);
 
         $this->behavior(new Action(Action::UPDATE), function ($behavior, $args) {
             $meta = $this->behaviorMeta($args);
@@ -66,6 +69,9 @@ class ProgressBar extends Obj
             }
             if ($data->hasKey('current')) {
                 $this->setValue('current', (int)Num::max(0, (int)$data['current']));
+            }
+            if ($data->hasKey('pending')) {
+                $this->setValue('pending', (int)Num::max(0, (int)$data['pending']));
             }
             if ($data->hasKey('width')) {
                 $this->setValue('width', (int)Num::max(1, (int)$data['width']));
@@ -97,6 +103,12 @@ class ProgressBar extends Obj
         return $this;
     }
 
+    public function setPending(int $pending): self
+    {
+        $this->perform(new Action(Action::UPDATE), new Meta(data: ['pending' => $pending]));
+        return $this;
+    }
+
     public function advance(int $step = 1): self
     {
         $this->perform(new Action(Action::UPDATE), new Meta(data: ['current' => $this->getValue('current') + $step]));
@@ -124,6 +136,7 @@ class ProgressBar extends Obj
 
         $total = (int)$this->getValue('total');
         $currentValue = (int)$this->getValue('current');
+        $bufferedValue = (int)$this->getValue('pending');
         $width = (int)$this->getValue('width');
 
         $progress = 0.0;
@@ -131,11 +144,19 @@ class ProgressBar extends Obj
             $progress = Num::min(1, Num::make($currentValue)->by($total)->val());
         }
 
+        // TODO: Render the pending and active portions of the progress bar
+        $staged = $progress;
+        if ($total > 0) {
+            $staged = Num::min(1, Num::make($bufferedValue)->by($total)->val());
+        }
+
         $filled = Num::make($progress)->times($width)->int();
+        $pending = Num::make($staged)->minus($filled)->times($width)->int();
         $empty = Num::make($width)->minus($filled)->int();
 
         $bar = Str::make('[')
             ->append(Str::make((string)$this->getValue('fillChar'))->repeat($filled))
+            ->append(Str::make((string)$this->getValue('pendingChar'))->repeat($pending))
             ->append(Str::make((string)$this->getValue('emptyChar'))->repeat($empty))
             ->append(']')
             ->val();
