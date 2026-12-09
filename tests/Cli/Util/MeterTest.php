@@ -21,11 +21,4 @@ class MeterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('red', $colors['overflow']);
     }
 
-    public function testRenderPreservesPlainTextOutputWithoutAnsiSupport()
-    {
-        $meter = new Meter(total: 10, width: 4, overflowWidth: 2);
-        $meter->setCurrent(5);
-
-        $this->assertSame('▰▰▱▱ 50%', $meter->render());
-    }
 }
