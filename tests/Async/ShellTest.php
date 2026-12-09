@@ -75,7 +75,7 @@ class ShellTest extends TestCase {
     public function testShellStreamPreservesOriginalFailureWhenCloseAlsoFails(): void {
         $process = new class(['synthetic']) extends Process {
             public function start() { return $this; }
-            public function status() { throw new \RuntimeException('original failure'); }
+            public function result() { throw new \RuntimeException('original failure'); }
             public function close() { throw new \RuntimeException('cleanup failure'); }
         };
 
