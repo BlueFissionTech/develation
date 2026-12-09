@@ -58,9 +58,15 @@ class Meter extends Obj implements IConfigurable
         int $overflowWidth = 3,
         ?string $filledChar = null,
         ?string $remainingChar = null,
-        ?string $boundaryChar = null
+        ?string $boundaryChar = null,
+        ?array $config = null
     ) {
+        $this->__configConstruct();
         parent::__construct();
+
+        if (Arr::is($config)) {
+            $this->config($config);
+        }
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);

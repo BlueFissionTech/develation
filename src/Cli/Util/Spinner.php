@@ -45,9 +45,14 @@ class Spinner extends Obj implements IConfigurable
         'lastTick' => DataTypes::NUMBER,
     ];
 
-    public function __construct(string $label = '', ?array $frames = null, int $intervalMs = 120)
+    public function __construct(string $label = '', ?array $frames = null, int $intervalMs = 120, ?array $config = null)
     {
+        $this->__configConstruct();
         parent::__construct();
+
+        if (Arr::is($config)) {
+            $this->config($config);
+        }
 
         $label = Dev::apply('_in', $label);
         $frames = Dev::apply('_in', $frames) ?? BlockChars::frames();

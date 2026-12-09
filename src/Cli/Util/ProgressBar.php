@@ -53,7 +53,7 @@ class ProgressBar extends Obj implements IConfigurable
         'showCount' => DataTypes::BOOLEAN,
     ];
 
-    public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, array $config = null)
+    public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, ?array $config = null)
     {
         $this->__configConstruct();
         parent::__construct();
