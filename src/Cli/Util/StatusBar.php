@@ -77,10 +77,11 @@ class StatusBar extends Obj implements IConfigurable
         $items = Arr::make($this->arrayValue($this->field('items')));
         $colors = $this->config('colors');
         $colors = is_array($colors) ? $colors : [];
+        $itemColors = is_array($colors['items'] ?? null) ? $colors['items'] : [];
         $parts = [];
 
-        $items->each(function ($value, $label) use (&$parts, $colors) {
-            $section = $colors['items'][$label] ?? ($colors['section'] ?? null);
+        $items->each(function ($value, $label) use (&$parts, $colors, $itemColors) {
+            $section = $itemColors[$label] ?? ($colors['section'] ?? null);
             $textColor = $colors['text'] ?? 'gray';
             if (is_array($section)) {
                 $sectionColor = $section['color'] ?? $section['text'] ?? $textColor;
