@@ -33,4 +33,15 @@ class ProgressBarTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($changed);
     }
+    public function testAcceptsColorConfiguration()
+    {
+        $bar = new ProgressBar(10, config: [
+            'colors' => ['fill' => 'green', 'empty' => 'gray'],
+        ]);
+
+        $this->assertSame([
+            'fill' => 'green',
+            'empty' => 'gray',
+        ], $bar->config('colors'));
+    }
 }
