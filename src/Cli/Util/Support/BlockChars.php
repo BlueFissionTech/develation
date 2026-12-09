@@ -2,12 +2,18 @@
 
 final class BlockChars
 {
+    // Progress bar default characters
     public const FULL         = "\u{2588}"; // █
     public const DARK_SHADE   = "\u{2593}"; // ▓
     public const MEDIUM_SHADE = "\u{2592}"; // ▒
     public const LIGHT_SHADE  = "\u{2591}"; // ░
     public const UPPER_HALF   = "\u{2580}"; // ▀
     public const LOWER_HALF   = "\u{2584}"; // ▄
+
+    // Battery meter bar default characters
+    public const FILLED       = "\u{25B0}"; // ▰
+    public const REMAINING    = "\u{25B1}"; // ▱
+    public const BOUNDARY     = "\u{2571}"; // ▰▰▰▰▱▱▱╱▱▱ 
 
     // Quadrant blocks for spinners
     public const SPINNER = [
@@ -24,6 +30,11 @@ final class BlockChars
     public const LIGHT_SHADE_ASCII  = " ";
     public const UPPER_HALF_ASCII   = "^";
     public const LOWER_HALF_ASCII   = "_";
+
+    // Altenrative characters for ascii battery
+    public const FILLED_ASCII       = "|";
+    public const REMAINING_ASCII    = " ";
+    public const BOUNDARY_ASCII     = "/";
 
     // Spinner characters for environments that do not support unicode
     public const SPINNER_ASCII = ['|', '/', '-', '\\'];
@@ -53,25 +64,39 @@ final class BlockChars
     public static function char(string $type): string
     {
         if (!self::supportsUnicode()) {
-            return match ($type) {
+            return match (strtolower($type)) {
                 'full' => self::FULL_ASCII,
                 'dark', 'dark_shade' => self::DARK_SHADE_ASCII,
                 'medium', 'medium_shade' => self::MEDIUM_SHADE_ASCII,
                 'light', 'light_shade' => self::LIGHT_SHADE_ASCII,
                 'upper', 'upper_half' => self::UPPER_HALF_ASCII,
-                'lower,' 'lower_half' => self::LOWER_HALF_ASCII,
-                default => throw new InvalidArgumentException("Invalid block character type: $type"),
+                'lower', 'lower_half' => self::LOWER_HALF_ASCII,
+
+                'filled', 'battery_filled' => self::FILLED_ASCII,
+                'remaining', 'battery_remaining' => self::REMAINING_ASCII,
+                'boundary', 'battery_boundary' => self::BOUNDARY_ASCII,
+
+                default => throw new \InvalidArgumentException(
+                    "Invalid block character type: $type"
+                ),
             };
         }
 
-        return match ($type) {
+        return match (strtolower($type)) {
             'full' => self::FULL,
             'dark', 'dark_shade' => self::DARK_SHADE,
             'medium', 'medium_shade' => self::MEDIUM_SHADE,
             'light', 'light_shade' => self::LIGHT_SHADE,
             'upper', 'upper_half' => self::UPPER_HALF,
-            'lower,' 'lower_half' => self::LOWER_HALF,
-            default => throw new InvalidArgumentException("Invalid block character type: $type"),
+            'lower', 'lower_half' => self::LOWER_HALF,
+
+            'filled', 'battery_filled' => self::FILLED,
+            'remaining', 'battery_remaining' => self::REMAINING,
+            'boundary', 'battery_boundary' => self::BOUNDARY,
+
+            default => throw new \InvalidArgumentException(
+                "Invalid block character type: $type"
+            ),
         };
     }
 
@@ -91,5 +116,17 @@ final class BlockChars
         }
 
         return self::SPINNER[$index % count(self::SPINNER)];
+    }
+
+    /**
+     * Returns the battery meter character set.
+     */
+    public static function battery(): array
+    {
+        return [
+            'filled' => self::char('filled'),
+            'remaining' => self::char('remaining'),
+            'boundary' => self::char('boundary'),
+        ];
     }
 }
