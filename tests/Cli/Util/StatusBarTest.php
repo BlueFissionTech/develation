@@ -24,4 +24,21 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(12, strlen($output));
     }
+    public function testAcceptsGeneralAndPerItemColorConfiguration()
+    {
+        $status = new StatusBar([
+            'colors' => [
+                'text' => 'gray',
+                'pipes' => ['color' => 'gray', 'styles' => ['dim']],
+                'items' => [
+                    'tick' => ['label' => 'cyan', 'value' => 'green'],
+                ],
+            ],
+        ]);
+
+        $colors = $status->config('colors');
+        $this->assertSame('gray', $colors['text']);
+        $this->assertSame('cyan', $colors['items']['tick']['label']);
+        $this->assertSame('green', $colors['items']['tick']['value']);
+    }
 }
