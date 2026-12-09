@@ -10,13 +10,19 @@ use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
-class ProgressBar extends Obj
+class ProgressBar extends Obj implements IConfigurable
 {
-    use ManagesUtilityState;
+    use ManagesUtilityState, Configurable;
+
+    use Configurable {
+        Configurable::__construct as private __configConstruct;
+    }
 
     protected $_data = [
         'total' => 0,
@@ -42,9 +48,19 @@ class ProgressBar extends Obj
         'showCount' => DataTypes::BOOLEAN,
     ];
 
-    public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null)
+    // property to store the configurations
+    protected $_config = [
+        
+    ];
+
+    public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, array $config = null)
     {
+        $this->__configConstruct();
         parent::__construct();
+
+        if (Arr::is($config)) {
+            $this->config($config);
+        }
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);
