@@ -2,7 +2,6 @@
 namespace BlueFission\Cli\Util;
 
 use BlueFission\Arr;
-use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Num;
 use BlueFission\Obj;
 use BlueFission\Str;
@@ -11,6 +10,8 @@ use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Cli\Util\Support\ManagesUtilityState;
+use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
 class ProgressBar extends Obj
@@ -21,8 +22,9 @@ class ProgressBar extends Obj
         'total' => 0,
         'current' => 0,
         'width' => 40,
-        'fillChar' => '#',
-        'emptyChar' => '-',
+        'fillChar' => '#', // TODO: use unicode ▓ when available
+        'emptyChar' => '-', // TODO: use unicode ░ when available
+        'pendingChar' => ' ', // TODO: use unicode ▒ when available
         'showPercent' => true,
         'showCount' => true,
     ];
@@ -32,19 +34,20 @@ class ProgressBar extends Obj
         'current' => DataTypes::INTEGER,
         'width' => DataTypes::INTEGER,
         'fillChar' => DataTypes::STRING,
+        'pendingChar' => DataTypes::STRING,
         'emptyChar' => DataTypes::STRING,
         'showPercent' => DataTypes::BOOLEAN,
         'showCount' => DataTypes::BOOLEAN,
     ];
 
-    public function __construct(int $total, int $width = 40, string $fillChar = '#', string $emptyChar = '-')
+    public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null)
     {
         parent::__construct();
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);
-        $fillChar = Dev::apply('_in', $fillChar);
-        $emptyChar = Dev::apply('_in', $emptyChar);
+        $fillChar = Dev::apply('_in', $fillChar) ?? BlockChars::char('full');
+        $emptyChar = Dev::apply('_in', $emptyChar) ?? BlockChars::char('light');
 
         $this->setValue('total', (int)Num::max(0, $total));
         $this->setValue('current', 0);

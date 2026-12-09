@@ -1,14 +1,17 @@
 <?php
 namespace BlueFission\Cli\Util;
 
-use BlueFission\Obj;
 use BlueFission\Val;
 use BlueFission\Cli\Util\Tty;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class Ansi extends Obj
+use BlueFission\Behavioral\Behaves;
+use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\IBehavioral;
+
+class Ansi implements IDispatcher, IBehavioral
 {
     const RESET = "\033[0m";
 

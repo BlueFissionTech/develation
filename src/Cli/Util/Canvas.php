@@ -163,16 +163,6 @@ class Canvas extends Obj
         return $output;
     }
 
-    public function width(): int
-    {
-        return (int)$this->field('width');
-    }
-
-    public function height(): int
-    {
-        return (int)$this->field('height');
-    }
-
     protected function resetBuffer(): void
     {
         $width = (int)Num::max(0, (int)$this->field('width'));

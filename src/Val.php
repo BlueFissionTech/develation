@@ -1118,14 +1118,14 @@ class Val implements IVal, IDispatcher {
 		}
 
 		return match ($operator) {
-			'=', '==' => $left == $right,
-			'===' => $left === $right,
-			'!=', '<>' => $left != $right,
-			'!==' => $left !== $right,
-			'>' => $left > $right,
-			'>=' => $left >= $right,
-			'<' => $left < $right,
-			'<=' => $left <= $right,
+			'=', '==', 'eq' => $left == $right,
+			'===', 'is' => $left === $right,
+			'!=', '<>', 'neq' => $left != $right,
+			'!==', 'not' => $left !== $right,
+			'>', 'gt' => $left > $right,
+			'>=', 'gteq' => $left >= $right,
+			'<', 'lt' => $left < $right,
+			'<=', 'gteq' => $left <= $right,
 			default => false,
 		};
 	}

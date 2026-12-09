@@ -13,6 +13,16 @@ class Cursor extends Obj
 {
     use ManagesUtilityState;
 
+    /**
+     * @var bool
+     */
+    protected $_lockDataType = true;
+
+    /**
+     * @var bool
+     */
+    protected $_immutable = true;
+
     protected $_data = [
         'x' => 1,
         'y' => 1,
@@ -33,18 +43,18 @@ class Cursor extends Obj
         $y = Dev::apply('_in', $y);
         $visible = Dev::apply('_in', $visible);
 
-        $this->setValue('x', max(1, $x));
-        $this->setValue('y', max(1, $y));
+        $this->setValue('x', Num::max(1, $x));
+        $this->setValue('y', Num::max(1, $y));
         $this->setValue('visible', $visible);
 
         $this->behavior(new Action(Action::UPDATE), function ($behavior, $args) {
             $meta = $this->behaviorMeta($args);
             $data = $this->behaviorData($args);
             if ($data->hasKey('x')) {
-                $this->setValue('x', max(1, (int)$data['x']));
+                $this->setValue('x', Num::max(1, (int)$data['x']));
             }
             if ($data->hasKey('y')) {
-                $this->setValue('y', max(1, (int)$data['y']));
+                $this->setValue('y', Num::max(1, (int)$data['y']));
             }
             if ($data->hasKey('visible')) {
                 $this->setValue('visible', (bool)$data['visible']);
@@ -99,20 +109,5 @@ class Cursor extends Obj
         Dev::do('_after', [$output, $this]);
 
         return $output;
-    }
-
-    public function x(): int
-    {
-        return (int)$this->getValue('x');
-    }
-
-    public function y(): int
-    {
-        return (int)$this->getValue('y');
-    }
-
-    public function visible(): bool
-    {
-        return (bool)$this->getValue('visible');
     }
 }

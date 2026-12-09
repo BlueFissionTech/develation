@@ -3,7 +3,6 @@ namespace BlueFission\Cli\Util;
 
 use BlueFission\Obj;
 use BlueFission\Arr;
-use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Num;
 use BlueFission\Str;
 use BlueFission\Val;
@@ -11,6 +10,8 @@ use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Cli\Util\Support\ManagesUtilityState;
+use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
 class Spinner extends Obj
@@ -19,7 +20,7 @@ class Spinner extends Obj
 
     protected $_data = [
         'label' => '',
-        'frames' => ['|', '/', '-', '\\'],
+        'frames' => [],
         'index' => 0,
         'intervalMs' => 120,
         'running' => false,
@@ -40,7 +41,7 @@ class Spinner extends Obj
         parent::__construct();
 
         $label = Dev::apply('_in', $label);
-        $frames = Dev::apply('_in', $frames);
+        $frames = Dev::apply('_in', $frames) ?? BlockChars::frames();
         $intervalMs = Dev::apply('_in', $intervalMs);
 
         $this->setValue('label', (string)$label);
