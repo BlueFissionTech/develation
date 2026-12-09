@@ -5,7 +5,7 @@ and the implementation sequence tracked by #287, #288, and #289. It is the
 source of truth for the bounded Process API while the implementation is
 reviewed in stacked pull requests. The current stack contains the start-safety,
 status compatibility, observer-cleanup, and root-child abort slices; the
-immutable Result type is being added next. The bounded execution API is not
+immutable Result type is included in the current stack. The bounded execution API is not
 yet shipped. A child process is untrusted local code, not a deployment,
 privilege, or process-tree isolation boundary.
 
