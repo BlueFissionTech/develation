@@ -10,8 +10,19 @@ use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class StatusBar extends Obj
+class StatusBar extends Obj implements IConfigurable
 {
+    use ManagesUtilityState, Configurable;
+
+    use Configurable {
+        Configurable::__construct as private __configConstruct;
+    }
+
+    // property to store the configurations
+    protected $_config = [
+        
+    ];
+    
     protected $_data = [
         'items' => [],
         'separator' => ' | ',

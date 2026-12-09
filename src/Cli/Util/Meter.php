@@ -13,9 +13,18 @@ use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
-class Meter extends Obj
+class Meter extends Obj implements IConfigurable
 {
-    use ManagesUtilityState;
+    use ManagesUtilityState, Configurable;
+
+    use Configurable {
+        Configurable::__construct as private __configConstruct;
+    }
+
+    // property to store the configurations
+    protected $_config = [
+        
+    ];
 
     protected $_data = [
         'total' => 100,

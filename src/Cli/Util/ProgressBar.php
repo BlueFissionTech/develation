@@ -24,6 +24,11 @@ class ProgressBar extends Obj implements IConfigurable
         Configurable::__construct as private __configConstruct;
     }
 
+    // property to store the configurations
+    protected $_config = [
+        
+    ];
+
     protected $_data = [
         'total' => 0,
         'current' => 0,
@@ -46,11 +51,6 @@ class ProgressBar extends Obj implements IConfigurable
         'activeChar' => DataTypes::STRING,
         'showPercent' => DataTypes::BOOLEAN,
         'showCount' => DataTypes::BOOLEAN,
-    ];
-
-    // property to store the configurations
-    protected $_config = [
-        
     ];
 
     public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, array $config = null)
