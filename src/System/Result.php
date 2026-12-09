@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\System;
+namespace BlueFission\System;
 
 /**
  * Immutable outcome of a bounded process execution.
@@ -44,26 +44,26 @@ final readonly class Result
         public bool $terminationConfirmed,
     ) {
         if (!in_array($outcome, self::OUTCOMES, true)) {
-            throw new \\InvalidArgumentException('Unsupported process result outcome.');
+            throw new \InvalidArgumentException('Unsupported process result outcome.');
         }
 
         if ($outcome === self::OUTCOME_START_FAILED) {
             if ($exitCode !== null || $terminationRequested || $terminationConfirmed) {
-                throw new \\InvalidArgumentException('A failed start has no exit code or child termination state.');
+                throw new \InvalidArgumentException('A failed start has no exit code or child termination state.');
             }
         }
 
         if ($outcome === self::OUTCOME_EXITED && !$terminationConfirmed) {
-            throw new \\InvalidArgumentException('An exited outcome requires an observed stopped state.');
+            throw new \InvalidArgumentException('An exited outcome requires an observed stopped state.');
         }
 
         if (in_array($outcome, [self::OUTCOME_TIMED_OUT, self::OUTCOME_OUTPUT_LIMIT], true)
             && !$terminationRequested) {
-            throw new \\InvalidArgumentException('Timeout and output-limit outcomes require a termination request.');
+            throw new \InvalidArgumentException('Timeout and output-limit outcomes require a termination request.');
         }
 
         if ($outcome === self::OUTCOME_TERMINATION_UNCONFIRMED && $terminationConfirmed) {
-            throw new \\InvalidArgumentException('An unconfirmed termination cannot be marked confirmed.');
+            throw new \InvalidArgumentException('An unconfirmed termination cannot be marked confirmed.');
         }
     }
 }
