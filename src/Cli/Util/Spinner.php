@@ -10,13 +10,16 @@ use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
 use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
 class Spinner extends Obj implements IConfigurable
 {
-    use ManagesUtilityState, Configurable;
+    use ManagesUtilityState, UsesAnsiColors, Configurable;
 
     use Configurable {
         Configurable::__construct as private __configConstruct;
@@ -24,7 +27,7 @@ class Spinner extends Obj implements IConfigurable
 
     // property to store the configurations
     protected $_config = [
-        
+        'colors' => [],
     ];
 
     protected $_data = [
@@ -154,7 +157,10 @@ class Spinner extends Obj implements IConfigurable
     {
         Dev::do('_before', [$this]);
         $label = (string)$this->getValue('label');
-        $frame = $this->frame();
+        $frame = $this->colorizeComponent(
+            $this->frame(),
+            $this->colorSetting('spinner', 'magenta')
+        );
 
         $output = Str::make($label)->append(' ')->append($frame)->trim()->val();
         $output = Dev::apply('_out', $output);
