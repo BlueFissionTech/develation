@@ -50,9 +50,6 @@ class DevElation
         }
     }
 
-
-
-
     public static function filter($name, callable $function, $priority = 10)
     {
         if (!isset(self::$_filters[$name])) {
@@ -61,9 +58,6 @@ class DevElation
         self::$_filters[$name][$priority][] = $function;
         ksort(self::$_filters[$name]); // Sort by priority
     }
-
-
-
 
     /**
      * Applies all registered filters to the given value.
@@ -135,8 +129,14 @@ class DevElation
 
     private static function generateHookName($name)
     {
-        if ($name) {
+        // If a name is provided and doesn't start with an underscore, use it directly
+        if ($name && !str_starts_with($name, '_')) {
             return $name;
+        }
+
+        // If it starts with an underscore, then append it to the end of the generated name path without the underscore
+        if ( $name ) {
+            $name = '.' . substr($name, 1);
         }
 
         $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
@@ -145,12 +145,18 @@ class DevElation
         if (isset($caller['class']) && isset($caller['function'])) {
             $class = str_replace(__NAMESPACE__ . '\\', '', $caller['class']);
             $function = $caller['function'];
-            return strtolower($class . '.' . $function);
+
+            return strtolower($class . '.' . $function . $name);
         } else { // if this is a function rather than a method with a class
             $function = $caller['function'];
-            return strtolower($function);
+
+            return strtolower($function . $name);
         }
 
-        return 'global.hook';
+        if (!$name) {
+            $name = '.hook';
+        }
+
+        return 'global' . $name;
     }
 }

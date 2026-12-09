@@ -25,6 +25,7 @@ class ProgressBar extends Obj
         'fillChar' => '#', // TODO: use unicode ▓ when available
         'emptyChar' => '-', // TODO: use unicode ░ when available
         'pendingChar' => ' ', // TODO: use unicode ▒ when available
+        'activeChar' => '>', // TODO: use unicode ▓ when available
         'showPercent' => true,
         'showCount' => true,
     ];
@@ -34,8 +35,9 @@ class ProgressBar extends Obj
         'current' => DataTypes::INTEGER,
         'width' => DataTypes::INTEGER,
         'fillChar' => DataTypes::STRING,
-        'pendingChar' => DataTypes::STRING,
         'emptyChar' => DataTypes::STRING,
+        'pendingChar' => DataTypes::STRING,
+        'activeChar' => DataTypes::STRING,
         'showPercent' => DataTypes::BOOLEAN,
         'showCount' => DataTypes::BOOLEAN,
     ];
@@ -48,6 +50,7 @@ class ProgressBar extends Obj
         $width = Dev::apply('_in', $width);
         $fillChar = Dev::apply('_in', $fillChar) ?? BlockChars::char('full');
         $emptyChar = Dev::apply('_in', $emptyChar) ?? BlockChars::char('light');
+        $pendingChar = Dev::apply('_in', $this->getValue('pendingChar')) ?? BlockChars::char('medium');
 
         $this->setValue('total', (int)Num::max(0, $total));
         $this->setValue('current', 0);
