@@ -180,7 +180,7 @@ review; CI availability is tracked separately from source correctness.
 4. **PR #413 — bounded root-child abort.** Adds a best-effort bounded abort
    when a start observer throws. This concerns the owned root child only and
    does not promise descendant termination.
-5. **PR #414 — immutable Result value object.** Adds the final readonly
+5. **PR #435 — immutable Result value object.** Adds the final readonly
    `BlueFission\\System\\Result` type and validates its outcome/termination
    invariants. It does not yet expose bounded process execution.
 6. **Next PR — bounded output capture (#287).** Adds separate stdout/stderr
