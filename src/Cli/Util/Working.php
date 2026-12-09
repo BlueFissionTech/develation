@@ -20,7 +20,7 @@ class Working extends Obj
 
     protected $_data = [
         'label' => '',
-        'frames' => ['|', '/', '-', '\\'],
+        'frames' => [],
         'intervalMs' => 120,
         'running' => false,
         'lastOutput' => '',
@@ -40,7 +40,7 @@ class Working extends Obj
         parent::__construct();
 
         $label = Dev::apply('_in', $label);
-        $frames = Dev::apply('_in', $frames);
+        $frames = Dev::apply('_in', $frames) ?? BlockChars::frames();
         $intervalMs = Dev::apply('_in', $intervalMs);
 
         $this->setValue('label', (string)$label);

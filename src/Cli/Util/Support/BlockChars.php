@@ -53,24 +53,24 @@ final class BlockChars
     public static function char(string $type): string
     {
         if (!self::supportsUnicode()) {
-            match ($type) {
-                'full' => return self::FULL_ASCII,
-                'dark', 'dark_shade' => return self::DARK_SHADE_ASCII,
-                'medium', 'medium_shade' => return self::MEDIUM_SHADE_ASCII,
-                'light', 'light_shade' => return self::LIGHT_SHADE_ASCII,
-                'upper', 'upper_half' => return self::UPPER_HALF_ASCII,
-                'lower,' 'lower_half' => return self::LOWER_HALF_ASCII,
+            return match ($type) {
+                'full' => self::FULL_ASCII,
+                'dark', 'dark_shade' => self::DARK_SHADE_ASCII,
+                'medium', 'medium_shade' => self::MEDIUM_SHADE_ASCII,
+                'light', 'light_shade' => self::LIGHT_SHADE_ASCII,
+                'upper', 'upper_half' => self::UPPER_HALF_ASCII,
+                'lower,' 'lower_half' => self::LOWER_HALF_ASCII,
                 default => throw new InvalidArgumentException("Invalid block character type: $type"),
             };
         }
 
-        match ($type) {
-            'full' => return self::FULL,
-            'dark', 'dark_shade' => return self::DARK_SHADE,
-            'medium', 'medium_shade' => return self::MEDIUM_SHADE,
-            'light', 'light_shade' => return self::LIGHT_SHADE,
-            'upper', 'upper_half' => return self::UPPER_HALF,
-            'lower,' 'lower_half' => return self::LOWER_HALF,
+        return match ($type) {
+            'full' => self::FULL,
+            'dark', 'dark_shade' => self::DARK_SHADE,
+            'medium', 'medium_shade' => self::MEDIUM_SHADE,
+            'light', 'light_shade' => self::LIGHT_SHADE,
+            'upper', 'upper_half' => self::UPPER_HALF,
+            'lower,' 'lower_half' => self::LOWER_HALF,
             default => throw new InvalidArgumentException("Invalid block character type: $type"),
         };
     }
@@ -83,7 +83,7 @@ final class BlockChars
 
         return self::SPINNER;
     }
-    
+
     public static function spinner(int $index): string
     {
         if (!self::supportsUnicode()) {

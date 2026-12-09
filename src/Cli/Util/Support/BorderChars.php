@@ -1,0 +1,132 @@
+
+<?php
+namespace BlueFission\Cli\Util\Support;
+
+final class BorderChars
+{
+    // Horizontal and vertical lines
+    public const HORIZONTAL = "\u{2500}"; // ─
+    public const VERTICAL   = "\u{2502}"; // │
+
+    // Corners
+    public const TOP_LEFT     = "\u{250C}"; // ┌
+    public const TOP_RIGHT    = "\u{2510}"; // ┐
+    public const BOTTOM_LEFT  = "\u{2514}"; // └
+    public const BOTTOM_RIGHT = "\u{2518}"; // ┘
+
+    // Top intersections
+    public const TOP_T        = "\u{252C}"; // ┬
+
+    // Middle intersections
+    public const LEFT_T       = "\u{251C}"; // ├
+    public const CROSS        = "\u{253C}"; // ┼
+    public const RIGHT_T      = "\u{2524}"; // ┤
+
+    // Bottom intersections
+    public const BOTTOM_T     = "\u{2534}"; // ┴
+
+    // ASCII alternatives
+    public const HORIZONTAL_ASCII = '-';
+    public const VERTICAL_ASCII   = '|';
+
+    public const TOP_LEFT_ASCII     = '+';
+    public const TOP_RIGHT_ASCII    = '+';
+    public const BOTTOM_LEFT_ASCII  = '+';
+    public const BOTTOM_RIGHT_ASCII = '+';
+
+    public const TOP_T_ASCII    = '+';
+    public const LEFT_T_ASCII   = '+';
+    public const CROSS_ASCII    = '+';
+    public const RIGHT_T_ASCII  = '+';
+    public const BOTTOM_T_ASCII = '+';
+
+    /**
+     * Returns whether Unicode characters are supported.
+     */
+    public static function supportsUnicode(): bool
+    {
+        return BlockChars::supportsUnicode();
+    }
+
+    /**
+     * Returns a border character by type.
+     */
+    public static function char(string $type): string
+    {
+        $type = strtolower($type);
+
+        $unicode = [
+            'horizontal'  => self::HORIZONTAL,
+            'vertical'    => self::VERTICAL,
+            'top_left'    => self::TOP_LEFT,
+            'top_right'   => self::TOP_RIGHT,
+            'bottom_left' => self::BOTTOM_LEFT,
+            'bottom_right'=> self::BOTTOM_RIGHT,
+            'top'         => self::TOP_T,
+            'top_t'       => self::TOP_T,
+            'left'        => self::LEFT_T,
+            'left_t'      => self::LEFT_T,
+            'cross'       => self::CROSS,
+            'right'       => self::RIGHT_T,
+            'right_t'     => self::RIGHT_T,
+            'bottom'      => self::BOTTOM_T,
+            'bottom_t'    => self::BOTTOM_T,
+        ];
+
+        $ascii = [
+            'horizontal'  => self::HORIZONTAL_ASCII,
+            'vertical'    => self::VERTICAL_ASCII,
+            'top_left'    => self::TOP_LEFT_ASCII,
+            'top_right'   => self::TOP_RIGHT_ASCII,
+            'bottom_left' => self::BOTTOM_LEFT_ASCII,
+            'bottom_right'=> self::BOTTOM_RIGHT_ASCII,
+            'top'         => self::TOP_T_ASCII,
+            'top_t'       => self::TOP_T_ASCII,
+            'left'        => self::LEFT_T_ASCII,
+            'left_t'      => self::LEFT_T_ASCII,
+            'cross'       => self::CROSS_ASCII,
+            'right'       => self::RIGHT_T_ASCII,
+            'right_t'     => self::RIGHT_T_ASCII,
+            'bottom'      => self::BOTTOM_T_ASCII,
+            'bottom_t'    => self::BOTTOM_T_ASCII,
+        ];
+
+        $characters = self::supportsUnicode() ? $unicode : $ascii;
+
+        if (!isset($characters[$type])) {
+            throw new \InvalidArgumentException(
+                "Invalid border character type: {$type}"
+            );
+        }
+
+        return $characters[$type];
+    }
+
+    /**
+     * Returns the complete character set.
+     */
+    public static function all(): array
+    {
+        $types = [
+            'horizontal',
+            'vertical',
+            'top_left',
+            'top_right',
+            'bottom_left',
+            'bottom_right',
+            'top',
+            'left',
+            'cross',
+            'right',
+            'bottom',
+        ];
+
+        $characters = [];
+
+        foreach ($types as $type) {
+            $characters[$type] = self::char($type);
+        }
+
+        return $characters;
+    }
+}
