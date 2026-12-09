@@ -6,18 +6,22 @@ use BlueFission\Arr;
 use BlueFission\Obj;
 use BlueFission\Str;
 use BlueFission\DataTypes;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Util\Support\ManagesUtilityState;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
 class StatusBar extends Obj implements IConfigurable
 {
-    use ManagesUtilityState, Configurable;
+    use ManagesUtilityState, UsesAnsiColors, Configurable;
+
+    use Configurable { Configurable::__construct as private __configConstruct; }
 
     // property to store the configurations
-    protected $_config = [
-        
-    ];
+    protected $_config = ['colors' => []];
 
     protected $_data = [
         'items' => [],
@@ -30,6 +34,13 @@ class StatusBar extends Obj implements IConfigurable
         'separator' => DataTypes::STRING,
         'width' => DataTypes::INTEGER,
     ];
+
+    public function __construct(?array $config = null)
+    {
+        $this->__configConstruct();
+        parent::__construct();
+        if ($config !== null) { $this->config($config); }
+    }
 
     public function set(string $label, string $value): self
     {
@@ -64,13 +75,30 @@ class StatusBar extends Obj implements IConfigurable
     {
         Dev::do('_before', [$this, $width]);
         $items = Arr::make($this->arrayValue($this->field('items')));
-        $parts = Arr::make();
-        $items->each(function ($value, $label) use ($parts) {
-            $parts->push(Str::make((string)$label)->append(': ')->append($value)->val());
+        $colors = $this->config('colors');
+        $colors = is_array($colors) ? $colors : [];
+        $parts = [];
+
+        $items->each(function ($value, $label) use (&$parts, $colors) {
+            $section = $colors['items'][$label] ?? ($colors['section'] ?? null);
+            $textColor = $colors['text'] ?? 'gray';
+            if (is_array($section)) {
+                $sectionColor = $section['color'] ?? $section['text'] ?? $textColor;
+                $labelColor = $section['label'] ?? $sectionColor;
+                $valueColor = $section['value'] ?? $sectionColor;
+            } else {
+                $labelColor = $section ?? ($colors['label'] ?? $textColor);
+                $valueColor = $section ?? ($colors['value'] ?? $textColor);
+            }
+            $parts[] = $this->colorizeComponent((string)$label, $labelColor)
+                . $this->colorizeComponent(': ', $colors['colon'] ?? $textColor)
+                . $this->colorizeComponent((string)$value, $valueColor);
         });
 
         $separator = (string)$this->field('separator');
-        $line = $parts->join($separator)->val();
+        $pipeColor = $colors['pipes'] ?? ($colors['separator'] ?? ['color' => 'gray', 'styles' => ['dim']]);
+        $separator = str_replace('|', $this->colorizeComponent('|', $pipeColor), $separator);
+        $line = implode($separator, $parts);
 
         $targetWidth = $width ?? (int)$this->field('width');
         if ($targetWidth > 0) {
