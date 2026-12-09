@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Cli\\Util\\Support;
+namespace BlueFission\Cli\Util\Support;
 
 final class BlockChars
 {
