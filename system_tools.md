@@ -2,6 +2,51 @@
 
 System tools cover CLI interactions, OS-level process control, machine inspection, and async helpers. Most components are behavior-aware so you can listen for state changes or events.
 
+
+## CLI utility colors
+
+CLI utilities accept semantic ANSI color settings in a `colors` configuration group. A setting can be a color name or an array containing `color` and `styles`. ANSI sequences are emitted only when color support is available.
+
+```php
+use BlueFission\Cli\Util\Meter;
+use BlueFission\Cli\Util\ProgressBar;
+use BlueFission\Cli\Util\Spinner;
+use BlueFission\Cli\Util\StatusBar;
+
+$progress = new ProgressBar(100, config: [
+    'colors' => [
+        'fill' => 'cyan',
+        'pending' => 'gray',
+        'empty' => 'gray',
+        'delimiter' => 'gray',
+    ],
+]);
+
+$meter = new Meter(config: [
+    'colors' => [
+        'filled' => 'yellow',
+        'reserve' => 'yellow',
+        'overflow' => 'red',
+    ],
+]);
+
+$spinner = new Spinner(label: 'Loading', config: [
+    'colors' => ['spinner' => 'magenta'],
+]);
+
+$status = new StatusBar([
+    'colors' => [
+        'text' => 'gray',
+        'pipes' => ['color' => 'gray', 'styles' => ['dim']],
+        'items' => [
+            'tick' => ['label' => 'cyan', 'value' => 'green'],
+        ],
+    ],
+]);
+```
+
+Status item colors may be a single color for the whole section or an array with separate `label` and `value` settings. The same configuration can be changed after construction with `$utility->config(['colors' => [...]]);`.
+
 ## Key Areas
 
 - `Cli`: terminal utilities (Console, Args, Ansi, Table, ProgressBar, Prompt, Cursor).
