@@ -168,8 +168,9 @@ class ProgressBar extends Obj implements IConfigurable
         }
 
         $filled = Num::make($progress)->times($width)->int();
-        $pending = Num::make($staged)->minus($filled)->times($width)->int();
-        $empty = Num::make($width)->minus($filled)->int();
+        $pending = max(0, (int)floor($staged * $width) - $filled);
+        $pending = min($pending, max(0, $width - $filled));
+        $empty = max(0, $width - $filled - $pending);
 
         $fill = $this->colorizeComponent(
             (string)$this->getValue('fillChar'),
