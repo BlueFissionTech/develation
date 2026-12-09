@@ -127,20 +127,46 @@ class StatusBar extends Obj implements IConfigurable
 
     protected function fitWidth(string $line, int $width): string
     {
-        $line = Str::make($line);
-        $length = $line->size();
+        $length = Str::make(Ansi::strip($line))->size();
+
         if ($length === $width) {
-            return $line->val();
+            return $line;
         }
 
         if ($length < $width) {
-            return $line->append(Str::make(' ')->repeat($width - $length))->val();
+            return $line . str_repeat(' ', $width - $length);
         }
 
         if ($width <= 3) {
-            return $line->sub(0, $width);
+            return $this->truncateAnsi($line, $width);
         }
 
-        return Str::make($line->sub(0, $width - 3))->append('...')->val();
+        return $this->truncateAnsi($line, $width - 3) . '...';
     }
-}
+
+    protected function truncateAnsi(string $line, int $limit): string
+    {
+        preg_match_all('/\\033\\[[0-9;]*m|./us', $line, $matches);
+        $output = '';
+        $visible = 0;
+
+        foreach ($matches[0] as $token) {
+            if (str_starts_with($token, "\\033[")) {
+                $output .= $token;
+                continue;
+            }
+
+            if ($visible >= $limit) {
+                break;
+            }
+
+            $output .= $token;
+            $visible++;
+        }
+
+        if (str_contains($output, "\\033[")) {
+            $output .= Ansi::RESET;
+        }
+
+        return $output;
+    }}
