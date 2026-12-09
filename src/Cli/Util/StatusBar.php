@@ -151,7 +151,7 @@ class StatusBar extends Obj implements IConfigurable
         $visible = 0;
 
         foreach ($matches[0] as $token) {
-            if (str_starts_with($token, "\\033[")) {
+            if (str_starts_with($token, chr(27) . '[')) {
                 $output .= $token;
                 continue;
             }
@@ -164,9 +164,10 @@ class StatusBar extends Obj implements IConfigurable
             $visible++;
         }
 
-        if (str_contains($output, "\\033[")) {
+        if (str_contains($output, chr(27) . '[')) {
             $output .= Ansi::RESET;
         }
 
         return $output;
-    }}
+    }
+}
