@@ -13,12 +13,13 @@ use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
 use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
 class ProgressBar extends Obj implements IConfigurable
 {
-    use ManagesUtilityState, Configurable;
+    use ManagesUtilityState, UsesAnsiColors, Configurable;
 
     use Configurable {
         Configurable::__construct as private __configConstruct;
@@ -26,7 +27,7 @@ class ProgressBar extends Obj implements IConfigurable
 
     // property to store the configurations
     protected $_config = [
-        
+        'colors' => [],
     ];
 
     protected $_data = [
@@ -170,12 +171,26 @@ class ProgressBar extends Obj implements IConfigurable
         $pending = Num::make($staged)->minus($filled)->times($width)->int();
         $empty = Num::make($width)->minus($filled)->int();
 
-        $bar = Str::make('[')
-            ->append(Str::make((string)$this->getValue('fillChar'))->repeat($filled))
-            ->append(Str::make((string)$this->getValue('pendingChar'))->repeat($pending))
-            ->append(Str::make((string)$this->getValue('emptyChar'))->repeat($empty))
-            ->append(']')
-            ->val();
+        $fill = $this->colorizeComponent(
+            (string)$this->getValue('fillChar'),
+            $this->colorSetting('fill', 'cyan')
+        );
+        $pendingText = $this->colorizeComponent(
+            (string)$this->getValue('pendingChar'),
+            $this->colorSetting('pending', 'gray')
+        );
+        $emptyText = $this->colorizeComponent(
+            (string)$this->getValue('emptyChar'),
+            $this->colorSetting('empty', 'gray')
+        );
+        $left = $this->colorizeComponent('[', $this->colorSetting('delimiter', 'gray'));
+        $right = $this->colorizeComponent(']', $this->colorSetting('delimiter', 'gray'));
+
+        $bar = $left
+            . str_repeat($fill, max(0, $filled))
+            . str_repeat($pendingText, max(0, $pending))
+            . str_repeat($emptyText, max(0, $empty))
+            . $right;
 
         $parts = Arr::make([$bar]);
 
