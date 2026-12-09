@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\System\\Tests;
+namespace BlueFission\System\Tests;
 
-use BlueFission\\System\\Result;
+use BlueFission\System\Result;
 use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
+use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 class ResultTest extends TestCase
@@ -14,7 +14,7 @@ class ResultTest extends TestCase
         $result = new Result(
             Result::OUTCOME_EXITED,
             7,
-            "stdout\\0bytes",
+            "stdout\0bytes",
             "stderr",
             false,
             false,
@@ -24,7 +24,7 @@ class ResultTest extends TestCase
 
         $this->assertSame(Result::OUTCOME_EXITED, $result->outcome);
         $this->assertSame(7, $result->exitCode);
-        $this->assertSame("stdout\\0bytes", $result->stdout);
+        $this->assertSame("stdout\0bytes", $result->stdout);
         $this->assertSame('stderr', $result->stderr);
         $this->assertFalse($result->stdoutTruncated);
         $this->assertFalse($result->stderrTruncated);
