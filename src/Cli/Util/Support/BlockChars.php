@@ -1,5 +1,7 @@
 <?php
 
+namespace BlueFission\\Cli\\Util\\Support;
+
 final class BlockChars
 {
     // Progress bar default characters
