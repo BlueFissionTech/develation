@@ -3,19 +3,23 @@
 namespace BlueFission\Cli\Util;
 
 use BlueFission\Obj;
+use BlueFission\Arr;
 use BlueFission\Num;
 use BlueFission\Str;
 use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
 use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
 class Meter extends Obj implements IConfigurable
 {
-    use ManagesUtilityState, Configurable;
+    use ManagesUtilityState, UsesAnsiColors, Configurable;
 
     use Configurable {
         Configurable::__construct as private __configConstruct;
@@ -23,7 +27,7 @@ class Meter extends Obj implements IConfigurable
 
     // property to store the configurations
     protected $_config = [
-        
+        'colors' => [],
     ];
 
     protected $_data = [
@@ -255,11 +259,13 @@ class Meter extends Obj implements IConfigurable
         $remaining = $width - $filled;
 
         // Build the main capacity segment.
-        $bar = Str::make($filledChar)
-            ->repeat($filled)
-            ->append(
-                Str::make($remainingChar)->repeat($remaining)
-            );
+        $bar = $this->colorizeComponent(
+            str_repeat($filledChar, $filled),
+            $this->colorSetting('filled', 'yellow')
+        ) . $this->colorizeComponent(
+            str_repeat($remainingChar, $remaining),
+            $this->colorSetting('remaining', 'yellow')
+        );
 
         // Calculate and render overflow.
         if ($showOverflow && $overflowWidth > 0 && $total > 0) {
@@ -273,18 +279,23 @@ class Meter extends Obj implements IConfigurable
 
             $overflowRemaining = $overflowWidth - $overflowFilled;
 
-            $bar->append($boundaryChar);
-
-            $bar->append(
-                Str::make($filledChar)->repeat($overflowFilled)
+            $bar .= $this->colorizeComponent(
+                $boundaryChar,
+                $this->colorSetting('boundary', 'red')
             );
 
-            $bar->append(
-                Str::make($remainingChar)->repeat($overflowRemaining)
+            $bar .= $this->colorizeComponent(
+                str_repeat($filledChar, $overflowFilled),
+                $this->colorSetting('overflow', 'red')
+            );
+
+            $bar .= $this->colorizeComponent(
+                str_repeat($remainingChar, $overflowRemaining),
+                $this->colorSetting('overflow', 'red')
             );
         }
 
-        $parts = [$bar->val()];
+        $parts = [$bar];
 
         // Percentage can exceed 100% when overflow is present.
         if ($this->getValue('showPercent')) {
