@@ -264,7 +264,7 @@ class Meter extends Obj implements IConfigurable
             $this->colorSetting('filled', 'yellow')
         ) . $this->colorizeComponent(
             str_repeat($remainingChar, $remaining),
-            $this->colorSetting('remaining', 'yellow')
+            $this->colorSetting('reserve', $this->colorSetting('remaining', 'yellow'))
         );
 
         // Calculate and render overflow.
