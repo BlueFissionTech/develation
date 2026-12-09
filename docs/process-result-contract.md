@@ -183,14 +183,15 @@ review; CI availability is tracked separately from source correctness.
 5. **PR #435 — immutable Result value object.** Adds the final readonly
    `BlueFission\\System\\Result` type and validates its outcome/termination
    invariants. It does not yet expose bounded process execution.
-6. **Next PR — bounded output capture (#287).** Adds separate stdout/stderr
-   capture, a combined retained-byte cap, per-stream truncation flags, and
-   deadlock-free draining. Preserve the approved incremental/final-read
-   semantics and existing `output()` behavior.
-7. **Following PR — bounded lifecycle (#289).** Adds
-   `Process::runBounded()`, monotonic timeout, termination observation,
-   fresh-instance enforcement, platform handling, and complete owned-resource
-   cleanup. Base it on the bounded-output PR.
+6. **PR #436 — bounded output accumulator (#287).** Adds an internal
+   accumulator that enforces the combined stdout/stderr retained-byte cap,
+   preserves the separate streams, and records per-stream truncation without
+   reserving fixed shares of the budget. It does not perform pipe I/O.
+7. **Next PR — bounded Process execution (#287/#289).** Integrates concurrent
+   stream draining with the accumulator and adds `Process::runBounded()`,
+   monotonic timeout, termination observation, fresh-instance enforcement,
+   platform handling, and complete owned-resource cleanup. Preserve the
+   approved incremental/final-read semantics and existing `output()` behavior.
 8. **Separate follow-up — Shell generator execution (#275).** Corrects
    generator execution and proves promise settlement against the completed
    Process result contract. Keep it separate from the Process API stack.
