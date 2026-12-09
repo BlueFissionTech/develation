@@ -3,19 +3,24 @@
 This document records the maintainer-approved public contract for issue #263
 and the implementation sequence tracked by #287, #288, and #289. It is the
 source of truth for the bounded Process API while the implementation is
-reviewed in stacked pull requests. It does not claim that the API is already
-shipped. A child process is untrusted local code, not a deployment, privilege,
-or process-tree isolation boundary.
+reviewed in stacked pull requests. The current stack contains the start-safety,
+status compatibility, observer-cleanup, and root-child abort slices; the
+immutable Result type is included in the current stack. The bounded execution API is not
+yet shipped. A child process is untrusted local code, not a deployment,
+privilege, or process-tree isolation boundary.
 
 ## Existing behavior and compatibility
 
 - `Process::start()` returns the same object. A failed `proc_open()` is
   surfaced through an error event and exception handling; callers must not
   infer a successful exit from missing output.
-- The legacy `status()` behavior normally returns a running boolean and
-  caches an observed nonnegative terminal exit code. `close()` reuses that
-  cached code when `proc_close()` no longer supplies one. Existing exit 0
-  and exit 7 behavior must remain covered by regression tests.
+- `status()` returns a concise human-readable state string. The former
+  low-level observation behavior is available through `result()`, which
+  returns `true` while running, `false` after an observed exit, or a
+  diagnostic string when observation is unavailable. `close()` reuses a
+  cached observed nonnegative terminal exit code when `proc_close()` no
+  longer supplies one. Existing exit 0 and exit 7 behavior remains covered
+  by regression tests.
 - `output()` reads stdout. The bounded API provides distinct stdout and
   stderr capture without changing the meaning of `output()`.
 - The intentional breaking rename from protected `openProcess()` to
@@ -106,19 +111,23 @@ has no child to terminate and therefore has no confirmed termination.
 The public `status()` method returns a concise human-readable status string
 using named constants, following the sentence-style convention used by
 `Data\\Storage\\Storage`. It must not return stderr or arbitrary child
-output. The constants should cover the states the Process implementation can
-actually observe, including not-started, running, exited, failed-to-start,
-and unknown/unconfirmed states.
+output. The implementation now defines states for not-started, running,
+exited, failed-to-start, closed, and unavailable.
 
-The existing low-level behavior of `status()` is moved to `result()` so
-callers have a direct migration path. `result()` preserves the previous
-return semantics and values; it is not the new immutable `Result` value
-object. The class `Result` and the instance method `result()` are distinct
-APIs.
+The former low-level behavior is available through `result()` so callers
+have a direct migration path. `result()` preserves the previous return
+semantics and values; it is not the immutable `Result` value object. The
+class `Result` and the instance method `result()` are distinct APIs.
 
 ## Lifecycle, platform support, and cleanup
 
-The implementation must establish equivalent bounded behavior for ordinary
+The current implementation stack closes owned pipes and process resources
+when start/stop/close observers throw, while preserving the original observer
+failure. It also makes a best-effort, bounded abort of the owned root child
+when a start observer throws. This does not claim descendant-process
+termination or process-tree isolation.
+
+The bounded implementation must establish equivalent behavior for ordinary
 pipes and the optional Windows file-backed capture path. It must account for
 final reads, process-resource state, and cleanup of every owned pipe, process
 resource, and temporary capture file on normal exit, nonzero exit, start
@@ -155,27 +164,35 @@ credentials.
 ## Stacked implementation sequence
 
 Each implementation pull request is based on the immediately preceding
-contract/implementation branch. Merge only after the exact head has current
-CI and review; an earlier approval does not automatically approve a changed
-head.
+implementation branch. Stack history is rebased when necessary so each PR
+contains only its own change set. Merge only after the exact head has current
+review; CI availability is tracked separately from source correctness.
 
-1. **PR #366 — contract and test plan.** This document records the approved
-   API and semantics. No execution behavior is added here.
-2. **PR #391 — start safety and Shell observation.** Stack this slice on the
-   updated #366 contract branch. It includes the intentional
-   `openProcess()` to `open()` rename, safe failed-start behavior, and
-   Shell status/cleanup corrections. It does not implement the bounded
-   `Result` API or resolve the generator execution defect in #275.
-3. **Next PR — bounded result surface (#287).** Add the immutable
-   `BlueFission\\System\\Result` value object and bounded stdout/stderr
-   capture surface, with tests for separate streams and combined byte limits.
-   Base it on the #391 branch.
-4. **Following PR — bounded lifecycle (#289).** Add
+1. **PR #366 — contract and test plan.** Records the approved API and
+   semantics. No execution behavior is added here.
+2. **PR #391 — start safety and status compatibility.** Includes the
+   intentional `openProcess()` to `open()` rename, safe failed-start
+   behavior, the human-readable `status()` / legacy `result()` split, and
+   Shell polling/cleanup corrections.
+3. **PR #412 — observer-failure cleanup.** Ensures owned pipes, process
+   resources, and Windows capture files are cleaned up when stop/close
+   observers fail, without masking the original observer exception.
+4. **PR #413 — bounded root-child abort.** Adds a best-effort bounded abort
+   when a start observer throws. This concerns the owned root child only and
+   does not promise descendant termination.
+5. **PR #435 — immutable Result value object.** Adds the final readonly
+   `BlueFission\\System\\Result` type and validates its outcome/termination
+   invariants. It does not yet expose bounded process execution.
+6. **Next PR — bounded output capture (#287).** Adds separate stdout/stderr
+   capture, a combined retained-byte cap, per-stream truncation flags, and
+   deadlock-free draining. Preserve the approved incremental/final-read
+   semantics and existing `output()` behavior.
+7. **Following PR — bounded lifecycle (#289).** Adds
    `Process::runBounded()`, monotonic timeout, termination observation,
-   platform handling, and complete owned-resource cleanup. Base it on the
-   preceding bounded-result PR.
-5. **Separate follow-up — Shell generator execution (#275).** Correct
-   generator execution and prove promise settlement against the completed
+   fresh-instance enforcement, platform handling, and complete owned-resource
+   cleanup. Base it on the bounded-output PR.
+8. **Separate follow-up — Shell generator execution (#275).** Corrects
+   generator execution and proves promise settlement against the completed
    Process result contract. Keep it separate from the Process API stack.
 
 Issue #263 remains the umbrella until its acceptance criteria are met. The
