@@ -1,4 +1,3 @@
-
 <?php
 namespace BlueFission\Cli\Util;
 
@@ -25,10 +24,6 @@ class Meter extends Obj implements IConfigurable
         Configurable::__construct as private __configConstruct;
     }
 
-    // property to store the configurations
-    /*
-     * 
-     */
     protected $_config = [
         'colors' => [
             'filled' => 'yellow',
