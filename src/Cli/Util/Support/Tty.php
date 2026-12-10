@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Cli\Util;
+namespace BlueFission\Cli\Util\Support;
 
 use BlueFission\Obj;
 use BlueFission\Behavioral\Behaviors\Event;

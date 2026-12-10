@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Cli\Util\Support;
 
-use BlueFission\Cli\Util\Ansi;
+use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Arr;
 use BlueFission\Str;
 

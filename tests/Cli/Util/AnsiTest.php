@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Ansi;
+use BlueFission\Cli\Util\Support\Ansi;
 
 class AnsiTest extends \PHPUnit\Framework\TestCase
 {

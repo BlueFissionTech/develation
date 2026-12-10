@@ -45,14 +45,6 @@ final class BorderChars
     public const BOTTOM_T_ASCII = '+';
 
     /**
-     * Returns whether Unicode characters are supported.
-     */
-    public static function supportsUnicode(): bool
-    {
-        return self::supportsUnicode();
-    }
-
-    /**
      * Returns a border character by type.
      */
     public static function char(string $type): string

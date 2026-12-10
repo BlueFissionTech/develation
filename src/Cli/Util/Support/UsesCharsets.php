@@ -23,4 +23,21 @@ trait UsesCharsets
 
         return true;
     }
+
+    /**
+     * Calculate the visible terminal width of a string.
+     *
+     * ANSI escape sequences are ignored.
+     * Unicode display width is preferred when mbstring is available.
+     */
+    public static function visibleWidth(string $text): int
+    {
+        $text = Ansi::strip($text);
+
+        if (function_exists('mb_strwidth')) {
+            return mb_strwidth($text, 'UTF-8');
+        }
+
+        return Str::len($text);
+    }
 }

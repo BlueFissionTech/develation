@@ -2,7 +2,7 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Cli\Util\StatusBar;
-use BlueFission\Cli\Util\Ansi;
+use BlueFission\Cli\Util\Support\Ansi;
 
 class StatusBarTest extends \PHPUnit\Framework\TestCase
 {

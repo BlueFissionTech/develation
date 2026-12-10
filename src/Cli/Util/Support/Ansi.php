@@ -1,8 +1,8 @@
 <?php
-namespace BlueFission\Cli\Util;
+namespace BlueFission\Cli\Util\Support;
 
 use BlueFission\Val;
-use BlueFission\Cli\Util\Tty;
+use BlueFission\Cli\Util\Support\Tty;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;

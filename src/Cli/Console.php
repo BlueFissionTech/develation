@@ -8,7 +8,7 @@ use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
-use BlueFission\Cli\Util\Ansi;
+use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Cli\Util\Screen;
 use BlueFission\Cli\Util\Table;
 use BlueFission\Cli\Util\ProgressBar;

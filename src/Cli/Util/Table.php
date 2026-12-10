@@ -1,5 +1,6 @@
 
 <?php
+
 namespace BlueFission\Cli\Util;
 
 use BlueFission\Obj;
@@ -9,30 +10,54 @@ use BlueFission\Str;
 use BlueFission\Val;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Cli\Util\Support\BorderChars;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
+use BlueFission\Cli\Util\Support\UsesCharsets;
 use BlueFission\DevElation as Dev;
 
 class Table extends Obj implements IConfigurable
 {
-    use UsesAnsiColors, Configurable;
+    use UsesAnsiColors, Configurable, UsesCharsets;
 
     use Configurable {
         Configurable::__construct as private __configConstruct;
     }
 
-    // property to store the configurations
+    /**
+     * Table content.
+     *
+     * @var array
+     */
+    protected $_content = [];
+
+    /**
+     * Default configuration.
+     *
+     * Colors are semantic settings resolved through UsesAnsiColors.
+     */
     protected $_config = [
         'columns' => '',
         'headers' => [],
         'truncate' => '',
         'fields' => [],
-        'colors' => []
+        'colors' => [
+            'border' => [
+                'horizontal' => 'gray',
+                'vertical' => 'gray',
+                'corners' => 'gray',
+                'intersections' => 'gray',
+            ],
+        ],
     ];
 
     public function __construct(?array $config = null)
     {
         $this->__configConstruct();
         $this->initializeAnsiColors();
+
         parent::__construct();
 
         if (Arr::is($config)) {
@@ -40,15 +65,54 @@ class Table extends Obj implements IConfigurable
         }
     }
 
+    /**
+     * Get or set table content.
+     *
+     * @param mixed|null $content
+     * @return mixed
+     */
+    public function content($content = null)
+    {
+        if (Val::isNotNull($content)) {
+            $this->_content = Arr::toArray($content);
+        }
+
+        return $this->_content;
+    }
+
+    /**
+     * Backwards-compatible static renderer.
+     */
     public static function render(
         array $headers,
         array $rows,
         array $options = []
     ): string {
         $table = new self();
+
         return $table->renderTable($headers, $rows, $options);
     }
 
+    /**
+     * Render the configured headers and stored content.
+     *
+     * This provides a configuration-driven usage pattern similar
+     * to HTML\Table without removing the existing static API.
+     */
+    public function renderConfigured(array $options = []): string
+    {
+        $headers = $this->config('headers') ?? [];
+
+        return $this->renderTable(
+            Arr::is($headers) ? $headers : [],
+            $this->content(),
+            $options
+        );
+    }
+
+    /**
+     * Render a CLI table.
+     */
     public function renderTable(
         array $headers,
         array $rows,
@@ -64,7 +128,9 @@ class Table extends Obj implements IConfigurable
 
         $padding = (int)Num::max(
             0,
-            $options->hasKey('padding') ? (int)$options['padding'] : 1
+            $options->hasKey('padding')
+                ? (int)$options['padding']
+                : 1
         );
 
         $align = Arr::make(
@@ -76,10 +142,10 @@ class Table extends Obj implements IConfigurable
         $rowCount = Arr::size($rows);
         $colCount = Arr::size($headers);
 
-        for ($i = 0; $i < $rowCount; $i++) {
+        foreach ($rows as $row) {
             $colCount = (int)Num::max(
                 $colCount,
-                Arr::size($rows[$i])
+                Arr::size($row)
             );
         }
 
@@ -93,13 +159,13 @@ class Table extends Obj implements IConfigurable
             );
         }
 
-        // Calculate visible column widths.
+        // Determine visible column widths, excluding ANSI codes.
         $widths = array_fill(0, $colCount, 0);
 
         for ($i = 0; $i < $colCount; $i++) {
             $widths[$i] = (int)Num::max(
                 $widths[$i],
-                Str::len(Ansi::strip((string)$headers[$i]))
+                self::visibleWidth((string)$headers[$i])
             );
         }
 
@@ -107,7 +173,7 @@ class Table extends Obj implements IConfigurable
             for ($i = 0; $i < $colCount; $i++) {
                 $widths[$i] = (int)Num::max(
                     $widths[$i],
-                    Str::len(Ansi::strip((string)$row[$i]))
+                    self::visibleWidth((string)$row[$i])
                 );
             }
         }
@@ -115,32 +181,28 @@ class Table extends Obj implements IConfigurable
         $lines = Arr::make();
 
         if ($colCount > 0) {
-            // Top boundary.
             $lines->push(
-                self::borderLine($widths, $padding, 'top')
+                $this->borderLine($widths, $padding, 'top')
             );
 
-            // Header and separator.
             if ($headers) {
                 $lines->push(
-                    self::rowLine($headers, $widths, $padding, $align)
+                    $this->rowLine($headers, $widths, $padding, $align)
                 );
 
                 $lines->push(
-                    self::borderLine($widths, $padding, 'middle')
+                    $this->borderLine($widths, $padding, 'middle')
                 );
             }
 
-            // Data rows.
             foreach ($normalizedRows as $row) {
                 $lines->push(
-                    self::rowLine($row, $widths, $padding, $align)
+                    $this->rowLine($row, $widths, $padding, $align)
                 );
             }
 
-            // Bottom boundary.
             $lines->push(
-                self::borderLine($widths, $padding, 'bottom')
+                $this->borderLine($widths, $padding, 'bottom')
             );
         }
 
@@ -158,6 +220,9 @@ class Table extends Obj implements IConfigurable
         return $output;
     }
 
+    /**
+     * Normalize a row to the table's column count.
+     */
     protected static function normalizeRow(
         array $row,
         int $colCount
@@ -172,6 +237,23 @@ class Table extends Obj implements IConfigurable
     }
 
     /**
+     * Resolve a border color setting.
+     *
+     * A single string applies to every border component.
+     * An array permits component-specific colors and styles.
+     */
+    protected function borderColor(string $component): mixed
+    {
+        $border = $this->colorSetting('border');
+
+        if (Arr::is($border)) {
+            return $border[$component] ?? null;
+        }
+
+        return $border;
+    }
+
+    /**
      * Render a table boundary.
      *
      * Positions:
@@ -179,7 +261,7 @@ class Table extends Obj implements IConfigurable
      * - middle: ├────┼────┤
      * - bottom: └────┴────┘
      */
-    protected static function borderLine(
+    protected function borderLine(
         array $widths,
         int $padding,
         string $position = 'middle'
@@ -208,6 +290,10 @@ class Table extends Obj implements IConfigurable
             default => BorderChars::char('cross'),
         };
 
+        $horizontalColor = $this->borderColor('horizontal');
+        $verticalColor = $this->borderColor('corners');
+        $intersectionColor = $this->borderColor('intersections');
+
         $parts = Arr::make();
 
         foreach ($widths as $width) {
@@ -217,19 +303,29 @@ class Table extends Obj implements IConfigurable
                 ->int();
 
             $parts->push(
-                Str::make($horizontal)
-                    ->repeat($length)
-                    ->val()
+                $this->colorizeComponent(
+                    Str::make($horizontal)
+                        ->repeat($length)
+                        ->val(),
+                    $horizontalColor
+                )
             );
         }
 
-        return Str::make($left)
-            ->append($parts->join($intersection))
-            ->append($right)
-            ->val();
+        return $this->colorizeComponent($left, $verticalColor)
+            . $parts->join(
+                $this->colorizeComponent(
+                    $intersection,
+                    $intersectionColor
+                )
+            )->val()
+            . $this->colorizeComponent($right, $verticalColor);
     }
 
-    protected static function rowLine(
+    /**
+     * Render a table row.
+     */
+    protected function rowLine(
         array $row,
         array $widths,
         int $padding,
@@ -240,9 +336,7 @@ class Table extends Obj implements IConfigurable
         foreach ($row as $index => $cell) {
             $text = (string)$cell;
 
-            $visible = Str::len(
-                Ansi::strip($text)
-            );
+            $visible = self::visibleWidth($text);
 
             $width = $widths[$index];
 
@@ -297,9 +391,19 @@ class Table extends Obj implements IConfigurable
 
         $vertical = BorderChars::char('vertical');
 
-        return Str::make($vertical)
-            ->append($parts->join($vertical))
-            ->append($vertical)
-            ->val();
+        return $this->colorizeComponent(
+            $vertical,
+            $this->borderColor('vertical')
+        )
+            . $parts->join(
+                $this->colorizeComponent(
+                    $vertical,
+                    $this->borderColor('vertical')
+                )
+            )->val()
+            . $this->colorizeComponent(
+                $vertical,
+                $this->borderColor('vertical')
+            );
     }
 }
