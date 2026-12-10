@@ -27,7 +27,7 @@ class StatusBar extends Obj implements IConfigurable
             'section' => null,
             'label' => null,
             'value' => null,
-            'colon' => 'gray',
+            'colon' => null,
             'pipes' => [
                 'color' => 'gray',
                 'styles' => ['dim'],
@@ -110,7 +110,7 @@ class StatusBar extends Obj implements IConfigurable
                 $valueColor = $section ?? $colors['value'] ?? $colors['text'];
             }
             $parts[] = $this->colorizeComponent((string)$label, $labelColor)
-                . $this->colorizeComponent(': ', $colors['colon'])
+                . $this->colorizeComponent(': ', $colors['colon'] ?? $colors['text'])
                 . $this->colorizeComponent((string)$value, $valueColor);
         });
 
