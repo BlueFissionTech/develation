@@ -299,7 +299,7 @@ class Meter extends Obj implements IConfigurable
 
             $bar .= $this->colorizeComponent(
                 str_repeat($remainingChar, $overflowRemaining),
-                $this->colorSetting('overflow', 'red')
+                $this->colorSetting('overflow')
             );
         }
 
