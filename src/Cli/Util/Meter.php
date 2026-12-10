@@ -33,6 +33,7 @@ class Meter extends Obj implements IConfigurable
         'colors' => [
             'filled' => 'yellow',
             'reserve' => 'yellow',
+            'boundary' => 'red',
             'overflow' => 'red',
         ]
     ];
