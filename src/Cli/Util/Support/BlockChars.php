@@ -15,7 +15,7 @@ final class BlockChars
     // Battery meter bar default characters
     public const FILLED       = "\u{25B0}"; // ▰
     public const REMAINING    = "\u{25B1}"; // ▱
-    public const BOUNDARY     = "\u{2571}"; // ▰▰▰▰▱▱▱╱▱▱ 
+    public const BOUNDARY     = "\u{2571}"; // ╱ 
 
     // Quadrant blocks for spinners
     public const SPINNER = [
@@ -27,9 +27,9 @@ final class BlockChars
 
     // Alternative characters for environments that do not support unicode
     public const FULL_ASCII         = "#";
-    public const DARK_SHADE_ASCII   = "=";
-    public const MEDIUM_SHADE_ASCII = "-";
-    public const LIGHT_SHADE_ASCII  = " ";
+    public const DARK_SHADE_ASCII   = ">";
+    public const MEDIUM_SHADE_ASCII = "=";
+    public const LIGHT_SHADE_ASCII  = "-";
     public const UPPER_HALF_ASCII   = "^";
     public const LOWER_HALF_ASCII   = "_";
 

@@ -41,7 +41,7 @@ class ProgressBar extends Obj implements IConfigurable
         'width' => 40,
         'fillChar' => '#', // TODO: use unicode ▓ when available
         'emptyChar' => '-', // TODO: use unicode ░ when available
-        'pendingChar' => ' ', // TODO: use unicode ▒ when available
+        'pendingChar' => '=', // TODO: use unicode ▒ when available
         'activeChar' => '>', // TODO: use unicode ▓ when available
         'showPercent' => true,
         'showCount' => true,
