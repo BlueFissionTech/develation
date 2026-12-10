@@ -62,6 +62,7 @@ class ProgressBar extends Obj implements IConfigurable
     public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, ?array $config = null)
     {
         $this->__configConstruct();
+        $this->initializeAnsiColors();
         parent::__construct();
 
         if (Arr::is($config)) {
@@ -177,26 +178,21 @@ class ProgressBar extends Obj implements IConfigurable
         $pending = min($pending, max(0, $width - $filled));
         $empty = max(0, $width - $filled - $pending);
 
-        $fill = $this->colorizeComponent(
-            (string)$this->getValue('fillChar'),
-            $this->colorSetting('fill', 'cyan')
-        );
-        $pendingText = $this->colorizeComponent(
-            (string)$this->getValue('pendingChar'),
-            $this->colorSetting('pending', 'gray')
-        );
-        $emptyText = $this->colorizeComponent(
-            (string)$this->getValue('emptyChar'),
-            $this->colorSetting('empty', 'gray')
-        );
-        $left = $this->colorizeComponent('[', $this->colorSetting('delimiter', 'gray'));
-        $right = $this->colorizeComponent(']', $this->colorSetting('delimiter', 'gray'));
-
-        $bar = $left
-            . str_repeat($fill, max(0, $filled))
-            . str_repeat($pendingText, max(0, $pending))
-            . str_repeat($emptyText, max(0, $empty))
-            . $right;
+        $delimiterColor = $this->colorSetting('delimiter');
+        $bar = $this->colorizeComponent('[', $delimiterColor)
+            . $this->colorizeComponent(
+                str_repeat((string)$this->getValue('fillChar'), max(0, $filled)),
+                $this->colorSetting('fill')
+            )
+            . $this->colorizeComponent(
+                str_repeat((string)$this->getValue('pendingChar'), max(0, $pending)),
+                $this->colorSetting('pending')
+            )
+            . $this->colorizeComponent(
+                str_repeat((string)$this->getValue('emptyChar'), max(0, $empty)),
+                $this->colorSetting('empty')
+            )
+            . $this->colorizeComponent(']', $delimiterColor);
 
         $parts = Arr::make([$bar]);
 

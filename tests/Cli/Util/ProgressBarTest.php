@@ -44,4 +44,22 @@ class ProgressBarTest extends \PHPUnit\Framework\TestCase
             'empty' => 'gray',
         ], $bar->config('colors'));
     }
+    public function testPartialColorOverridesInheritClassDefaults(): void
+    {
+        $bar = new class(10) extends ProgressBar {
+            public function resolvedColors(): array
+            {
+                return $this->colorConfiguration();
+            }
+        };
+
+        $bar->config(['colors' => ['fill' => 'green']]);
+        $colors = $bar->resolvedColors();
+
+        $this->assertSame('green', $colors['fill']);
+        $this->assertSame('gray', $colors['pending']);
+        $this->assertSame('gray', $colors['empty']);
+        $this->assertSame('gray', $colors['delimiter']);
+    }
+
 }

@@ -43,4 +43,18 @@ class SpinnerTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('blue', $spinner->config('colors')['spinner']);
     }
+    public function testColorOverrideRetainsDefaultConfiguration(): void
+    {
+        $spinner = new class extends Spinner {
+            public function resolvedColors(): array
+            {
+                return $this->colorConfiguration();
+            }
+        };
+
+        $spinner->config(['colors' => ['spinner' => 'blue']]);
+
+        $this->assertSame('blue', $spinner->resolvedColors()['spinner']);
+    }
+
 }

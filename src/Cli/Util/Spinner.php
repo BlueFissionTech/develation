@@ -53,6 +53,7 @@ class Spinner extends Obj implements IConfigurable
     public function __construct(string $label = '', ?array $frames = null, int $intervalMs = 120, ?array $config = null)
     {
         $this->__configConstruct();
+        $this->initializeAnsiColors();
         parent::__construct();
 
         if (Arr::is($config)) {
@@ -161,7 +162,7 @@ class Spinner extends Obj implements IConfigurable
         $label = (string)$this->getValue('label');
         $frame = $this->colorizeComponent(
             $this->frame(),
-            $this->colorSetting('spinner', 'magenta')
+            $this->colorSetting('spinner')
         );
 
         $output = Str::make($label)->append(' ')->append($frame)->trim()->val();

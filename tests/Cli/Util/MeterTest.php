@@ -21,4 +21,22 @@ class MeterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('red', $colors['overflow']);
     }
 
+    public function testPartialColorOverridesInheritClassDefaults(): void
+    {
+        $meter = new class extends Meter {
+            public function resolvedColors(): array
+            {
+                return $this->colorConfiguration();
+            }
+        };
+
+        $meter->config(['colors' => ['filled' => 'green']]);
+        $colors = $meter->resolvedColors();
+
+        $this->assertSame('green', $colors['filled']);
+        $this->assertSame('yellow', $colors['reserve']);
+        $this->assertSame('red', $colors['boundary']);
+        $this->assertSame('red', $colors['overflow']);
+    }
+
 }

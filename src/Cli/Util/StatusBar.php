@@ -24,6 +24,10 @@ class StatusBar extends Obj implements IConfigurable
     protected $_config = [
         'colors' => [
             'text' => 'gray',
+            'section' => null,
+            'label' => null,
+            'value' => null,
+            'colon' => null,
             'pipes' => [
                 'color' => 'gray',
                 'styles' => ['dim'],
@@ -53,6 +57,7 @@ class StatusBar extends Obj implements IConfigurable
     public function __construct(?array $config = null)
     {
         $this->__configConstruct();
+        $this->initializeAnsiColors();
         parent::__construct();
         if ($config !== null) { $this->config($config); }
     }
@@ -90,29 +95,27 @@ class StatusBar extends Obj implements IConfigurable
     {
         Dev::do('_before', [$this, $width]);
         $items = Arr::make($this->arrayValue($this->field('items')));
-        $colors = $this->config('colors');
-        $colors = is_array($colors) ? $colors : [];
+        $colors = $this->colorConfiguration();
         $itemColors = is_array($colors['items'] ?? null) ? $colors['items'] : [];
         $parts = [];
 
         $items->each(function ($value, $label) use (&$parts, $colors, $itemColors) {
-            $section = $itemColors[$label] ?? ($colors['section'] ?? null);
-            $textColor = $colors['text'] ?? 'gray';
+            $section = $itemColors[$label] ?? $colors['section'];
             if (is_array($section)) {
-                $sectionColor = $section['color'] ?? $section['text'] ?? $textColor;
+                $sectionColor = $section['color'] ?? $section['text'] ?? $colors['text'];
                 $labelColor = $section['label'] ?? $sectionColor;
                 $valueColor = $section['value'] ?? $sectionColor;
             } else {
-                $labelColor = $section ?? ($colors['label'] ?? $textColor);
-                $valueColor = $section ?? ($colors['value'] ?? $textColor);
+                $labelColor = $section ?? $colors['label'] ?? $colors['text'];
+                $valueColor = $section ?? $colors['value'] ?? $colors['text'];
             }
             $parts[] = $this->colorizeComponent((string)$label, $labelColor)
-                . $this->colorizeComponent(': ', $colors['colon'] ?? $textColor)
+                . $this->colorizeComponent(': ', $colors['colon'] ?? $colors['text'])
                 . $this->colorizeComponent((string)$value, $valueColor);
         });
 
         $separator = (string)$this->field('separator');
-        $pipeColor = $colors['pipes'] ?? ($colors['separator'] ?? ['color' => 'gray', 'styles' => ['dim']]);
+        $pipeColor = $colors['pipes'];
         $separator = str_replace('|', $this->colorizeComponent('|', $pipeColor), $separator);
         $line = implode($separator, $parts);
 
@@ -142,7 +145,7 @@ class StatusBar extends Obj implements IConfigurable
 
     protected function fitWidth(string $line, int $width): string
     {
-        $length = Str::make(Ansi::strip($line))->size();
+        $length = $this->visibleWidth(Ansi::strip($line));
 
         if ($length === $width) {
             return $line;
@@ -159,9 +162,16 @@ class StatusBar extends Obj implements IConfigurable
         return $this->truncateAnsi($line, $width - 3) . '...';
     }
 
+    protected function visibleWidth(string $text): int
+    {
+        return function_exists('mb_strwidth')
+            ? mb_strwidth($text, 'UTF-8')
+            : Str::make($text)->size();
+    }
+
     protected function truncateAnsi(string $line, int $limit): string
     {
-        preg_match_all('/\\033\\[[0-9;]*m|./us', $line, $matches);
+        preg_match_all('/\033\[[0-9;]*m|./us', $line, $matches);
         $output = '';
         $visible = 0;
 
@@ -171,12 +181,13 @@ class StatusBar extends Obj implements IConfigurable
                 continue;
             }
 
-            if ($visible >= $limit) {
+            $tokenWidth = $this->visibleWidth($token);
+            if ($visible + $tokenWidth > $limit) {
                 break;
             }
 
             $output .= $token;
-            $visible++;
+            $visible += $tokenWidth;
         }
 
         if (str_contains($output, chr(27) . '[')) {

@@ -1,11 +1,9 @@
-
 <?php
 namespace BlueFission\Cli\Util;
 
 use BlueFission\Obj;
 use BlueFission\Arr;
 use BlueFission\Num;
-use BlueFission\Str;
 use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
@@ -25,14 +23,11 @@ class Meter extends Obj implements IConfigurable
         Configurable::__construct as private __configConstruct;
     }
 
-    // property to store the configurations
-    /*
-     * 
-     */
     protected $_config = [
         'colors' => [
             'filled' => 'yellow',
             'reserve' => 'yellow',
+            'boundary' => 'red',
             'overflow' => 'red',
         ]
     ];
@@ -73,6 +68,7 @@ class Meter extends Obj implements IConfigurable
         ?array $config = null
     ) {
         $this->__configConstruct();
+        $this->initializeAnsiColors();
         parent::__construct();
 
         if (Arr::is($config)) {
@@ -268,10 +264,10 @@ class Meter extends Obj implements IConfigurable
         // Build the main capacity segment.
         $bar = $this->colorizeComponent(
             str_repeat($filledChar, $filled),
-            $this->colorSetting('filled', 'yellow')
+            $this->colorSetting('filled')
         ) . $this->colorizeComponent(
             str_repeat($remainingChar, $remaining),
-            $this->colorSetting('reserve', $this->colorSetting('remaining', 'yellow'))
+            $this->colorSetting('reserve')
         );
 
         // Calculate and render overflow.
@@ -288,17 +284,17 @@ class Meter extends Obj implements IConfigurable
 
             $bar .= $this->colorizeComponent(
                 $boundaryChar,
-                $this->colorSetting('boundary', 'red')
+                $this->colorSetting('boundary')
             );
 
             $bar .= $this->colorizeComponent(
                 str_repeat($filledChar, $overflowFilled),
-                $this->colorSetting('overflow', 'red')
+                $this->colorSetting('overflow')
             );
 
             $bar .= $this->colorizeComponent(
                 str_repeat($remainingChar, $overflowRemaining),
-                $this->colorSetting('overflow', 'red')
+                $this->colorSetting('overflow')
             );
         }
 
