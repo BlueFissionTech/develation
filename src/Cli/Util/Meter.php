@@ -26,8 +26,15 @@ class Meter extends Obj implements IConfigurable
     }
 
     // property to store the configurations
+    /*
+     * 
+     */
     protected $_config = [
-        'colors' => [],
+        'colors' => [
+            'filled' => 'yellow',
+            'reserve' => 'yellow',
+            'overflow' => 'red',
+        ]
     ];
 
     protected $_data = [

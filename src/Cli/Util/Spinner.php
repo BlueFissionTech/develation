@@ -27,7 +27,9 @@ class Spinner extends Obj implements IConfigurable
 
     // property to store the configurations
     protected $_config = [
-        'colors' => [],
+        'colors' => [
+            'spinner' => 'magenta',
+        ]
     ];
 
     protected $_data = [

@@ -27,7 +27,12 @@ class ProgressBar extends Obj implements IConfigurable
 
     // property to store the configurations
     protected $_config = [
-        'colors' => [],
+        'colors' => [
+            'fill' => 'cyan',
+            'pending' => 'gray',
+            'empty' => 'gray',
+            'delimiter' => 'gray',
+        ]
     ];
 
     protected $_data = [

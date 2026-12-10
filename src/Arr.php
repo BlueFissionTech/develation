@@ -349,7 +349,7 @@ class Arr extends Val implements IVal, ArrayAccess, IteratorAggregate
     public function get(mixed $key)
     {
         if (!$this->is($this->_data)) {
-            return false;
+            return;
         }
         $var = $this->_data;
         $keys = array_keys($var);

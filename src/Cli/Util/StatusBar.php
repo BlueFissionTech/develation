@@ -21,7 +21,22 @@ class StatusBar extends Obj implements IConfigurable
     use Configurable { Configurable::__construct as private __configConstruct; }
 
     // property to store the configurations
-    protected $_config = ['colors' => []];
+    protected $_config = [
+        'colors' => [
+            'text' => 'gray',
+            'pipes' => [
+                'color' => 'gray',
+                'styles' => ['dim'],
+            ],
+            'items' => [
+                'tick' => [
+                    'label' => 'cyan',
+                    'value' => 'green',
+                ],
+                'mode' => 'magenta',
+            ],
+        ]
+    ];
 
     protected $_data = [
         'items' => [],

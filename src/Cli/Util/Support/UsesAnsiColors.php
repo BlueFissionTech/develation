@@ -2,6 +2,9 @@
 namespace BlueFission\Cli\Util\Support;
 
 use BlueFission\Cli\Util\Ansi;
+use BlueFission\Arr;
+use BlueFission\Num;
+use BlueFission\Str;
 
 /**
  * Applies semantic ANSI color settings shared by CLI utilities.
@@ -18,15 +21,15 @@ trait UsesAnsiColors
             $setting = $defaultColor;
         }
 
-        if (is_array($setting)) {
+        if (Arr::is($setting)) {
             $color = $setting['color'] ?? null;
             $styles = $setting['styles'] ?? [];
         } else {
-            $color = is_string($setting) ? $setting : null;
+            $color = Str::is($setting) ? $setting : null;
             $styles = [];
         }
 
-        $styles = array_values(array_filter((array)$styles, 'is_string'));
+        $styles = Arr::make($styles)->filter('is_string')->values()->val();
 
         if ($color === null && !$styles) {
             $styles = $defaultStyles;
@@ -42,8 +45,7 @@ trait UsesAnsiColors
     protected function colorSetting(string $component, ?string $default = null): mixed
     {
         $colors = $this->config('colors');
-        return is_array($colors) && array_key_exists($component, $colors)
-            ? $colors[$component]
-            : $default;
+            
+        return Arr::make($colors)->get($component) ?? $default;   
     }
 }
