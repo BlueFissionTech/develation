@@ -70,6 +70,7 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('ab...', Ansi::strip($truncated));
         $this->assertStringContainsString(Ansi::RESET, $truncated);
         $this->assertStringEndsWith('...', $truncated);
+        $this->assertSame('界...', $status->fit('界abcd', 5));
     }
 
 }
