@@ -12,8 +12,20 @@ use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Cli\Util\Support\BorderChars;
 use BlueFission\DevElation as Dev;
 
-class Table extends Obj
+class Table extends Obj implements IConfigurable
 {
+    use UsesAnsiColors, Configurable;
+
+    use Configurable {
+        Configurable::__construct as private __configConstruct;
+    }
+
+    // property to store the configurations
+    protected $_config = [
+        'colors' => [
+        ]
+    ];
+    
     public static function render(
         array $headers,
         array $rows,

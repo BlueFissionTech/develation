@@ -2,8 +2,12 @@
 <?php
 namespace BlueFission\Cli\Util\Support;
 
+use BlueFission\Str;
+
 final class BorderChars
 {
+    use UsesCharsets;
+
     // Horizontal and vertical lines
     public const HORIZONTAL = "\u{2500}"; // ─
     public const VERTICAL   = "\u{2502}"; // │
@@ -45,7 +49,7 @@ final class BorderChars
      */
     public static function supportsUnicode(): bool
     {
-        return BlockChars::supportsUnicode();
+        return self::supportsUnicode();
     }
 
     /**
@@ -53,7 +57,7 @@ final class BorderChars
      */
     public static function char(string $type): string
     {
-        $type = strtolower($type);
+        $type = Str::lower($type);
 
         $unicode = [
             'horizontal'  => self::HORIZONTAL,
