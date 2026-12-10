@@ -30,10 +30,28 @@ trait UsesAnsiColors
     {
         $configured = $this->config('colors');
 
-        return array_replace_recursive(
+        return $this->mergeColorSettings(
             $this->_defaultColors,
             is_array($configured) ? $configured : []
         );
+    }
+
+    protected function mergeColorSettings(array $defaults, array $overrides): array
+    {
+        foreach ($overrides as $key => $value) {
+            if (
+                is_array($value)
+                && $value !== []
+                && is_array($defaults[$key] ?? null)
+            ) {
+                $defaults[$key] = $this->mergeColorSettings($defaults[$key], $value);
+                continue;
+            }
+
+            $defaults[$key] = $value;
+        }
+
+        return $defaults;
     }
 
     protected function colorizeComponent(string $text, mixed $setting = null): string
