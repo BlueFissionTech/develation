@@ -2,6 +2,7 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Cli\Util\StatusBar;
+use BlueFission\Cli\Util\Ansi;
 
 class StatusBarTest extends \PHPUnit\Framework\TestCase
 {
@@ -66,8 +67,8 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(['color' => 'gray', 'styles' => ['dim']], $colors['pipes']);
 
         $truncated = $status->fit("\033[31mabcdef\033[0m", 5);
-        $this->assertSame('ab...', \\BlueFission\\Cli\\Util\\Ansi::strip($truncated));
-        $this->assertStringEndsWith(\\BlueFission\\Cli\\Util\\Ansi::RESET, $truncated);
+        $this->assertSame('ab...', Ansi::strip($truncated));
+        $this->assertStringEndsWith(Ansi::RESET, $truncated);
     }
 
 }
