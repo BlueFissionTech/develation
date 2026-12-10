@@ -68,7 +68,8 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
 
         $truncated = $status->fit("\033[31mabcdef\033[0m", 5);
         $this->assertSame('ab...', Ansi::strip($truncated));
-        $this->assertStringEndsWith(Ansi::RESET, $truncated);
+        $this->assertStringContainsString(Ansi::RESET, $truncated);
+        $this->assertStringEndsWith('...', $truncated);
     }
 
 }
