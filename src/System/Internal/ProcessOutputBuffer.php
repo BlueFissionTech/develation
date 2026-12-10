@@ -2,6 +2,9 @@
 
 namespace BlueFission\System\Internal;
 
+use BlueFission\Str;
+use BlueFission\Arr;
+use BlueFission\Num;
 use InvalidArgumentException;
 
 /**
@@ -34,7 +37,7 @@ final class ProcessOutputBuffer
      */
     public function append(string $stream, string $chunk): void
     {
-        if (!in_array($stream, ['stdout', 'stderr'], true)) {
+        if (!Arr::in(['stdout', 'stderr'], $stream, true)) {
             throw new InvalidArgumentException('The output stream must be stdout or stderr.');
         }
 
@@ -42,15 +45,15 @@ final class ProcessOutputBuffer
             return;
         }
 
-        $remaining = max(0, $this->_maxBytes - $this->_bytesCaptured);
-        $chunkLength = strlen($chunk);
-        $retained = min($remaining, $chunkLength);
+        $remaining = Num::max(0, $this->_maxBytes - $this->_bytesCaptured);
+        $chunkLength = Str::len($chunk);
+        $retained = Num::min($remaining, $chunkLength);
 
         if ($retained > 0) {
             if ($stream === 'stdout') {
-                $this->_stdout .= substr($chunk, 0, $retained);
+                $this->_stdout .= Str::sub($chunk, 0, $retained);
             } else {
-                $this->_stderr .= substr($chunk, 0, $retained);
+                $this->_stderr .= Str::sub($chunk, 0, $retained);
             }
 
             $this->_bytesCaptured += $retained;
