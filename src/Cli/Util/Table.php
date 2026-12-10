@@ -22,10 +22,24 @@ class Table extends Obj implements IConfigurable
 
     // property to store the configurations
     protected $_config = [
-        'colors' => [
-        ]
+        'columns' => '',
+        'headers' => [],
+        'truncate' => '',
+        'fields' => [],
+        'colors' => []
     ];
-    
+
+    public function __construct(?array $config = null)
+    {
+        $this->__configConstruct();
+        $this->initializeAnsiColors();
+        parent::__construct();
+
+        if (Arr::is($config)) {
+            $this->config($config);
+        }
+    }
+
     public static function render(
         array $headers,
         array $rows,
