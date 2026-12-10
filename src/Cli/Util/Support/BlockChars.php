@@ -2,6 +2,9 @@
 
 namespace BlueFission\Cli\Util\Support;
 
+use BlueFission\Str;
+use BlueFission\Arr;
+
 final class BlockChars
 {
     // Progress bar default characters
@@ -66,7 +69,7 @@ final class BlockChars
     public static function char(string $type): string
     {
         if (!self::supportsUnicode()) {
-            return match (strtolower($type)) {
+            return match (Str::lower($type)) {
                 'full' => self::FULL_ASCII,
                 'dark', 'dark_shade' => self::DARK_SHADE_ASCII,
                 'medium', 'medium_shade' => self::MEDIUM_SHADE_ASCII,
@@ -84,7 +87,7 @@ final class BlockChars
             };
         }
 
-        return match (strtolower($type)) {
+        return match (Str::lower($type)) {
             'full' => self::FULL,
             'dark', 'dark_shade' => self::DARK_SHADE,
             'medium', 'medium_shade' => self::MEDIUM_SHADE,
@@ -114,10 +117,10 @@ final class BlockChars
     public static function spinner(int $index): string
     {
         if (!self::supportsUnicode()) {
-            return self::SPINNER_ASCII[$index % count(self::SPINNER_ASCII)];
+            return self::SPINNER_ASCII[$index % Arr::size(self::SPINNER_ASCII)];
         }
 
-        return self::SPINNER[$index % count(self::SPINNER)];
+        return self::SPINNER[$index % Arr::size(self::SPINNER)];
     }
 
     /**
