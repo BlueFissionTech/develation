@@ -145,7 +145,7 @@ class StatusBar extends Obj implements IConfigurable
 
     protected function fitWidth(string $line, int $width): string
     {
-        $length = Str::make(Ansi::strip($line))->size();
+        $length = $this->visibleWidth(Ansi::strip($line));
 
         if ($length === $width) {
             return $line;
@@ -162,6 +162,13 @@ class StatusBar extends Obj implements IConfigurable
         return $this->truncateAnsi($line, $width - 3) . '...';
     }
 
+    protected function visibleWidth(string $text): int
+    {
+        return function_exists('mb_strwidth')
+            ? mb_strwidth($text, 'UTF-8')
+            : Str::make($text)->size();
+    }
+
     protected function truncateAnsi(string $line, int $limit): string
     {
         preg_match_all('/\033\[[0-9;]*m|./us', $line, $matches);
@@ -174,12 +181,13 @@ class StatusBar extends Obj implements IConfigurable
                 continue;
             }
 
-            if ($visible >= $limit) {
+            $tokenWidth = $this->visibleWidth($token);
+            if ($visible + $tokenWidth > $limit) {
                 break;
             }
 
             $output .= $token;
-            $visible++;
+            $visible += $tokenWidth;
         }
 
         if (str_contains($output, chr(27) . '[')) {
