@@ -26,6 +26,7 @@ $meter = new Meter(config: [
     'colors' => [
         'filled' => 'yellow',
         'reserve' => 'yellow',
+        'boundary' => 'red',
         'overflow' => 'red',
     ],
 ]);
@@ -45,7 +46,7 @@ $status = new StatusBar([
 ]);
 ```
 
-Status item colors may be a single color for the whole section or an array with separate `label` and `value` settings. The same configuration can be changed after construction with `$utility->config(['colors' => [...]]);`.
+Status item colors may be a single color for the whole section or an array with separate `label` and `value` settings. Partial color updates inherit unspecified class defaults, including nested status-item settings. The same configuration can be changed after construction with `$utility->config(['colors' => [...]]);`.
 
 ## Key Areas
 
