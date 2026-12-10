@@ -116,8 +116,9 @@ class StatusBar extends Obj implements IConfigurable
 
         $separator = (string)$this->field('separator');
         $pipeColor = $colors['pipes'];
-        $separator = str_replace('|', $this->colorizeComponent('|', $pipeColor), $separator);
-        $line = implode($separator, $parts);
+        // $separator = Str::replace($separator, '|', $this->colorizeComponent('|', $pipeColor));
+        $separator = $this->colorizeComponent($separator, $pipeColor)
+        $line = Arr::join($parts, $separator);
 
         $targetWidth = $width ?? (int)$this->field('width');
         if ($targetWidth > 0) {
@@ -152,7 +153,7 @@ class StatusBar extends Obj implements IConfigurable
         }
 
         if ($length < $width) {
-            return $line . str_repeat(' ', $width - $length);
+            return $line . Str::repeat(' ', $width - $length);
         }
 
         if ($width <= 3) {
@@ -190,7 +191,7 @@ class StatusBar extends Obj implements IConfigurable
             $visible += $tokenWidth;
         }
 
-        if (str_contains($output, chr(27) . '[')) {
+        if (Str::has($output, chr(27) . '[')) {
             $output .= Ansi::RESET;
         }
 

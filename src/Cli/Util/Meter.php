@@ -255,7 +255,7 @@ class Meter extends Obj implements IConfigurable
 
         // Calculate rated capacity.
         $progress = $total > 0
-            ? min(1, max(0, $currentValue / $total))
+            ? Num::min(1, Num::max(0, $currentValue / $total))
             : 0;
 
         $filled = (int)floor($progress * $width);
@@ -263,20 +263,20 @@ class Meter extends Obj implements IConfigurable
 
         // Build the main capacity segment.
         $bar = $this->colorizeComponent(
-            str_repeat($filledChar, $filled),
+            Str::repeat($filledChar, $filled),
             $this->colorSetting('filled')
         ) . $this->colorizeComponent(
-            str_repeat($remainingChar, $remaining),
+            Str::repeat($remainingChar, $remaining),
             $this->colorSetting('reserve')
         );
 
         // Calculate and render overflow.
         if ($showOverflow && $overflowWidth > 0 && $total > 0) {
-            $overflow = max(0, $currentValue - $total);
+            $overflow = Num::max(0, $currentValue - $total);
 
-            $overflowProgress = min(1, $overflow / $total);
+            $overflowProgress = Num::min(1, $overflow / $total);
 
-            $overflowFilled = (int)floor(
+            $overflowFilled = (int)Num::floor(
                 $overflowProgress * $overflowWidth
             );
 
@@ -288,12 +288,12 @@ class Meter extends Obj implements IConfigurable
             );
 
             $bar .= $this->colorizeComponent(
-                str_repeat($filledChar, $overflowFilled),
+                Str::repeat($filledChar, $overflowFilled),
                 $this->colorSetting('overflow')
             );
 
             $bar .= $this->colorizeComponent(
-                str_repeat($remainingChar, $overflowRemaining),
+                Str::repeat($remainingChar, $overflowRemaining),
                 $this->colorSetting('overflow')
             );
         }
@@ -303,7 +303,7 @@ class Meter extends Obj implements IConfigurable
         // Percentage can exceed 100% when overflow is present.
         if ($this->getValue('showPercent')) {
             $percent = $total > 0
-                ? (int)round(($currentValue / $total) * 100)
+                ? (int)Num::round(($currentValue / $total) * 100)
                 : 0;
 
             $parts[] = $percent . '%';
@@ -313,7 +313,7 @@ class Meter extends Obj implements IConfigurable
             $parts[] = '(' . $currentValue . '/' . $total . ')';
         }
 
-        $output = implode(' ', $parts);
+        $output = Arr::join($parts, ' ');
 
         $output = Dev::apply('_out', $output);
 

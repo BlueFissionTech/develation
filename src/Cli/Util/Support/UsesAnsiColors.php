@@ -2,6 +2,8 @@
 namespace BlueFission\Cli\Util\Support;
 
 use BlueFission\Cli\Util\Ansi;
+use BlueFission\Arr;
+use BlueFission\Str;
 
 /**
  * Applies semantic ANSI color settings shared by CLI utilities.
@@ -15,7 +17,7 @@ trait UsesAnsiColors
 
     protected function initializeAnsiColors(): void
     {
-        $this->_defaultColors = is_array($this->_config['colors'] ?? null)
+        $this->_defaultColors = Arr::is($this->_config['colors'] ?? null)
             ? $this->_config['colors']
             : [];
     }
@@ -32,7 +34,7 @@ trait UsesAnsiColors
 
         return $this->mergeColorSettings(
             $this->_defaultColors,
-            is_array($configured) ? $configured : []
+            Arr::is($configured) ? $configured : []
         );
     }
 
@@ -40,9 +42,9 @@ trait UsesAnsiColors
     {
         foreach ($overrides as $key => $value) {
             if (
-                is_array($value)
+                Arr::is($value)
                 && $value !== []
-                && is_array($defaults[$key] ?? null)
+                && Arr::is($defaults[$key] ?? null)
             ) {
                 $defaults[$key] = $this->mergeColorSettings($defaults[$key], $value);
                 continue;
@@ -56,19 +58,19 @@ trait UsesAnsiColors
 
     protected function colorizeComponent(string $text, mixed $setting = null): string
     {
-        if (is_array($setting)) {
+        if (Arr::is($setting)) {
             $color = $setting['color'] ?? null;
             $styles = $setting['styles'] ?? [];
         } else {
-            $color = is_string($setting) ? $setting : null;
+            $color = Str::is($setting) ? $setting : null;
             $styles = [];
         }
 
-        if (!is_array($styles)) {
+        if (!Arr::is($styles)) {
             $styles = [];
         }
 
-        $styles = array_values(array_filter($styles, 'is_string'));
+        $styles = Arr::make($styles)->filter('is_string')->values()->val();
 
         if ($color === null && !$styles) {
             return $text;

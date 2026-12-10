@@ -180,14 +180,14 @@ class Spinner extends Obj implements IConfigurable
         }
 
         $index = (int)$this->getValue('index');
-        $frame = $frames[$index % $frames->count()] ?? '';
+        $frame = $frames[$index % $frames->size()] ?? '';
         return (string)$frame;
     }
 
     public function advance(): self
     {
         $frames = Arr::make($this->getValue('frames'));
-        $count = $frames->count();
+        $count = $frames->size();
         $index = (int)$this->getValue('index');
         $index = $count > 0 ? Num::make($index)->plus(1)->int() % $count : 0;
         $this->setValue('index', $index);
