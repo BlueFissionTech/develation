@@ -71,6 +71,9 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString(Ansi::RESET, $truncated);
         $this->assertStringEndsWith('...', $truncated);
         $this->assertSame('界...', $status->fit('界abcd', 5));
+
+        $status->config(['colors' => ['pipes' => ['styles' => []]]]);
+        $this->assertSame([], $status->resolvedColors()['pipes']['styles']);
     }
 
 }
