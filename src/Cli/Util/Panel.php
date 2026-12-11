@@ -279,28 +279,42 @@ class Panel extends Obj implements IConfigurable
                 $footerBorderStyle
             );
 
-            $footerLines = $footer;
+            $footerAlignment = (string)($config['footerAlign'] ?? 'left');
+            $footerColor = $config['colors']['footer'] ?? null;
+
             if ($status !== null) {
-                $lastIndex = Arr::size($footerLines) - 1;
-                $footerLines[$lastIndex] = $this->appendStatusToLine(
-                    $footerLines[$lastIndex],
+                $lastLine = array_pop($footer);
+                $this->appendContentLines(
+                    $output,
+                    $footer,
+                    $innerWidth,
+                    $padding,
+                    $footerAlignment,
+                    $footerColor
+                );
+
+                $lastLine = $this->appendStatusToLine(
+                    $lastLine,
                     $status,
                     $innerWidth,
                     $config['colors']['status'] ?? ['styles' => ['dim']],
-                    (string)($config['footerAlign'] ?? 'left'),
-                    $config['colors']['footer'] ?? null
+                    $footerAlignment,
+                    $footerColor
                 );
+                $output[] = Str::repeat(' ', $padding)
+                    . $lastLine
+                    . Str::repeat(' ', $padding);
                 $status = null;
+            } else {
+                $this->appendContentLines(
+                    $output,
+                    $footer,
+                    $innerWidth,
+                    $padding,
+                    $footerAlignment,
+                    $footerColor
+                );
             }
-
-            $this->appendContentLines(
-                $output,
-                $footerLines,
-                $innerWidth,
-                $padding,
-                (string)($config['footerAlign'] ?? 'left'),
-                $config['colors']['footer'] ?? null
-            );
         }
 
         if ($status !== null) {
