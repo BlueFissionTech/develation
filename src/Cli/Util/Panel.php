@@ -8,6 +8,7 @@ use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Cli\Util\Support\BlockChars;
+use BlueFission\Cli\Util\Support\BorderChars;
 use BlueFission\Cli\Util\Support\Border;
 use BlueFission\Cli\Util\Support\TerminalText;
 use BlueFission\Cli\Util\Support\UsesAnsiColors;
@@ -27,6 +28,8 @@ class Panel extends Obj implements IConfigurable
 
     protected $_config = [
         'title' => '',
+        'collapsible' => false,
+        'collapsed' => false,
         'width' => 0,
         'height' => 0,
         'padding' => 1,
@@ -87,12 +90,59 @@ class Panel extends Obj implements IConfigurable
     }
 
     /**
+     * Get or set whether this panel is collapsed.
+     */
+    public function collapsed(?bool $value = null): mixed
+    {
+        if (func_num_args() === 0) {
+            return (bool)($this->config()['collapsed'] ?? false);
+        }
+
+        $this->config(['collapsed' => $value]);
+
+        return $this;
+    }
+
+    /**
+     * Collapse the panel while retaining its title, footer, and status.
+     */
+    public function collapse(): static
+    {
+        $this->config([
+            'collapsible' => true,
+            'collapsed' => true,
+        ]);
+
+        return $this;
+    }
+
+    /**
+     * Expand the panel and restore its content viewport.
+     */
+    public function expand(): static
+    {
+        $this->config(['collapsed' => false]);
+
+        return $this;
+    }
+
+    /**
+     * Toggle between collapsed and expanded states.
+     */
+    public function toggle(): static
+    {
+        return $this->collapsed() ? $this->expand() : $this->collapse();
+    }
+
+    /**
      * Render the panel using optional per-render configuration overrides.
      */
     public function render(array $options = []): string
     {
         $config = array_replace_recursive($this->config(), $options);
         $allLines = $this->_content;
+        $isCollapsed = (bool)($config['collapsed'] ?? false);
+        $isCollapsible = (bool)($config['collapsible'] ?? false);
         $footer = $this->optionalLines($config['footer'] ?? null);
         $status = $this->optionalText($config['status'] ?? null);
         $padding = (int)Num::max(0, (int)($config['padding'] ?? 1));
@@ -107,9 +157,11 @@ class Panel extends Obj implements IConfigurable
         }
 
         $totalLines = count($allLines);
-        $hasOverflow = $configuredHeight > 0 && $totalLines > $configuredHeight;
-        $showScroll = $scrollMode === true
-            || ($scrollMode === 'auto' && $hasOverflow);
+        $hasOverflow = !$isCollapsed && $configuredHeight > 0 && $totalLines > $configuredHeight;
+        $showScroll = !$isCollapsed && (
+            $scrollMode === true
+            || ($scrollMode === 'auto' && $hasOverflow)
+        );
         $scrollOffset = $configuredHeight > 0
             ? max(
                 0,
@@ -120,11 +172,13 @@ class Panel extends Obj implements IConfigurable
             )
             : 0;
 
-        $contentLines = $configuredHeight > 0
-            ? array_slice($allLines, $scrollOffset, $configuredHeight)
-            : $allLines;
+        $contentLines = $isCollapsed
+            ? []
+            : ($configuredHeight > 0
+                ? array_slice($allLines, $scrollOffset, $configuredHeight)
+                : $allLines);
 
-        if ($configuredHeight > 0) {
+        if (!$isCollapsed && $configuredHeight > 0) {
             while (count($contentLines) < $configuredHeight) {
                 $contentLines[] = '';
             }
@@ -248,7 +302,13 @@ class Panel extends Obj implements IConfigurable
                 $exteriorStyle,
                 $interiorStyle,
                 (string)($config['title'] ?? ''),
-                $config['colors']['title'] ?? null
+                $config['colors']['title'] ?? null,
+                0,
+                $isCollapsible
+                    ? (BorderChars::supportsUnicode()
+                        ? ' [' . ($isCollapsed ? '▼' : '▲') . ']'
+                        : ' [' . ($isCollapsed ? 'v' : '^') . ']')
+                    : ''
             )
         );
         $output[] = $border->horizontal(

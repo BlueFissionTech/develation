@@ -200,4 +200,76 @@ class PanelTest extends TestCase
         (new Panel('Content', ['scroll' => 'sometimes']))->render();
     }
 
+
+    public function testCollapsiblePanelShowsExpandedIndicator(): void
+    {
+        $panel = new Panel('Visible body', [
+            'title' => 'Panel Name',
+            'collapsible' => true,
+        ]);
+
+        $lines = explode(PHP_EOL, $panel->render());
+        $indicator = BorderChars::supportsUnicode() ? '[▲]' : '[^]';
+
+        $this->assertStringContainsString($indicator, $lines[0]);
+        $this->assertStringContainsString('Visible body', $panel->render());
+    }
+
+    public function testCollapsedPanelHidesContentButRetainsFooterAndStatus(): void
+    {
+        $panel = new Panel('Sensitive body content', [
+            'title' => 'Panel Name',
+            'collapsible' => true,
+            'collapsed' => true,
+            'footer' => 'Footer remains',
+            'status' => 'Ready',
+        ]);
+
+        $output = $panel->render();
+        $lines = explode(PHP_EOL, $output);
+        $indicator = BorderChars::supportsUnicode() ? '[▼]' : '[v]';
+
+        $this->assertStringContainsString($indicator, $lines[0]);
+        $this->assertStringNotContainsString('Sensitive body content', $output);
+        $this->assertStringContainsString('Footer remains', $output);
+        $this->assertStringContainsString('[Ready]', $output);
+        $this->assertSame(5, count($lines));
+    }
+
+    public function testCollapseExpandAndToggleMethodsChangeState(): void
+    {
+        $panel = new Panel('Body');
+
+        $this->assertFalse($panel->collapsed());
+
+        $panel->collapse();
+        $this->assertTrue($panel->collapsed());
+        $this->assertStringNotContainsString('Body', $panel->render());
+
+        $panel->expand();
+        $this->assertFalse($panel->collapsed());
+        $this->assertStringContainsString('Body', $panel->render());
+
+        $panel->toggle();
+        $this->assertTrue($panel->collapsed());
+
+        $panel->toggle();
+        $this->assertFalse($panel->collapsed());
+    }
+
+    public function testCollapsedPanelWithoutTitleStillShowsIndicator(): void
+    {
+        $panel = new Panel('Body', [
+            'collapsible' => true,
+            'collapsed' => true,
+        ]);
+
+        $indicator = BorderChars::supportsUnicode() ? '[▼]' : '[v]';
+
+        $this->assertStringContainsString(
+            $indicator,
+            explode(PHP_EOL, $panel->render())[0]
+        );
+    }
+
 }
