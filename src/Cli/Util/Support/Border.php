@@ -30,7 +30,8 @@ final class Border
         string $exteriorStyle = 'light',
         string $interiorStyle = 'light',
         string $title = '',
-        mixed $titleColor = null
+        mixed $titleColor = null,
+        int $extraWidth = 0
     ): string {
         if (!$widths) {
             return '';
@@ -79,6 +80,11 @@ final class Border
                 $glyphs[] = $this->junction($junctionType, $horizontalStyle, $interiorStyle);
                 $types[] = 'intersections';
             }
+        }
+
+        for ($i = 0; $i < max(0, $extraWidth); $i++) {
+            $glyphs[] = BorderChars::styled('horizontal', $horizontalStyle);
+            $types[] = 'horizontal';
         }
 
         if ($title !== '' && $position === 'top' && $glyphs) {
