@@ -310,7 +310,7 @@ class PanelTest extends TestCase
             $panel->render()
         );
 
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         (new Panel('Invalid', ['shadow' => 'unknown']))->render();
     }
 
