@@ -114,13 +114,13 @@ final class Border
             );
             if (TerminalText::visibleWidth($titleSuffix) > $suffixCapacity) {
                 if (
-                    $suffixCapacity >= 3
-                    && str_starts_with($titleSuffix, ' [')
+                    $suffixCapacity >= 2
+                    && str_starts_with($titleSuffix, '[')
                     && str_ends_with($titleSuffix, ']')
                 ) {
-                    $statusCapacity = $suffixCapacity - 3;
-                    $statusText = substr($titleSuffix, 2, -1);
-                    $titleSuffix = ' ['
+                    $statusCapacity = $suffixCapacity - 2;
+                    $statusText = substr($titleSuffix, 1, -1);
+                    $titleSuffix = '['
                         . TerminalText::truncate($statusText, $statusCapacity, '')
                         . ']';
                 } else {
@@ -178,12 +178,9 @@ final class Border
                 && str_starts_with($titleSuffix, ' [')
                 && str_ends_with($titleSuffix, ']')
             ) {
-                // The leading space is already included in titleSuffixWidth;
-                // color it here rather than adding an extra unreserved space.
-                $suffix = $this->colorize(' ', $this->color('corners'))
-                    . $this->colorize('[', $this->color('corners'))
+                $suffix = $this->colorize('[', $this->color('corners'))
                     . $this->colorizeTitle(
-                        substr($titleSuffix, 2, -1),
+                        substr($titleSuffix, 1, -1),
                         $titleSuffixColor
                     )
                     . $this->colorize(']', $this->color('corners'));
