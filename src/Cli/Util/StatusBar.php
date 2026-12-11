@@ -91,6 +91,14 @@ class StatusBar extends Obj implements IConfigurable
         return $this;
     }
 
+    /**
+     * Backwards-compatible width fitting helper for subclasses.
+     */
+    protected function fitWidth(string $text, int $width): string
+    {
+        return TerminalText::fit($text, $width);
+    }
+
     public function render(?int $width = null): string
     {
         Dev::do('_before', [$this, $width]);
