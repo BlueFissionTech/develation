@@ -262,6 +262,7 @@ class PanelTest extends TestCase
     public function testExpandedPanelSharesStatusWithFinalFooterLine(): void
     {
         $panel = new Panel('Body', [
+            'width' => 40,
             'footer' => "Footer first\nFooter final",
             'status' => 'READY',
         ]);
