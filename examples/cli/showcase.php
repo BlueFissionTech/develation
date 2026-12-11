@@ -330,7 +330,7 @@ $console->writeln((new Panel(
 
 $console->writeln('');
 $console->writeln($console->dim(
-    'Expanded and collapsed states share the same footer and status layout:'
+    'The footer occupies its own panel section; status is anchored to the bottom border:'
 ));
 
 $controlPanel = new Panel(
