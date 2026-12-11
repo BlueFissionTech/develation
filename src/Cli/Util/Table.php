@@ -318,8 +318,8 @@ class Table extends Obj implements IConfigurable
 
         $border = new Border((array)($this->colorConfiguration()['border'] ?? []));
 
-        return $border->vertical(true, $exteriorStyle)
-            . $parts->join($border->vertical(false, $interiorStyle))->val()
+        return $border->vertical($exteriorStyle)
+            . $parts->join($border->vertical($interiorStyle))->val()
             . $border->vertical(true, $exteriorStyle);
     }
 }
