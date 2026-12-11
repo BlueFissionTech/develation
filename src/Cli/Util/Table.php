@@ -194,7 +194,7 @@ class Table extends Obj implements IConfigurable
         $baseWidth = array_sum($widths)
             + ($padding * 2 * $colCount)
             + max(0, $colCount - 1);
-        $extraWidth = $title !== ''
+        $extraWidth = $title !== '' && $exteriorStyle !== 'none'
             ? max(0, TerminalText::visibleWidth($title) + 5 - $baseWidth)
             : 0;
 
