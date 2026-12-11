@@ -44,7 +44,8 @@ final class Border
         string $title = '',
         mixed $titleColor = null,
         int $extraWidth = 0,
-        string $titleSuffix = ''
+        string $titleSuffix = '',
+        mixed $titleSuffixColor = null
     ): string {
         if (!$widths) {
             return '';
@@ -101,7 +102,7 @@ final class Border
         }
 
         if (($title !== '' || $titleSuffix !== '')
-            && $position === 'top'
+            && Arr::has(['top', 'bottom'], $position, true)
             && $glyphs
             && $exteriorStyle !== 'none'
         ) {
@@ -149,9 +150,13 @@ final class Border
             $trailingGlyphs = Arr::slice($glyphs, $suffixStart + $suffixWidth);
             $trailingTypes = Arr::slice($types, $suffixStart + $suffixWidth);
 
+            $suffix = $titleSuffixColor === null
+                ? $this->colorize($titleSuffix, $this->color('corners'))
+                : $this->colorizeTitle($titleSuffix, $titleSuffixColor);
+
             return $prefix
                 . $this->colorGlyphs($middleGlyphs, $middleTypes)
-                . $this->colorize($titleSuffix, $this->color('corners'))
+                . $suffix
                 . $this->colorGlyphs($trailingGlyphs, $trailingTypes)
                 . $this->colorize($right, $this->color('corners'));
         }
