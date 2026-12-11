@@ -31,7 +31,6 @@ class ProgressBar extends Obj implements IConfigurable
             'fill' => 'cyan',
             'pending' => 'gray',
             'empty' => 'gray',
-            'delimiter' => 'gray',
         ]
     ];
 
@@ -178,9 +177,7 @@ class ProgressBar extends Obj implements IConfigurable
         $pending = min($pending, max(0, $width - $filled));
         $empty = max(0, $width - $filled - $pending);
 
-        $delimiterColor = $this->colorSetting('delimiter');
-        $bar = $this->colorizeComponent('[', $delimiterColor)
-            . $this->colorizeComponent(
+        $bar = $this->colorizeComponent(
                 str_repeat((string)$this->getValue('fillChar'), max(0, $filled)),
                 $this->colorSetting('fill')
             )
@@ -191,8 +188,7 @@ class ProgressBar extends Obj implements IConfigurable
             . $this->colorizeComponent(
                 str_repeat((string)$this->getValue('emptyChar'), max(0, $empty)),
                 $this->colorSetting('empty')
-            )
-            . $this->colorizeComponent(']', $delimiterColor);
+            );
 
         $parts = Arr::make([$bar]);
 
