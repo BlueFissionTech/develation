@@ -12,8 +12,17 @@ final class Border
 {
     protected array $colors = [];
 
-    public function __construct(array $colors = [])
+    public function __construct(array|string $colors = [])
     {
+        if (is_string($colors)) {
+            $colors = [
+                'horizontal' => $colors,
+                'vertical' => $colors,
+                'corners' => $colors,
+                'intersections' => $colors,
+            ];
+        }
+
         $this->colors = $colors;
     }
 
