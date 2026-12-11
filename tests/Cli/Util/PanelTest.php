@@ -305,13 +305,14 @@ class PanelTest extends TestCase
         ]);
         $lines = explode(PHP_EOL, $panel->render());
 
-        $topCap = BorderChars::supportsUnicode() ? '┐' : '+';
-        $vertical = BorderChars::supportsUnicode() ? '│' : '|';
-        $leftCap = BorderChars::supportsUnicode() ? '└' : '+';
-        $corner = BorderChars::supportsUnicode() ? '┘' : '+';
+        $topCap = BorderChars::supportsUnicode() ? '╗' : '+';
+        $vertical = BorderChars::supportsUnicode() ? '║' : '|';
+        $leftCap = BorderChars::supportsUnicode() ? '╚' : '+';
+        $corner = BorderChars::supportsUnicode() ? '╝' : '+';
 
-        $this->assertStringEndsWith($topCap, $lines[0]);
-        $this->assertStringEndsWith($vertical, $lines[1]);
+        $this->assertStringNotContainsString($topCap, $lines[0]);
+        $this->assertStringEndsWith($topCap, $lines[1]);
+        $this->assertStringEndsWith($vertical, $lines[2]);
         $this->assertStringEndsWith($vertical, $lines[count($lines) - 2]);
         $this->assertStringStartsWith(' ' . $leftCap, end($lines));
         $this->assertStringEndsWith($corner, end($lines));
