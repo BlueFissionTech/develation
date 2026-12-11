@@ -98,6 +98,73 @@ final class BorderChars
     }
 
     /**
+     * Resolve a character for a named border style.
+     *
+     * Styles apply to a complete border category (exterior or interior),
+     * rather than individual edges or junctions.
+     */
+    public static function styled(string $type, string $style = 'light'): string
+    {
+        $type = Str::lower($type);
+        $style = Str::lower($style);
+
+        $types = [
+            'horizontal', 'vertical', 'top_left', 'top_right',
+            'bottom_left', 'bottom_right', 'top', 'left', 'cross',
+            'right', 'bottom',
+        ];
+
+        if (!in_array($type, $types, true)) {
+            throw new \\InvalidArgumentException("Invalid border character type: {$type}");
+        }
+
+        if ($style === 'none') {
+            return '';
+        }
+
+        if ($style === 'light' || !self::supportsUnicode()) {
+            return self::char($type);
+        }
+
+        $styles = [
+            'heavy' => [
+                'horizontal' => '━', 'vertical' => '┃',
+                'top_left' => '┏', 'top_right' => '┓',
+                'bottom_left' => '┗', 'bottom_right' => '┛',
+                'top' => '┳', 'left' => '┣', 'cross' => '╋',
+                'right' => '┫', 'bottom' => '┻',
+            ],
+            'double' => [
+                'horizontal' => '═', 'vertical' => '║',
+                'top_left' => '╔', 'top_right' => '╗',
+                'bottom_left' => '╚', 'bottom_right' => '╝',
+                'top' => '╦', 'left' => '╠', 'cross' => '╬',
+                'right' => '╣', 'bottom' => '╩',
+            ],
+            'rounded' => [
+                'horizontal' => '─', 'vertical' => '│',
+                'top_left' => '╭', 'top_right' => '╮',
+                'bottom_left' => '╰', 'bottom_right' => '╯',
+                'top' => '┬', 'left' => '├', 'cross' => '┼',
+                'right' => '┤', 'bottom' => '┴',
+            ],
+            'dashed' => [
+                'horizontal' => '┄', 'vertical' => '┆',
+                'top_left' => '┌', 'top_right' => '┐',
+                'bottom_left' => '└', 'bottom_right' => '┘',
+                'top' => '┬', 'left' => '├', 'cross' => '┼',
+                'right' => '┤', 'bottom' => '┴',
+            ],
+        ];
+
+        if (!isset($styles[$style])) {
+            throw new \\InvalidArgumentException("Invalid border style: {$style}");
+        }
+
+        return $styles[$style][$type];
+    }
+
+    /**
      * Returns the complete character set.
      */
     public static function all(): array
