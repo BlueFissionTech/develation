@@ -424,8 +424,8 @@ class Panel extends Obj implements IConfigurable
         $unicode = BorderChars::supportsUnicode();
 
         $outlineChars = $unicode
-            ? ['top' => '╷', 'vertical' => '│', 'left' => '└', 'horizontal' => '─', 'corner' => '┘']
-            : ['top' => '|', 'vertical' => '|', 'left' => '+', 'horizontal' => '-', 'corner' => '+'];
+            ? ['top' => '╗', 'vertical' => '║', 'left' => '╚', 'horizontal' => '═', 'corner' => '╝']
+            : ['top' => '+', 'vertical' => '|', 'left' => '+', 'horizontal' => '-', 'corner' => '+'];
 
         $sample = static function (int $x, int $y) use (
             $textureChars,
@@ -460,13 +460,18 @@ class Panel extends Obj implements IConfigurable
             return $color !== null ? $this->colorizeText($glyph, $color) : $glyph;
         };
 
-        // The right edge begins with a top cap and continues vertically.
-        // The bottom rule joins it with a lower-right corner.
+        // Keep the top border clear. Both shadow treatments begin on
+        // the first row beneath it, creating a visible one-cell offset.
         foreach ($lines as $index => $line) {
             if ($isOutline) {
-                // The upper-right cap replaces the first vertical segment.
-                $glyph = $index === 0
-                    ? ($unicode ? '┐' : '+')
+                if ($index === 0) {
+                    continue;
+                }
+
+                // Begin with a double-line upper-right cap, then continue
+                // the right edge as a double vertical rule.
+                $glyph = $index === 1
+                    ? $outlineChars['top']
                     : $outlineChars['vertical'];
                 $lines[$index] = $line
                     . Str::repeat(' ', $depth - 1)
