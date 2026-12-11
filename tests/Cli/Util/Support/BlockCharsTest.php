@@ -3,7 +3,7 @@ namespace BlueFission\Tests;
 
 use BlueFission\Cli\Util\Support\BlockChars;
 
-class BlockCharsTest extends \\PHPUnit\\Framework\\TestCase
+class BlockCharsTest extends \PHPUnit\Framework\TestCase
 {
     public function testQuadrantSpinnerRotatesClockwiseWhenUnicodeIsSupported(): void
     {
@@ -12,10 +12,10 @@ class BlockCharsTest extends \\PHPUnit\\Framework\\TestCase
         }
 
         $this->assertSame([
-            "\\u{2598}",
-            "\\u{259D}",
-            "\\u{2597}",
-            "\\u{2596}",
+            "\u{2598}",
+            "\u{259D}",
+            "\u{2597}",
+            "\u{2596}",
         ], BlockChars::frames());
     }
 }
