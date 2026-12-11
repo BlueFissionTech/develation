@@ -204,6 +204,16 @@ class Panel extends Obj implements IConfigurable
             );
         }
 
+        if ($status !== null && $configuredWidth === 0) {
+            // Reserve enough border length for the bracketed status suffix
+            // and the final horizontal glyph before the lower-right corner.
+            $statusSuffixWidth = TerminalText::visibleWidth(' [' . $status . ']');
+            $contentWidth = (int)Num::max(
+                $contentWidth,
+                $statusSuffixWidth + 1 - ($padding * 2)
+            );
+        }
+
         $scrollWidth = $showScroll ? 1 : 0;
         if ($configuredWidth > 0) {
             $contentWidth = Num::max(
