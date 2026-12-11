@@ -178,7 +178,9 @@ final class Border
                 && str_starts_with($titleSuffix, ' [')
                 && str_ends_with($titleSuffix, ']')
             ) {
-                $suffix = ' '
+                // The leading space is already included in titleSuffixWidth;
+                // color it here rather than adding an extra unreserved space.
+                $suffix = $this->colorize(' ', $this->color('corners'))
                     . $this->colorize('[', $this->color('corners'))
                     . $this->colorizeTitle(
                         substr($titleSuffix, 2, -1),
