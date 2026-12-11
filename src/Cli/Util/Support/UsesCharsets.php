@@ -16,20 +16,24 @@ trait UsesCharsets
             return false;
         }
 
-        $environment = implode(' ', [
-            getenv('LANG') ?: '',
+        $locale = Arr::join([
             getenv('LC_ALL') ?: '',
             getenv('LC_CTYPE') ?: '',
-        ]);
+            getenv('LANG') ?: '',
+        ], ' ');
 
-        $environmentSupportsUtf8 = (bool)preg_match(
-            '/utf-?8/i',
-            $environment
-        );
+        if (preg_match('/utf-?8/i', $locale)) {
+            return true;
+        }
 
-        $phpSupportsUtf8 = function_exists('mb_internal_encoding')
-            && strcasecmp(mb_internal_encoding(), 'UTF-8') === 0;
+        if (PHP_OS_FAMILY === 'Windows') {
+            return (bool)(
+                getenv('WT_SESSION')
+                || getenv('ANSICON')
+                || getenv('ConEmuANSI') === 'ON'
+            );
+        }
 
-        return $environmentSupportsUtf8 || $phpSupportsUtf8;
+        return false;
     }
 }

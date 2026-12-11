@@ -2,7 +2,6 @@
 namespace BlueFission\Cli\Util\Support;
 
 use BlueFission\Val;
-use BlueFission\Cli\Util\Support\Tty;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
@@ -13,8 +12,6 @@ use BlueFission\Behavioral\IBehavioral;
 
 class Ansi implements IDispatcher, IBehavioral
 {
-    const RESET = "\033[0m";
-
     protected static array $foreground = [
         'black' => 30,
         'red' => 31,
@@ -81,17 +78,28 @@ class Ansi implements IDispatcher, IBehavioral
             $isTty = Tty::isTty();
         }
 
-        if (PHP_OS_FAMILY === 'Windows') {
-            $supported = getenv('ANSICON')
+        $noColor = getenv('NO_COLOR');
+        $term = strtolower((string)getenv('TERM'));
+
+        if ($noColor !== false && $noColor !== '') {
+            $supported = false;
+        } elseif ($term === 'dumb') {
+            $supported = false;
+        } elseif (PHP_OS_FAMILY === 'Windows') {
+            $supported = (bool)(
+                getenv('ANSICON')
                 || getenv('WT_SESSION')
                 || getenv('ConEmuANSI') === 'ON'
-                || getenv('TERM') === 'xterm';
+                || $term === 'xterm'
+                || $term === 'xterm-256color'
+            );
         } else {
             $supported = true;
         }
 
         $result = (bool)$isTty && (bool)$supported;
         $result = (bool)Dev::apply('_out', $result);
+
         $this->trigger(Event::PROCESSED, new Meta(data: $result));
         Dev::do('_after', [$result, $this]);
 
@@ -107,11 +115,11 @@ class Ansi implements IDispatcher, IBehavioral
         Dev::do('_before', [$text, $color, $styles, $force, $this]);
 
         if ($force === false) {
-            return (string)Dev::apply('_out', $text);
+            return $this->completeColorization($text);
         }
 
         if ($force !== true && !$this->supportsColorsCheck()) {
-            return (string)Dev::apply('_out', $text);
+            return $this->completeColorization($text);
         }
 
         $codes = [];
@@ -130,9 +138,27 @@ class Ansi implements IDispatcher, IBehavioral
             return (string)Dev::apply('_out', $text);
         }
 
-        $output = "\033[" . implode(';', $codes) . "m" . $text . self::RESET;
-        $output = Dev::apply('_out', $output);
+        $output = "\033[" . Arr::join($codes, ';') . "m"
+            . $text
+            . self::RESET;
+
+        $output = $this->completeColorization($output);
+
         $this->trigger(Event::PROCESSED, new Meta(data: $output));
+        Dev::do('_after', [$output, $this]);
+
+        return $output;
+    }
+
+    protected function completeColorization(string $output): string
+    {
+        $output = (string)Dev::apply('_out', $output);
+
+        $this->trigger(
+            Event::PROCESSED,
+            new Meta(data: $output)
+        );
+
         Dev::do('_after', [$output, $this]);
 
         return $output;
@@ -142,7 +168,9 @@ class Ansi implements IDispatcher, IBehavioral
     {
         $text = Dev::apply('_in', $text);
         Dev::do('_before', [$text, $this]);
-        $output = preg_replace('/\e\[[0-9;]*m/', '', $text);
+
+        $output = TerminalText::stripAnsi($text);
+
         $output = Dev::apply('_out', $output);
         $this->trigger(Event::PROCESSED, new Meta(data: $output));
         Dev::do('_after', [$output, $this]);

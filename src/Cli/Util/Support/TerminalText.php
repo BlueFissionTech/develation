@@ -23,6 +23,8 @@ final class TerminalText
         '~\e\[[0-?]*[ -/]*[@-~]'
         . '|\e\](?:[^\a\e]|\e(?!\\\\))*(?:\a|\e\\\\)~s';
 
+    private const RESET = "\033[0m";
+
     /**
      * Remove ANSI CSI and OSC control sequences.
      */
@@ -249,7 +251,7 @@ final class TerminalText
 
             // Reset terminal styling if any SGR sequence was encountered.
             if ($sawSgr) {
-                $output .= Ansi::RESET;
+                $output .= self::RESET;
             }
         }
 

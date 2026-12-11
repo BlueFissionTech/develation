@@ -340,43 +340,15 @@ class Table extends Obj implements IConfigurable
 
             $width = $widths[$index];
 
-            $space = (int)Num::max(
-                0,
-                Num::make($width)->minus($visible)->val()
-            );
-
             $alignment = $align->hasKey($index)
-                ? $align[$index]
+                ? (string)$align[$index]
                 : 'left';
 
-            if ($alignment === 'right') {
-                $text = Str::make(' ')
-                    ->repeat($space)
-                    ->append($text)
-                    ->val();
-
-            } elseif ($alignment === 'center') {
-                $left = Num::make($space)->by(2)->int();
-
-                $right = Num::make($space)
-                    ->minus($left)
-                    ->int();
-
-                $text = Str::make(' ')
-                    ->repeat($left)
-                    ->append($text)
-                    ->append(
-                        Str::make(' ')->repeat($right)
-                    )
-                    ->val();
-
-            } else {
-                $text = Str::make($text)
-                    ->append(
-                        Str::make(' ')->repeat($space)
-                    )
-                    ->val();
-            }
+            $text = TerminalText::pad(
+                $text,
+                $width,
+                $alignment
+            );
 
             $parts->push(
                 Str::make(' ')
