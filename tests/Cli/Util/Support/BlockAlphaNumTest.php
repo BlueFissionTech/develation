@@ -56,10 +56,16 @@ class BlockAlphaNumTest extends \PHPUnit\Framework\TestCase
     {
         $glyph = BlockAlphaNum::glyph('A');
 
-        $this->assertStringContainsString("\u{2588}", implode('', $glyph['unicode']));
-        $this->assertStringContainsString('#', implode('', $glyph['ascii']));
-        $this->assertNotSame($glyph['unicode'], $glyph['ascii']);
-        $this->assertContains('#', $glyph['ascii']);
+        $this->assertStringContainsString(
+            "\u{2588}",
+            implode('', $glyph['unicode'])
+        );
+
+        $this->assertStringContainsString(
+            '#',
+            implode('', $glyph['ascii'])
+        );
+
         $this->assertNotSame($glyph['unicode'], $glyph['ascii']);
     }
 

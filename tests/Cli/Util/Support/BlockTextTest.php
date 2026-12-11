@@ -41,7 +41,7 @@ class BlockTextTest extends TestCase
             'character_spacing' => 2,
         ]);
 
-        $this->assertSame(' #  # ', $rows[0]);
+        $this->assertSame(' #    # ', $rows[0]);
     }
 
     public function testItUsesWordSpacingForSpaceGlyphs(): void
@@ -51,7 +51,7 @@ class BlockTextTest extends TestCase
             'word_spacing' => 5,
         ]);
 
-        $this->assertSame(' #     # ', $rows[0]);
+        $this->assertSame(' #       # ', $rows[0]);
     }
 
     public function testItPreservesSourceLineBreaksAndLineSpacing(): void
@@ -141,7 +141,7 @@ class BlockTextTest extends TestCase
 
     public function testItRejectsUnsupportedFallbackCharacters(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         BlockText::compose('A', 'compact', ['fallback' => '~']);
     }

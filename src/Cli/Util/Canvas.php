@@ -81,7 +81,7 @@ class Canvas extends Obj
             return $this;
         }
 
-        $chars = str_split($text);
+        $chars = Str::split($text);
         $cursor = $x;
         foreach ($chars as $char) {
             if ($this->inBounds($cursor, $y)) {

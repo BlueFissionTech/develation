@@ -3,6 +3,8 @@
 namespace BlueFission\Cli\Util\Support;
 
 use BlueFission\Str;
+use BlueFission\Arr;
+use BlueFission\Num;
 
 final class BlockText
 {
@@ -30,14 +32,14 @@ final class BlockText
             throw new \InvalidArgumentException("Unknown block font: {$font}");
         }
 
-        $unknownOptions = array_diff(
-            array_keys($options),
+        $unknownOptions = Arr::diff(
+            Arr::keys($options),
             ['charset', 'character_spacing', 'word_spacing', 'line_spacing', 'fallback']
         );
 
         if ($unknownOptions) {
             throw new \InvalidArgumentException(
-                'Unknown BlockText option(s): ' . implode(', ', $unknownOptions)
+                'Unknown BlockText option(s): ' . Arr::join($unknownOptions, ', ')
             );
         }
 
@@ -47,7 +49,7 @@ final class BlockText
             $charset = self::supportsUnicode() ? 'unicode' : 'ascii';
         }
 
-        if (!in_array($charset, ['unicode', 'ascii'], true)) {
+        if (!Arr::has(['unicode', 'ascii'], $charset, true)) {
             throw new \InvalidArgumentException("Invalid block text charset: {$charset}");
         }
 
@@ -61,7 +63,7 @@ final class BlockText
             'word_spacing' => $wordSpacing,
             'line_spacing' => $lineSpacing,
         ] as $name => $value) {
-            if (!is_int($value) || $value < 0) {
+            if (!Num::isInt($value) || $value < 0) {
                 throw new \InvalidArgumentException(
                     "{$name} must be a non-negative integer."
                 );
@@ -75,7 +77,7 @@ final class BlockText
         }
 
         if ($fallback !== '' && !BlockAlphaNum::supports($fallback, $font)) {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 "Fallback character is not supported by the {$font} font."
             );
         }
@@ -95,29 +97,25 @@ final class BlockText
         $output = [];
 
         foreach ($lines as $lineIndex => $line) {
-            if ($lineIndex > 0 && $lineSpacing > 0) {
-                for ($space = 0; $space < $lineSpacing; $space++) {
-                    $output[] = '';
-                }
+            if ($lineIndex > 0) {
+                $output = Arr::merge(
+                    $output,
+                    array_fill(0, $lineSpacing, '')
+                );
             }
 
-            $rendered = self::composeLine(
-                $line,
-                $font,
-                $charset,
-                $characterSpacing,
-                $wordSpacing,
-                $fallback,
-                $height
+            $output = Arr::merge(
+                $output,
+                self::composeLine(
+                    $line,
+                    $font,
+                    $charset,
+                    $characterSpacing,
+                    $wordSpacing,
+                    $fallback,
+                    $height
+                )
             );
-
-            if (!$output) {
-                $output = $rendered;
-                continue;
-            }
-
-            // A new source line starts a new group of glyph-height rows.
-            $output = array_merge($output, $rendered);
         }
 
         return $output;
@@ -131,7 +129,7 @@ final class BlockText
         string $font = 'compact',
         array $options = []
     ): string {
-        return implode("\n", self::compose($text, $font, $options));
+        return Arr::join(self::compose($text, $font, $options), "\n");
     }
 
     /**
@@ -158,7 +156,7 @@ final class BlockText
         foreach ($characters as $character) {
             if ($character === ' ') {
                 // A space is represented by the font's blank glyph area.
-                $blank = str_repeat(' ', $wordSpacing);
+                $blank = Str::repeat(' ', $wordSpacing);
 
                 foreach ($rows as $rowIndex => $row) {
                     $rows[$rowIndex] .= $blank;
@@ -171,7 +169,7 @@ final class BlockText
             $glyph = BlockAlphaNum::glyph($character, $font);
 
             if ($glyph === null && $fallback === '') {
-                $blank = str_repeat(' ', $wordSpacing);
+                $blank = Str::repeat(' ', $wordSpacing);
 
                 foreach ($rows as $rowIndex => $row) {
                     $rows[$rowIndex] .= $blank;
@@ -186,7 +184,7 @@ final class BlockText
             }
 
             if (!$previousWasSpace && $characterSpacing > 0) {
-                $gap = str_repeat(' ', $characterSpacing);
+                $gap = Str::repeat(' ', $characterSpacing);
 
                 foreach ($rows as $rowIndex => $row) {
                     $rows[$rowIndex] .= $gap;
