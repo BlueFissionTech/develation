@@ -1,14 +1,15 @@
 <?php
 
-namespace BlueFission\Cli\Util;
+namespace BlueFission\\Cli\\Util;
 
-use BlueFission\Num;
-use BlueFission\Obj;
-use BlueFission\Behavioral\Configurable;
-use BlueFission\Behavioral\IConfigurable;
-use BlueFission\Cli\Util\Support\Border;
-use BlueFission\Cli\Util\Support\TerminalText;
-use BlueFission\Cli\Util\Support\UsesAnsiColors;
+use BlueFission\\Num;
+use BlueFission\\Obj;
+use BlueFission\\Behavioral\\Configurable;
+use BlueFission\\Behavioral\\IConfigurable;
+use BlueFission\\Cli\\Util\\Support\\Ansi;
+use BlueFission\\Cli\\Util\\Support\\Border;
+use BlueFission\\Cli\\Util\\Support\\TerminalText;
+use BlueFission\\Cli\\Util\\Support\\UsesAnsiColors;
 
 /**
  * Renders arbitrary multiline content inside a terminal border.
@@ -29,9 +30,15 @@ class Panel extends Obj implements IConfigurable
         'height' => 0,
         'padding' => 1,
         'align' => 'left',
+        'status' => null,
+        'footer' => null,
+        'footerAlign' => 'left',
+        'footerBorder' => null,
         'border' => ['exterior' => 'light', 'interior' => 'light'],
         'colors' => [
             'title' => 'white',
+            'status' => ['styles' => ['dim']],
+            'footer' => null,
             'border' => [
                 'horizontal' => 'gray',
                 'vertical' => 'gray',
@@ -80,21 +87,26 @@ class Panel extends Obj implements IConfigurable
      */
     public function render(array $options = []): string
     {
-        $config = array_replace_recursive(
-            $this->config(),
-            $options
-        );
-
+        $config = array_replace_recursive($this->config(), $options);
         $lines = $this->_content;
+        $footer = $this->optionalLines($config['footer'] ?? null);
+        $status = $this->optionalText($config['status'] ?? null);
         $padding = (int)Num::max(0, (int)($config['padding'] ?? 1));
         $configuredWidth = (int)Num::max(0, (int)($config['width'] ?? 0));
         $configuredHeight = (int)Num::max(0, (int)($config['height'] ?? 0));
 
         $contentWidth = 0;
-        foreach ($lines as $line) {
+        foreach (array_merge($lines, $footer) as $line) {
             $contentWidth = (int)Num::max(
                 $contentWidth,
                 TerminalText::visibleWidth($line)
+            );
+        }
+
+        if ($status !== null) {
+            $contentWidth = (int)Num::max(
+                $contentWidth,
+                TerminalText::visibleWidth('[' . $status . ']')
             );
         }
 
@@ -111,12 +123,61 @@ class Panel extends Obj implements IConfigurable
         }
 
         $alignment = (string)($config['align'] ?? 'left');
-        $formatted = [];
-        foreach ($lines as $line) {
-            $formatted[] = str_repeat(' ', $padding)
-                . (TerminalText::visibleWidth($line) > $contentWidth
-                    ? TerminalText::fit($line, $contentWidth)
-                    : TerminalText::pad($line, $contentWidth, $alignment))
+        $output = [];
+        $this->appendContentLines(
+            $output,
+            $lines,
+            $contentWidth,
+            $padding,
+            $alignment
+        );
+
+        if ($footer) {
+            $borderStyles = is_array($config['border'] ?? null)
+                ? $config['border']
+                : [];
+            $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
+            $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
+            $footerBorderStyle = (string)(
+                $config['footerBorder'] ?? $interiorStyle
+            );
+
+            $colors = is_array($config['colors']['border'] ?? null)
+                ? $config['colors']['border']
+                : [];
+            $border = new Border($colors);
+            $output[] = $border->horizontal(
+                [$contentWidth + ($padding * 2)],
+                0,
+                'middle',
+                $exteriorStyle,
+                $footerBorderStyle
+            );
+
+            $this->appendContentLines(
+                $output,
+                $footer,
+                $contentWidth,
+                $padding,
+                (string)($config['footerAlign'] ?? 'left'),
+                $config['colors']['footer'] ?? null
+            );
+        }
+
+        if ($status !== null) {
+            $statusText = '[' . $status . ']';
+            $statusText = $this->colorizeText(
+                $statusText,
+                $config['colors']['status'] ?? ['styles' => ['dim']]
+            );
+            $output[] = str_repeat(' ', $padding)
+                . TerminalText::pad(
+                    TerminalText::visibleWidth($statusText) > $contentWidth
+                        ? TerminalText::fit($statusText, $contentWidth)
+                        : $statusText,
+                    $contentWidth,
+                    'right'
+                )
                 . str_repeat(' ', $padding);
         }
 
@@ -125,31 +186,23 @@ class Panel extends Obj implements IConfigurable
             : [];
         $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
         $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
-
         $colors = is_array($config['colors']['border'] ?? null)
             ? $config['colors']['border']
             : [];
         $border = new Border($colors);
-        $title = (string)($config['title'] ?? '');
-        $titleColor = $config['colors']['title'] ?? null;
 
-        $output = [];
-        $output[] = $border->horizontal(
-            [$contentWidth + ($padding * 2)],
-            0,
-            'top',
-            $exteriorStyle,
-            $interiorStyle,
-            $title,
-            $titleColor
+        array_unshift(
+            $output,
+            $border->horizontal(
+                [$contentWidth + ($padding * 2)],
+                0,
+                'top',
+                $exteriorStyle,
+                $interiorStyle,
+                (string)($config['title'] ?? ''),
+                $config['colors']['title'] ?? null
+            )
         );
-
-        foreach ($formatted as $line) {
-            $output[] = $border->vertical($exteriorStyle)
-                . $line
-                . $border->vertical($exteriorStyle);
-        }
-
         $output[] = $border->horizontal(
             [$contentWidth + ($padding * 2)],
             0,
@@ -158,28 +211,111 @@ class Panel extends Obj implements IConfigurable
             $interiorStyle
         );
 
+        // Wrap all body rows in the same vertical edges.
+        $left = $border->vertical($exteriorStyle);
+        $right = $border->vertical($exteriorStyle);
+        for ($index = 1; $index < count($output) - 1; $index++) {
+            $output[$index] = $left . $output[$index] . $right;
+        }
+
         return implode(PHP_EOL, $output);
+    }
+
+    /**
+     * Append padded content rows, optionally applying a color setting.
+     */
+    protected function appendContentLines(
+        array &$output,
+        array $lines,
+        int $width,
+        int $padding,
+        string $alignment,
+        mixed $color = null
+    ): void {
+        foreach ($lines as $line) {
+            $line = TerminalText::visibleWidth($line) > $width
+                ? TerminalText::fit($line, $width)
+                : TerminalText::pad($line, $width, $alignment);
+
+            if ($color !== null) {
+                $line = $this->colorizeText($line, $color);
+            }
+
+            $output[] = str_repeat(' ', $padding)
+                . $line
+                . str_repeat(' ', $padding);
+        }
+    }
+
+    /**
+     * Normalize an optional footer into lines; null and false disable it.
+     */
+    protected function optionalLines(mixed $content): array
+    {
+        if ($content === null || $content === false || $content === '') {
+            return [];
+        }
+
+        return $this->normalizeContent($content);
+    }
+
+    /**
+     * Normalize an optional status value to one line of text.
+     */
+    protected function optionalText(mixed $content): ?string
+    {
+        if ($content === null || $content === false || $content === '') {
+            return null;
+        }
+
+        $lines = $this->normalizeContent($content);
+
+        return implode(' ', $lines);
+    }
+
+    /**
+     * Apply a configured foreground color/style to content.
+     */
+    protected function colorizeText(string $text, mixed $setting): string
+    {
+        if ($setting === null || $text === '') {
+            return $text;
+        }
+
+        if (is_array($setting)) {
+            return Ansi::colorize(
+                $text,
+                is_string($setting['color'] ?? null)
+                    ? $setting['color']
+                    : null,
+                is_array($setting['styles'] ?? null)
+                    ? $setting['styles']
+                    : []
+            );
+        }
+
+        return Ansi::colorize($text, is_string($setting) ? $setting : null);
     }
 
     protected function normalizeContent(mixed $content): array
     {
-        if (is_object($content) && !($content instanceof \Traversable)) {
+        if (is_object($content) && !($content instanceof \\Traversable)) {
             if (method_exists($content, 'render')) {
                 $content = $content->render();
             } elseif (method_exists($content, '__toString')) {
                 $content = (string)$content;
             } else {
-                throw new \InvalidArgumentException(
+                throw new \\InvalidArgumentException(
                     'Panel content objects must provide render() or __toString().'
                 );
             }
         }
 
         if (is_string($content)) {
-            return preg_split('/\r\n|\r|\n/', $content) ?: [''];
+            return preg_split('/\\r\\n|\\r|\\n/', $content) ?: [''];
         }
 
-        if (is_array($content) || $content instanceof \Traversable) {
+        if (is_array($content) || $content instanceof \\Traversable) {
             $lines = [];
             foreach ($content as $line) {
                 if (is_object($line) && method_exists($line, 'render')) {
@@ -189,13 +325,13 @@ class Panel extends Obj implements IConfigurable
                 }
 
                 if (!is_scalar($line) && $line !== null) {
-                    throw new \InvalidArgumentException(
+                    throw new \\InvalidArgumentException(
                         'Panel line content must be scalar or renderable.'
                     );
                 }
 
                 $line = (string)($line ?? '');
-                $parts = preg_split('/\r\n|\r|\n/', $line) ?: [''];
+                $parts = preg_split('/\\r\\n|\\r|\\n/', $line) ?: [''];
                 foreach ($parts as $part) {
                     $lines[] = $part;
                 }
@@ -208,7 +344,7 @@ class Panel extends Obj implements IConfigurable
             return [(string)($content ?? '')];
         }
 
-        throw new \InvalidArgumentException(
+        throw new \\InvalidArgumentException(
             'Panel content must be a string, scalar, array, Traversable, or renderable object.'
         );
     }
