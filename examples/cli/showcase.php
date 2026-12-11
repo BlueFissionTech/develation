@@ -18,7 +18,6 @@ require __DIR__ . '/../support.php';
 use BlueFission\Cli\Args;
 use BlueFission\Cli\Args\OptionDefinition;
 use BlueFission\Cli\Console;
-use BlueFission\Cli\Util\Cursor;
 use BlueFission\Cli\Util\ProgressBar;
 use BlueFission\Cli\Util\Screen;
 use BlueFission\Cli\Util\Spinner;
@@ -219,25 +218,21 @@ $console->writeln('Format: ' . $format);
 
 $section($console, '6. Cursor and screen controls');
 
-$cursor = new Cursor(5, 3, false);
-$console->writeln('Cursor position state: ' . json_encode([
-    'position' => [5, 3],
-    'visible' => false,
-]));
-$console->writeln('Position escape sequence (escaped): ' . json_encode($cursor->renderPosition()));
-$console->writeln('Visibility escape sequence (escaped): ' . json_encode($cursor->renderVisibility()));
+$console->writeln('Cursor position escape sequence (escaped): ' . json_encode(Screen::moveCursor(5, 3)));
+$console->writeln('Hide cursor sequence (escaped): ' . json_encode(Screen::hideCursor()));
+$console->writeln('Show cursor sequence (escaped): ' . json_encode(Screen::showCursor()));
 
-$console->writeln('Screen control sequences are also available:');
+$console->writeln('Other screen control sequences are also available:');
 $console->writeln('clear line: ' . json_encode(Screen::clearLine()));
 $console->writeln('save cursor: ' . json_encode(Screen::saveCursor()));
 $console->writeln('restore cursor: ' . json_encode(Screen::restoreCursor()));
 
 if (!empty($options['cursor'])) {
     $console->writeln($console->dim('Emitting cursor controls; terminal behavior depends on terminal support.'));
-    $console->write($cursor->renderVisibility());
-    $console->write($cursor->renderPosition());
+    $console->write(Screen::hideCursor());
+    $console->write(Screen::moveCursor(5, 3));
     $console->writeln('Cursor positioned at column 5, row 3.');
-    $console->write((new Cursor())->renderVisibility());
+    $console->write(Screen::showCursor());
 }
 
 // -----------------------------------------------------------------------------
