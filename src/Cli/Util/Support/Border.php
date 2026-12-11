@@ -175,7 +175,7 @@ final class Border
 
             if (
                 $titleSuffixColor !== null
-                && str_starts_with($titleSuffix, ' [')
+                && str_starts_with($titleSuffix, '[')
                 && str_ends_with($titleSuffix, ']')
             ) {
                 $suffix = $this->colorize('[', $this->color('corners'))
