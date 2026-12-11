@@ -134,7 +134,7 @@ final class BlockText
     {
         $width = 0;
         foreach ($rows as $row) {
-            $width = max($width, strlen($row));
+            $width = max($width, preg_match_all('/./us', $row));
         }
         return $width;
     }
