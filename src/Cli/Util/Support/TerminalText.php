@@ -45,17 +45,47 @@ final class TerminalText
     {
         $text = self::stripAnsi($text);
 
-        if (function_exists('mb_strwidth')) {
-            return mb_strwidth($text, 'UTF-8');
-        }
-
         $matches = [];
 
-        if (preg_match_all('/\X/u', $text, $matches) === false) {
+        if (preg_match_all('/\\X/u', $text, $matches) === false) {
             return Str::len($text);
         }
 
-        return Arr::size($matches[0] ?? []);
+        if (!function_exists('mb_strwidth')) {
+            return Arr::size($matches[0] ?? []);
+        }
+
+        $width = 0;
+
+        foreach ($matches[0] as $grapheme) {
+            $width += self::graphemeWidth($grapheme);
+        }
+
+        return $width;
+    }
+
+    /**
+     * Measure one grapheme cluster in terminal columns.
+     *
+     * mb_strwidth counts decomposed combining marks as additional columns.
+     * Treat ordinary combining sequences as the width of their base
+     * character, while retaining the conventional two-column width for
+     * emoji presentation and multi-codepoint emoji sequences.
+     */
+    private static function graphemeWidth(string $grapheme): int
+    {
+        if (
+            preg_match(
+                '/[\\x{200D}\\x{FE0F}\\x{20E3}]|[\\x{1F1E6}-\\x{1F1FF}]/u',
+                $grapheme
+            ) === 1
+        ) {
+            return 2;
+        }
+
+        $base = preg_replace('/\\p{M}/u', '', $grapheme);
+
+        return mb_strwidth($base === null ? $grapheme : $base, 'UTF-8');
     }
 
     /**
