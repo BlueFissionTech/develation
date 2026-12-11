@@ -15,12 +15,12 @@ use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Cli\Util\Support\BorderChars;
 use BlueFission\Cli\Util\Support\UsesAnsiColors;
-use BlueFission\Cli\Util\Support\UsesCharsets;
+use BlueFission\Cli\Util\Support\TerminalText;
 use BlueFission\DevElation as Dev;
 
 class Table extends Obj implements IConfigurable
 {
-    use UsesAnsiColors, Configurable, UsesCharsets;
+    use UsesAnsiColors, Configurable;
 
     use Configurable {
         Configurable::__construct as private __configConstruct;
@@ -165,7 +165,7 @@ class Table extends Obj implements IConfigurable
         for ($i = 0; $i < $colCount; $i++) {
             $widths[$i] = (int)Num::max(
                 $widths[$i],
-                self::visibleWidth((string)$headers[$i])
+                TerminalText::visibleWidth((string)$headers[$i])
             );
         }
 
@@ -173,7 +173,7 @@ class Table extends Obj implements IConfigurable
             for ($i = 0; $i < $colCount; $i++) {
                 $widths[$i] = (int)Num::max(
                     $widths[$i],
-                    self::visibleWidth((string)$row[$i])
+                    TerminalText::visibleWidth((string)$row[$i])
                 );
             }
         }
@@ -336,7 +336,7 @@ class Table extends Obj implements IConfigurable
         foreach ($row as $index => $cell) {
             $text = (string)$cell;
 
-            $visible = self::visibleWidth($text);
+            $visible = TerminalText::visibleWidth($text);
 
             $width = $widths[$index];
 

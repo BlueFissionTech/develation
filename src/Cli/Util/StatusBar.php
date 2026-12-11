@@ -4,13 +4,12 @@ namespace BlueFission\Cli\Util;
 
 use BlueFission\Arr;
 use BlueFission\Obj;
-use BlueFission\Str;
 use BlueFission\DataTypes;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Cli\Util\Support\UsesAnsiColors;
-use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Util\Support\TerminalText;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
@@ -123,7 +122,7 @@ class StatusBar extends Obj implements IConfigurable
 
         $targetWidth = $width ?? (int)$this->field('width');
         if ($targetWidth > 0) {
-            $line = $this->fitWidth($line, $targetWidth);
+            $line = TerminalText::fit($line, $targetWidth);
         }
 
         $line = Dev::apply('_out', $line);
@@ -143,59 +142,5 @@ class StatusBar extends Obj implements IConfigurable
         }
 
         return [];
-    }
-
-    protected function fitWidth(string $line, int $width): string
-    {
-        $length = $this->visibleWidth(Ansi::strip($line));
-
-        if ($length === $width) {
-            return $line;
-        }
-
-        if ($length < $width) {
-            return $line . Str::repeat(' ', $width - $length);
-        }
-
-        if ($width <= 3) {
-            return $this->truncateAnsi($line, $width);
-        }
-
-        return $this->truncateAnsi($line, $width - 3) . '...';
-    }
-
-    protected function visibleWidth(string $text): int
-    {
-        return function_exists('mb_strwidth')
-            ? mb_strwidth($text, 'UTF-8')
-            : Str::make($text)->size();
-    }
-
-    protected function truncateAnsi(string $line, int $limit): string
-    {
-        preg_match_all('/\033\[[0-9;]*m|./us', $line, $matches);
-        $output = '';
-        $visible = 0;
-
-        foreach ($matches[0] as $token) {
-            if (str_starts_with($token, chr(27) . '[')) {
-                $output .= $token;
-                continue;
-            }
-
-            $tokenWidth = $this->visibleWidth($token);
-            if ($visible + $tokenWidth > $limit) {
-                break;
-            }
-
-            $output .= $token;
-            $visible += $tokenWidth;
-        }
-
-        if (Str::has($output, chr(27) . '[')) {
-            $output .= Ansi::RESET;
-        }
-
-        return $output;
     }
 }

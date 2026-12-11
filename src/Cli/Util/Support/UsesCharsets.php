@@ -1,46 +1,35 @@
 <?php
-namespace BlueFission\Cli\Util\Support;
 
-use BlueFission\Str;
+namespace BlueFission\Cli\Util\Support;
 
 trait UsesCharsets
 {
     /**
-     * Makes sure the terminal supports unicode and if it doesnt, or is outputting to a log or ascii env
-     * returns false. Nix and Windows support
-     * 
-     * @return bool if this terminal supports unicode characters or not
-     */
-    public static function supportsUnicode() :bool
-    {
-        // Check if the output is a terminal
-        if (!function_exists('posix_isatty') || !posix_isatty(STDOUT)) {
-            return false;
-        }
-
-        // Check if the terminal supports unicode
-        $encoding = mb_internal_encoding();
-        if ($encoding !== 'UTF-8') {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Calculate the visible terminal width of a string.
+     * Determine whether Unicode terminal characters are appropriate.
      *
-     * ANSI escape sequences are ignored.
-     * Unicode display width is preferred when mbstring is available.
+     * This is a conservative heuristic, not a guarantee that
+     * every Unicode glyph will render correctly.
      */
-    public static function visibleWidth(string $text): int
+    public static function supportsUnicode(): bool
     {
-        $text = Ansi::strip($text);
-
-        if (function_exists('mb_strwidth')) {
-            return mb_strwidth($text, 'UTF-8');
+        if (!Tty::isTty()) {
+            return false;
         }
 
-        return Str::len($text);
+        $environment = implode(' ', [
+            getenv('LANG') ?: '',
+            getenv('LC_ALL') ?: '',
+            getenv('LC_CTYPE') ?: '',
+        ]);
+
+        $environmentSupportsUtf8 = (bool)preg_match(
+            '/utf-?8/i',
+            $environment
+        );
+
+        $phpSupportsUtf8 = function_exists('mb_internal_encoding')
+            && strcasecmp(mb_internal_encoding(), 'UTF-8') === 0;
+
+        return $environmentSupportsUtf8 || $phpSupportsUtf8;
     }
 }
