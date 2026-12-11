@@ -87,7 +87,7 @@ final class Border
             $types[] = 'horizontal';
         }
 
-        if ($title !== '' && $position === 'top' && $glyphs) {
+        if ($title !== '' && $position === 'top' && $glyphs && $exteriorStyle !== 'none') {
             $available = count($glyphs);
             $titleCapacity = max(0, $available - 5);
             if (TerminalText::visibleWidth($title) > $titleCapacity) {
