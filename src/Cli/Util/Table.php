@@ -48,6 +48,7 @@ class Table extends Obj implements IConfigurable
                 'vertical' => 'gray',
                 'corners' => 'gray',
                 'intersections' => 'gray',
+                'title' => 'white',
             ],
         ],
     ];
@@ -132,6 +133,15 @@ class Table extends Obj implements IConfigurable
                 : 1
         );
 
+        $borderStyles = Arr::make(
+            $options->hasKey('border') ? (array)$options['border'] : []
+        );
+        $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
+        $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
+        $title = (string)($options->hasKey('title') ? $options['title'] : ($this->config('title') ?? ''));
+        $showTitle = (bool)($options->hasKey('showTitle') ? $options['showTitle'] : ($this->config('showTitle') ?? false));
+        $title = $showTitle ? $title : '';
+
         $align = Arr::make(
             $options->hasKey('align')
                 ? (array)$options['align']
@@ -181,27 +191,27 @@ class Table extends Obj implements IConfigurable
 
         if ($colCount > 0) {
             $lines->push(
-                $this->borderLine($widths, $padding, 'top')
+                $this->borderLine($widths, $padding, 'top', $exteriorStyle, $interiorStyle, $title)
             );
 
             if ($headers) {
                 $lines->push(
-                    $this->rowLine($headers, $widths, $padding, $align)
+                    $this->rowLine($headers, $widths, $padding, $align, $exteriorStyle, $interiorStyle)
                 );
 
                 $lines->push(
-                    $this->borderLine($widths, $padding, 'middle')
+                    $this->borderLine($widths, $padding, 'middle', $exteriorStyle, $interiorStyle)
                 );
             }
 
             foreach ($normalizedRows as $row) {
                 $lines->push(
-                    $this->rowLine($row, $widths, $padding, $align)
+                    $this->rowLine($row, $widths, $padding, $align, $exteriorStyle, $interiorStyle)
                 );
             }
 
             $lines->push(
-                $this->borderLine($widths, $padding, 'bottom')
+                $this->borderLine($widths, $padding, 'bottom', $exteriorStyle, $interiorStyle)
             );
         }
 
@@ -263,30 +273,34 @@ class Table extends Obj implements IConfigurable
     protected function borderLine(
         array $widths,
         int $padding,
-        string $position = 'middle'
+        string $position = 'middle',
+        string $exteriorStyle = 'light',
+        string $interiorStyle = 'light',
+        string $title = ''
     ): string {
         if (empty($widths)) {
             return '';
         }
 
-        $horizontal = BorderChars::char('horizontal');
+        $horizontalStyle = $position === 'middle' ? $interiorStyle : $exteriorStyle;
+        $horizontal = BorderChars::styled('horizontal', $horizontalStyle);
 
         $left = match ($position) {
-            'top' => BorderChars::char('top_left'),
-            'bottom' => BorderChars::char('bottom_left'),
-            default => BorderChars::char('left'),
+            'top' => BorderChars::styled('top_left', $exteriorStyle),
+            'bottom' => BorderChars::styled('bottom_left', $exteriorStyle),
+            default => BorderChars::styled('left', $interiorStyle),
         };
 
         $right = match ($position) {
-            'top' => BorderChars::char('top_right'),
-            'bottom' => BorderChars::char('bottom_right'),
-            default => BorderChars::char('right'),
+            'top' => BorderChars::styled('top_right', $exteriorStyle),
+            'bottom' => BorderChars::styled('bottom_right', $exteriorStyle),
+            default => BorderChars::styled('right', $interiorStyle),
         };
 
         $intersection = match ($position) {
-            'top' => BorderChars::char('top'),
-            'bottom' => BorderChars::char('bottom'),
-            default => BorderChars::char('cross'),
+            'top' => BorderChars::styled('top', $interiorStyle),
+            'bottom' => BorderChars::styled('bottom', $interiorStyle),
+            default => BorderChars::styled('cross', $interiorStyle),
         };
 
         $horizontalColor = $this->borderColor('horizontal');
@@ -328,7 +342,9 @@ class Table extends Obj implements IConfigurable
         array $row,
         array $widths,
         int $padding,
-        Arr $align
+        Arr $align,
+        string $exteriorStyle = 'light',
+        string $interiorStyle = 'light'
     ): string {
         $parts = Arr::make();
 
@@ -360,7 +376,7 @@ class Table extends Obj implements IConfigurable
             );
         }
 
-        $vertical = BorderChars::char('vertical');
+        $vertical = BorderChars::styled('vertical', $interiorStyle);
 
         return $this->colorizeComponent(
             $vertical,
