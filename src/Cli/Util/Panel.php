@@ -346,12 +346,12 @@ class Panel extends Obj implements IConfigurable
     }
 
     /**
-     * Render a textured drop shadow behind the panel.
+     * Draw a continuous shadow around the lower and right edges of the panel.
      *
-     * Texture whitespace is transparent. Occupied cells are converted to
-     * block-shade glyphs, preserving the source texture's density while
-     * avoiding the accidental display of fragments of its original lettering.
-     * The texture repeats as necessary to cover the shadow footprint.
+     * The active preset uses a solid block extrusion. The blocking preset uses
+     * an outlined L-shaped shadow with explicit caps and a joined corner.
+     * Custom texture rows select the shade density, but never introduce gaps
+     * into the shadow geometry.
      */
     protected function applyShadow(
         array $lines,
@@ -363,34 +363,19 @@ class Panel extends Obj implements IConfigurable
             return $lines;
         }
 
-        $textures = [
-            'active' => [
-                ' ██████╗  ██╗██████╗ ██████╗ ██╗  ██╗███████╗ ██████╗ ███████╗ █████╗  █████╗ ',
-                '██╔═████╗███║╚════██╗╚════██╗██║  ██║██╔════╝██╔════╝     ██╔╝██╔══██╗██╔══██╗',
-                '██║██╔██║╚██║ █████╔╝ █████╔╝███████║███████╗███████╗     ██╔╝╚█████╔╝╚██████║',
-                '████╔╝██║ ██║██╔═══╝  ═══██╗╚════██║╚════██║╚═══════╝   ██╔╝ ██╔══██╗   ═══╝',
-                '╚██████╔╝ ██║███████╗██████╔╝     ██║███████║╚██████╔╝   ██║  ╚█████╔╝ █████╔╝',
-                ' ╚═════╝  ╚═╝╚══════╝╚══════╝     ╚═╝╚══════╝ ╚═════╝    ╚═╝   ╚════╝  ╚════╝',
-            ],
-            'blocking' => [
-                '██ ██  █████  ██     ██       █                ██ ██    █    ███    ██     ███      █',
-                '██░██░ █████░ ██░    ██░      █░               ██░██░   █░   ███░   ██░    ███░     █░',
-                '██░██░ ██░░░░ ██░    ██░    ██ ██              ██░██░ ██ ██  ██░██  ██░    ██░██    █░',
-                '█████░ ███    ██░    ██░    ██░██░             █████░ ██░██░ ███ ░░ ██░    ██░██░   █░',
-                '█████░ ███░   ██░    ██░    ██░██░             █████░ ██░██░ ███░   ██░    ██░██░   █░',
-                '██░██░ ██░░   ██░    ██░    ██░██░   █         █████░ ██░██░ ██░██  ██░    ██░██░    ░',
-                '██░██░ █████  █████  █████   ░█ ░░ ██ ░        ██░██░  ░█ ░░ ██░██░ █████  ███ ░░   █',
-                ' ░░ ░░  ░░░░░  ░░░░░  ░░░░░    ░    ░░          ░░ ░░    ░    ░░ ░░  ░░░░░  ░░░      ░',
-            ],
-        ];
-
         if ($style === true) {
             $style = 'active';
         }
 
+        $textures = [
+            'active' => ['█'],
+            'blocking' => ['▓'],
+        ];
+
+        $isOutline = $style === 'blocking';
         if (is_string($style)) {
             if (!isset($textures[$style])) {
-                throw new \InvalidArgumentException(
+                throw new \\InvalidArgumentException(
                     'Panel shadow must be false, "active", "blocking", or a custom array of texture rows.'
                 );
             }
@@ -398,7 +383,7 @@ class Panel extends Obj implements IConfigurable
         } elseif (Arr::is($style)) {
             $texture = $style;
         } else {
-            throw new \InvalidArgumentException(
+            throw new \\InvalidArgumentException(
                 'Panel shadow must be false, "active", "blocking", or a custom array of texture rows.'
             );
         }
@@ -408,14 +393,14 @@ class Panel extends Obj implements IConfigurable
             static fn ($row) => is_string($row)
         ));
         if (!$texture) {
-            throw new \InvalidArgumentException('Panel shadow texture must contain at least one string row.');
+            throw new \\InvalidArgumentException('Panel shadow texture must contain at least one string row.');
         }
 
         $textureChars = [];
         foreach ($texture as $row) {
             $chars = preg_split('//u', $row, -1, PREG_SPLIT_NO_EMPTY);
             if ($chars === false) {
-                throw new \InvalidArgumentException('Panel shadow texture must be valid UTF-8.');
+                throw new \\InvalidArgumentException('Panel shadow texture must be valid UTF-8.');
             }
             $textureChars[] = $chars;
         }
@@ -423,7 +408,7 @@ class Panel extends Obj implements IConfigurable
         $textureHeight = count($textureChars);
         $textureWidth = max(array_map('count', $textureChars));
         if ($textureWidth === 0) {
-            throw new \InvalidArgumentException('Panel shadow texture rows cannot all be empty.');
+            throw new \\InvalidArgumentException('Panel shadow texture rows cannot all be empty.');
         }
 
         foreach ($textureChars as $index => $row) {
@@ -436,24 +421,29 @@ class Panel extends Obj implements IConfigurable
             $lines
         ));
         $panelHeight = count($lines);
+        $unicode = BorderChars::supportsUnicode();
+
+        $outlineChars = $unicode
+            ? ['top' => '╷', 'vertical' => '│', 'left' => '└', 'horizontal' => '─', 'corner' => '┘']
+            : ['top' => '|', 'vertical' => '|', 'left' => '+', 'horizontal' => '-', 'corner' => '+'];
 
         $sample = static function (int $x, int $y) use (
             $textureChars,
             $textureHeight,
-            $textureWidth
+            $textureWidth,
+            $unicode
         ): string {
             $source = $textureChars[$y % $textureHeight][$x % $textureWidth] ?? ' ';
 
-            if ($source === ' ' || $source === "\t") {
-                return ' ';
+            if ($source === ' ' || $source === "\\t") {
+                $source = '█';
             }
 
-            if (!BlockChars::supportsUnicode()) {
+            if (!$unicode) {
                 return match ($source) {
                     '░' => '-',
                     '▒' => '=',
                     '▓' => '>',
-                    '█' => '#',
                     default => '#',
                 };
             }
@@ -462,48 +452,51 @@ class Panel extends Obj implements IConfigurable
                 '░' => BlockChars::char('light'),
                 '▒' => BlockChars::char('medium'),
                 '▓' => BlockChars::char('dark'),
-                '█' => BlockChars::char('full'),
-                default => BlockChars::char('dark'),
+                default => BlockChars::char('full'),
             };
         };
 
-        // The shadow is offset down and right. The original panel remains
-        // untouched; only the uncovered right and bottom portions are drawn.
+        $paint = function (string $glyph) use ($color): string {
+            return $color !== null ? $this->colorizeText($glyph, $color) : $glyph;
+        };
+
+        // The right edge is drawn on every existing row. Its top and bottom
+        // cells are caps so it reads as one continuous extrusion.
         foreach ($lines as $index => $line) {
-            $shadow = '';
-            for ($offsetX = 0; $offsetX < $depth; $offsetX++) {
-                $sourceX = $panelWidth - $depth + $offsetX;
-                $sourceY = $index - $depth;
-                $glyph = ($sourceX >= 0 && $sourceY >= 0)
-                    ? $sample($sourceX, $sourceY)
-                    : ' ';
-                $shadow .= $glyph !== ' ' && $color !== null
-                    ? $this->colorizeText($glyph, $color)
-                    : $glyph;
+            if ($isOutline) {
+                $glyph = $index === 0
+                    ? $outlineChars['top']
+                    : ($index === $panelHeight - 1
+                        ? $outlineChars['corner']
+                        : $outlineChars['vertical']);
+                $lines[$index] = $line
+                    . Str::repeat(' ', $depth - 1)
+                    . $paint($glyph);
+                continue;
             }
 
+            $shadow = '';
+            for ($offset = 0; $offset < $depth; $offset++) {
+                $shadow .= $paint($sample($panelWidth + $offset, $index));
+            }
             $lines[$index] = $line . $shadow;
         }
 
-        for ($offsetY = 0; $offsetY < $depth; $offsetY++) {
-            $shadow = Str::repeat(' ', $depth);
-            $sourceY = $panelHeight - $depth + $offsetY;
-
-            for ($x = 0; $x < $panelWidth; $x++) {
-                $glyph = $sample($x, $sourceY);
-                $shadow .= $glyph !== ' ' && $color !== null
-                    ? $this->colorizeText($glyph, $color)
-                    : $glyph;
+        if ($isOutline) {
+            // A single bottom rule starts with a left cap and meets the
+            // lower-right corner already drawn on the final panel row.
+            $bottom = $outlineChars['left']
+                . Str::repeat($outlineChars['horizontal'], max(0, $panelWidth - 1))
+                . $outlineChars['corner'];
+            $lines[] = Str::repeat(' ', $depth - 1) . $paint($bottom);
+        } else {
+            for ($offsetY = 0; $offsetY < $depth; $offsetY++) {
+                $shadow = '';
+                for ($x = 0; $x < $panelWidth + $depth; $x++) {
+                    $shadow .= $paint($sample($x, $panelHeight + $offsetY));
+                }
+                $lines[] = $shadow;
             }
-
-            for ($offsetX = 0; $offsetX < $depth; $offsetX++) {
-                $glyph = $sample($panelWidth - $depth + $offsetX, $sourceY);
-                $shadow .= $glyph !== ' ' && $color !== null
-                    ? $this->colorizeText($glyph, $color)
-                    : $glyph;
-            }
-
-            $lines[] = $shadow;
         }
 
         return $lines;
