@@ -116,7 +116,7 @@ final class Border
     /**
      * Return a vertical edge character, with the configured vertical color.
      */
-    public function vertical(bool $exterior = true, string $style = 'light'): string
+    public function vertical(string $style = 'light'): string
     {
         return $this->colorize(
             BorderChars::styled('vertical', $style),
@@ -169,10 +169,23 @@ final class Border
     protected function colorGlyphs(array $glyphs, array $types): string
     {
         $output = '';
+        $run = '';
+        $activeComponent = null;
+
         foreach ($glyphs as $index => $glyph) {
             $component = $types[$index] ?? 'horizontal';
-            $setting = $this->color($component);
-            $output .= $this->colorize($glyph, $setting);
+
+            if ($activeComponent !== null && $component !== $activeComponent) {
+                $output .= $this->colorize($run, $this->color($activeComponent));
+                $run = '';
+            }
+
+            $activeComponent = $component;
+            $run .= $glyph;
+        }
+
+        if ($activeComponent !== null) {
+            $output .= $this->colorize($run, $this->color($activeComponent));
         }
 
         return $output;
@@ -190,10 +203,13 @@ final class Border
         }
 
         if (is_array($setting)) {
+            $color = $setting['color'] ?? null;
+            $styles = $setting['styles'] ?? [];
+
             return Ansi::colorize(
                 $text,
-                $setting['color'] ?? null,
-                $setting['styles'] ?? []
+                is_string($color) ? $color : null,
+                is_array($styles) ? $styles : []
             );
         }
 
