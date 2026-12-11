@@ -74,6 +74,12 @@ final class BlockText
             );
         }
 
+        if ($fallback !== '' && !BlockAlphaNum::supports($fallback, $font)) {
+            throw new \\InvalidArgumentException(
+                "Fallback character is not supported by the {$font} font."
+            );
+        }
+
         if ($text === '') {
             return [];
         }
