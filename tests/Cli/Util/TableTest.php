@@ -2,6 +2,7 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Cli\Util\Table;
+use BlueFission\Cli\Util\Support\BorderChars;
 
 class TableTest extends \PHPUnit\Framework\TestCase
 {
