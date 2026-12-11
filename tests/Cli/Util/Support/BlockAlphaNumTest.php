@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\\Tests;
+namespace BlueFission\Tests;
 
-use BlueFission\\Cli\\Util\\Support\\BlockAlphaNum;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Cli\Util\Support\BlockAlphaNum;
+use PHPUnit\Framework\TestCase;
 
 class BlockAlphaNumTest extends TestCase
 {
@@ -17,7 +17,7 @@ class BlockAlphaNumTest extends TestCase
         foreach (str_split('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') as $character) {
             $this->assertNotNull(BlockAlphaNum::glyph($character, 'compact'), $character);
         }
-        foreach (str_split(".,-:!?'\";+=/\\()[]#@&%") as $character) {
+        foreach (str_split(".,-:!?'\";+=/\()[]#@&%") as $character) {
             $this->assertNotNull(BlockAlphaNum::glyph($character, 'compact'), $character);
         }
     }
@@ -78,7 +78,7 @@ class BlockAlphaNumTest extends TestCase
     {
         $this->assertNull(BlockAlphaNum::glyph('~'));
         $this->assertNull(BlockAlphaNum::glyph('AB'));
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         BlockAlphaNum::glyph('A', 'unknown');
     }
 
