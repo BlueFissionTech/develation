@@ -1,4 +1,7 @@
 <?php
+namespace BlueFission\Cli\Util\Support;
+
+use BlueFission\Str;
 
 trait UsesCharsets
 {

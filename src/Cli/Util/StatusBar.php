@@ -10,6 +10,7 @@ use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Cli\Util\Support\UsesAnsiColors;
+use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
@@ -117,7 +118,7 @@ class StatusBar extends Obj implements IConfigurable
         $separator = (string)$this->field('separator');
         $pipeColor = $colors['pipes'];
         // $separator = Str::replace($separator, '|', $this->colorizeComponent('|', $pipeColor));
-        $separator = $this->colorizeComponent($separator, $pipeColor)
+        $separator = $this->colorizeComponent($separator, $pipeColor);
         $line = Arr::join($parts, $separator);
 
         $targetWidth = $width ?? (int)$this->field('width');
