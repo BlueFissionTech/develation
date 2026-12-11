@@ -1,33 +1,43 @@
-
 <?php
 
 namespace BlueFission\Cli\Util\Support;
 
-/**
- * Shared text measurement and manipulation for terminal output.
- *
- * All width calculations operate on visible terminal columns,
- * ignoring ANSI control sequences.
- */
+use BlueFission\Arr;
+use BlueFission\Num;
+use BlueFission\Str;
+
 final class TerminalText
 {
     /**
-     * Remove ANSI CSI escape sequences.
+     * Match terminal control sequences and visible grapheme clusters.
+     *
+     * Supports CSI sequences (including SGR) and OSC sequences,
+     * including hyperlinks terminated by BEL or ST.
+     */
+    private const TOKEN_PATTERN =
+        '~\e\[[0-?]*[ -/]*[@-~]'
+        . '|\e\](?:[^\a\e]|\e(?!\\\\))*(?:\a|\e\\\\)'
+        . '|\X~us';
+
+    private const ANSI_PATTERN =
+        '~\e\[[0-?]*[ -/]*[@-~]'
+        . '|\e\](?:[^\a\e]|\e(?!\\\\))*(?:\a|\e\\\\)~s';
+
+    /**
+     * Remove ANSI CSI and OSC control sequences.
      */
     public static function stripAnsi(string $text): string
     {
-        return preg_replace(
-            '/\e\[[0-?]*[ -\/]*[@-~]/u',
-            '',
-            $text
-        ) ?? $text;
+        return Str::make($text)
+            ->replacePattern(self::ANSI_PATTERN, '')
+            ->val();
     }
 
     /**
-     * Calculate the visible terminal width of text.
+     * Calculate visible terminal columns.
      *
-     * mb_strwidth() accounts for wide Unicode characters and
-     * combining characters when mbstring is available.
+     * mb_strwidth handles wide Unicode characters. The fallback counts
+     * grapheme clusters, but cannot reliably determine East Asian width.
      */
     public static function visibleWidth(string $text): int
     {
@@ -37,26 +47,24 @@ final class TerminalText
             return mb_strwidth($text, 'UTF-8');
         }
 
-        // Fallback: count Unicode code points rather than bytes.
-        if (preg_match_all('/./us', $text, $matches) !== false) {
-            return count($matches[0]);
+        $matches = [];
+
+        if (preg_match_all('/\X/u', $text, $matches) === false) {
+            return Str::len($text);
         }
 
-        return strlen($text);
+        return Arr::size($matches[0] ?? []);
     }
 
     /**
-     * Truncate text to a maximum visible width.
-     *
-     * ANSI sequences are preserved, and an ANSI reset is added
-     * when truncation interrupts styled text.
+     * Truncate to a maximum number of visible terminal columns.
      */
     public static function truncate(
         string $text,
         int $width,
         string $ellipsis = '...'
     ): string {
-        $width = max(0, $width);
+        $width = (int) Num::max(0, $width);
 
         if (self::visibleWidth($text) <= $width) {
             return $text;
@@ -83,10 +91,8 @@ final class TerminalText
     /**
      * Pad text to a target visible width.
      *
-     * Alignment:
-     * - left: content first, padding afterward
-     * - right: padding first, content afterward
-     * - center: padding distributed on both sides
+     * Alignment: left, right, or center.
+     * The pad string must occupy exactly one visible column.
      */
     public static function pad(
         string $text,
@@ -94,9 +100,8 @@ final class TerminalText
         string $alignment = 'left',
         string $pad = ' '
     ): string {
-        $width = max(0, $width);
-        $currentWidth = self::visibleWidth($text);
-        $missing = $width - $currentWidth;
+        $width = (int) Num::max(0, $width);
+        $missing = $width - self::visibleWidth($text);
 
         if ($missing <= 0) {
             return $text;
@@ -107,6 +112,8 @@ final class TerminalText
                 'Padding must have a visible width of one column.'
             );
         }
+
+        $alignment = Str::lower($alignment);
 
         $left = 0;
         $right = 0;
@@ -131,21 +138,21 @@ final class TerminalText
                 );
         }
 
-        return str_repeat($pad, $left)
+        return self::repeat($pad, $left)
             . $text
-            . str_repeat($pad, $right);
+            . self::repeat($pad, $right);
     }
 
     /**
-     * Fit text into an exact visible width.
-     *
-     * Longer text is truncated; shorter text is padded.
+     * Truncate or pad to an exact visible width.
      */
     public static function fit(
         string $text,
         int $width,
         string $ellipsis = '...'
     ): string {
+        $width = (int) Num::max(0, $width);
+
         if (self::visibleWidth($text) > $width) {
             return self::truncate($text, $width, $ellipsis);
         }
@@ -154,56 +161,99 @@ final class TerminalText
     }
 
     /**
-     * Return the first N visible columns while preserving
-     * ANSI sequences encountered before the cutoff.
+     * Repeat a string using the DevElation string primitive.
      */
-    private static function sliceVisible(
-        string $text,
-        int $width
-    ): string {
+    private static function repeat(string $text, int $count): string
+    {
+        return Str::make($text)
+            ->repeat($count)
+            ->val();
+    }
+
+    /**
+     * Return the first N visible columns, preserving control sequences.
+     *
+     * Tracks SGR styling and OSC-8 hyperlinks to ensure terminal state
+     * is properly closed when truncation occurs.
+     */
+    private static function sliceVisible(string $text, int $width): string
+    {
         if ($width <= 0) {
             return '';
         }
 
-        $pattern = '/\e\[[0-?]*[ -\/]*[@-~]|./us';
+        $matches = [];
 
-        if (preg_match_all($pattern, $text, $matches) === false) {
+        if (preg_match_all(self::TOKEN_PATTERN, $text, $matches) === false) {
             return '';
         }
 
+        $tokens = Arr::make($matches[0]);
         $output = '';
         $visible = 0;
         $truncated = false;
-        $hasSgr = false;
+        $sawSgr = false;
+        $hyperlinkOpen = false;
 
-        foreach ($matches[0] as $token) {
-            // Preserve ANSI control sequences without counting
-            // them as visible terminal columns.
-            if (preg_match('/^\e\[[0-?]*[ -\/]*[@-~]$/u', $token)) {
+        $tokens->each(function ($token) use (
+            &$output,
+            &$visible,
+            &$truncated,
+            &$sawSgr,
+            &$hyperlinkOpen,
+            $width
+        ) {
+            if ($truncated) {
+                return;
+            }
+
+            // ANSI control tokens do not consume visible columns.
+            if (preg_match(self::ANSI_PATTERN, $token) === 1) {
                 $output .= $token;
 
-                if (preg_match('/^\e\[[0-9;]*m$/', $token)) {
-                    $hasSgr = true;
+                // Track all SGR sequences, including extended color codes.
+                if (preg_match('~^\e\[[0-?]*[ -/]*m$~', $token) === 1) {
+                    $sawSgr = true;
                 }
 
-                continue;
+                // Track OSC-8 hyperlink state.
+                if (
+                    preg_match(
+                        '~^\e\]8;[^;]*;(.*?)(?:\a|\e\\\\)$~s',
+                        $token,
+                        $matches
+                    ) === 1
+                ) {
+                    $hyperlinkOpen = ($matches[1] !== '');
+                }
+
+                return;
             }
 
             $tokenWidth = self::visibleWidth($token);
 
             if ($visible + $tokenWidth > $width) {
                 $truncated = true;
-                break;
+                return;
             }
 
             $output .= $token;
             $visible += $tokenWidth;
-        }
+        });
 
-        if ($truncated && $hasSgr) {
-            $output .= Ansi::RESET;
+        if ($truncated) {
+            // Close any active OSC-8 hyperlink.
+            if ($hyperlinkOpen) {
+                $output .= "\033]8;;\033\\";
+            }
+
+            // Reset terminal styling if any SGR sequence was encountered.
+            if ($sawSgr) {
+                $output .= Ansi::RESET;
+            }
         }
 
         return $output;
     }
+
 }
