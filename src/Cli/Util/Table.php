@@ -189,38 +189,40 @@ class Table extends Obj implements IConfigurable
             }
         }
 
-        if ($colCount > 0 && $title !== '') {
-            $widths[0] = (int)Num::max(
-                $widths[0],
-                TerminalText::visibleWidth($title) + 4
-            );
-        }
+        // Extend the table's outer width for a long title without changing
+        // any cell or column dimensions.
+        $baseWidth = array_sum($widths)
+            + ($padding * 2 * $colCount)
+            + max(0, $colCount - 1);
+        $extraWidth = $title !== ''
+            ? max(0, TerminalText::visibleWidth($title) + 5 - $baseWidth)
+            : 0;
 
         $lines = Arr::make();
 
         if ($colCount > 0) {
             $lines->push(
-                $this->borderLine($widths, $padding, 'top', $exteriorStyle, $interiorStyle, $title)
+                $this->borderLine($widths, $padding, 'top', $exteriorStyle, $interiorStyle, $title, $extraWidth)
             );
 
             if ($headers) {
                 $lines->push(
-                    $this->rowLine($headers, $widths, $padding, $align, $exteriorStyle, $interiorStyle)
+                    $this->rowLine($headers, $widths, $padding, $align, $exteriorStyle, $interiorStyle, $extraWidth)
                 );
 
                 $lines->push(
-                    $this->borderLine($widths, $padding, 'middle', $exteriorStyle, $interiorStyle)
+                    $this->borderLine($widths, $padding, 'middle', $exteriorStyle, $interiorStyle, '', $extraWidth)
                 );
             }
 
             foreach ($normalizedRows as $row) {
                 $lines->push(
-                    $this->rowLine($row, $widths, $padding, $align, $exteriorStyle, $interiorStyle)
+                    $this->rowLine($row, $widths, $padding, $align, $exteriorStyle, $interiorStyle, $extraWidth)
                 );
             }
 
             $lines->push(
-                $this->borderLine($widths, $padding, 'bottom', $exteriorStyle, $interiorStyle)
+                $this->borderLine($widths, $padding, 'bottom', $exteriorStyle, $interiorStyle, '', $extraWidth)
             );
         }
 
@@ -271,7 +273,8 @@ class Table extends Obj implements IConfigurable
         string $position = 'middle',
         string $exteriorStyle = 'light',
         string $interiorStyle = 'light',
-        string $title = ''
+        string $title = '',
+        int $extraWidth = 0
     ): string {
         $border = new Border((array)($this->colorConfiguration()['border'] ?? []));
 
@@ -282,7 +285,8 @@ class Table extends Obj implements IConfigurable
             $exteriorStyle,
             $interiorStyle,
             $title,
-            $this->colorSetting('title')
+            $this->colorSetting('title'),
+            $extraWidth
         );
     }
 
@@ -295,7 +299,8 @@ class Table extends Obj implements IConfigurable
         int $padding,
         Arr $align,
         string $exteriorStyle = 'light',
-        string $interiorStyle = 'light'
+        string $interiorStyle = 'light',
+        int $extraWidth = 0
     ): string {
         $parts = Arr::make();
 
@@ -320,6 +325,7 @@ class Table extends Obj implements IConfigurable
 
         return $border->vertical($exteriorStyle)
             . $parts->join($border->vertical($interiorStyle))->val()
+            . str_repeat(' ', max(0, $extraWidth))
             . $border->vertical($exteriorStyle);
     }
 }
