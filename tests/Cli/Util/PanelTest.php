@@ -305,7 +305,9 @@ class PanelTest extends TestCase
 
         $panel->collapse();
         $this->assertTrue($panel->collapsed());
-        $this->assertStringNotContainsString('Body', $panel->render());
+        $collapsedLines = explode(PHP_EOL, $panel->render());
+        $this->assertCount(3, $collapsedLines);
+        $this->assertStringContainsString('Body', $collapsedLines[1]);
 
         $panel->expand();
         $this->assertFalse($panel->collapsed());
