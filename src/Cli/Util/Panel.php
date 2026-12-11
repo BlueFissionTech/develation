@@ -39,6 +39,7 @@ class Panel extends Obj implements IConfigurable
         'status' => null,
         'scroll' => false,
         'scrollOffset' => 0,
+        'shadow' => false,
         'footer' => null,
         'footerAlign' => 'left',
         'footerBorder' => null,
@@ -47,6 +48,7 @@ class Panel extends Obj implements IConfigurable
             'title' => 'white',
             'status' => ['styles' => ['dim']],
             'scroll' => ['styles' => ['dim']],
+            'shadow' => ['styles' => ['dim']],
             'footer' => null,
             'border' => [
                 'horizontal' => 'gray',
@@ -332,7 +334,127 @@ class Panel extends Obj implements IConfigurable
             $output[$index] = $left . $output[$index] . $right;
         }
 
+        $output = $this->applyShadow(
+            $output,
+            $config['shadow'] ?? false,
+            $config['colors']['shadow'] ?? ['styles' => ['dim']]
+        );
+
         return Arr::join($output, PHP_EOL);
+    }
+
+    /**
+     * Apply a one-cell extrusion using a repeating, crop-to-fit texture.
+     * Consumers may provide their own texture as an array of text rows.
+     */
+    protected function applyShadow(
+        array $lines,
+        mixed $style,
+        mixed $color = null
+    ): array {
+        if ($style === false || $style === null || $style === '' || $style === 'none') {
+            return $lines;
+        }
+
+        $textures = [
+            'active' => [
+                ' ██████╗  ██╗██████╗ ██████╗ ██╗  ██╗███████╗ ██████╗ ███████╗ █████╗  █████╗ ',
+                '██╔═████╗███║╚════██╗╚════██╗██║  ██║██╔════╝██╔════╝     ██╔╝██╔══██╗██╔══██╗',
+                '██║██╔██║╚██║ █████╔╝ █████╔╝███████║███████╗███████╗     ██╔╝╚█████╔╝╚██████║',
+                '████╔╝██║ ██║██╔═══╝  ═══██╗╚════██║╚════██║╚═══════╝   ██╔╝ ██╔══██╗   ═══╝',
+                '╚██████╔╝ ██║███████╗██████╔╝     ██║███████║╚██████╔╝   ██║  ╚█████╔╝ █████╔╝',
+                ' ╚═════╝  ╚═╝╚══════╝╚══════╝     ╚═╝╚══════╝ ╚═════╝    ╚═╝   ╚════╝  ╚════╝',
+            ],
+            'blocking' => [
+                '██ ██  █████  ██     ██       █                ██ ██    █    ███    ██     ███      █',
+                '██░██░ █████░ ██░    ██░      █░               ██░██░   █░   ███░   ██░    ███░     █░',
+                '██░██░ ██░░░░ ██░    ██░    ██ ██              ██░██░ ██ ██  ██░██  ██░    ██░██    █░',
+                '█████░ ███    ██░    ██░    ██░██░             █████░ ██░██░ ███ ░░ ██░    ██░██░   █░',
+                '█████░ ███░   ██░    ██░    ██░██░             █████░ ██░██░ ███░   ██░    ██░██░   █░',
+                '██░██░ ██░░   ██░    ██░    ██░██░   █         █████░ ██░██░ ██░██  ██░    ██░██░    ░',
+                '██░██░ █████  █████  █████   ░█ ░░ ██ ░        ██░██░  ░█ ░░ ██░██░ █████  ███ ░░   █',
+                ' ░░ ░░  ░░░░░  ░░░░░  ░░░░░    ░    ░░          ░░ ░░    ░    ░░ ░░  ░░░░░  ░░░      ░',
+            ],
+        ];
+
+        if ($style === true) {
+            $style = 'active';
+        }
+
+        if (is_string($style)) {
+            if (!isset($textures[$style])) {
+                throw new InvalidArgumentException(
+                    'Panel shadow must be false, "active", "blocking", or a custom array of texture rows.'
+                );
+            }
+            $texture = $textures[$style];
+        } elseif (Arr::is($style)) {
+            $texture = $style;
+        } else {
+            throw new InvalidArgumentException(
+                'Panel shadow must be false, "active", "blocking", or a custom array of texture rows.'
+            );
+        }
+
+        $texture = array_values(array_filter(
+            $texture,
+            static fn ($row) => is_string($row)
+        ));
+        if (!$texture) {
+            throw new InvalidArgumentException('Panel shadow texture must contain at least one string row.');
+        }
+
+        $textureChars = [];
+        foreach ($texture as $row) {
+            $chars = preg_split('//u', $row, -1, PREG_SPLIT_NO_EMPTY);
+            if ($chars === false) {
+                throw new InvalidArgumentException('Panel shadow texture must be valid UTF-8.');
+            }
+            $textureChars[] = $chars;
+        }
+
+        $textureHeight = count($textureChars);
+        $textureWidth = max(array_map('count', $textureChars));
+        if ($textureWidth === 0) {
+            throw new InvalidArgumentException('Panel shadow texture rows cannot all be empty.');
+        }
+
+        $sample = static function (int $x, int $y) use (
+            $textureChars,
+            $textureHeight,
+            $textureWidth
+        ): string {
+            $row = $textureChars[$y % $textureHeight];
+            return $row[$x % $textureWidth] ?? ' ';
+        };
+
+        $panelWidth = max(array_map(
+            static fn (string $line) => TerminalText::visibleWidth($line),
+            $lines
+        ));
+        foreach ($lines as $index => $line) {
+            $glyph = $sample($panelWidth, $index);
+            if (!BlockChars::supportsUnicode() && preg_match('/[^\x00-\x7F]/', $glyph)) {
+                $glyph = '#';
+            }
+            $lines[$index] = $line . ($color !== null && $glyph !== ' '
+                ? $this->colorizeText($glyph, $color)
+                : $glyph);
+        }
+
+        $bottom = ' ';
+        for ($x = 1; $x <= $panelWidth; $x++) {
+            $glyph = $sample($x, count($lines));
+            if (!BlockChars::supportsUnicode() && preg_match('/[^\x00-\x7F]/', $glyph)) {
+                $glyph = '#';
+            }
+            $bottom .= ($color !== null && $glyph !== ' ')
+                ? $this->colorizeText($glyph, $color)
+                : $glyph;
+        }
+        $lines[] = $bottom;
+
+        return $lines;
     }
 
     /**
