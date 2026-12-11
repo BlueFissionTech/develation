@@ -61,6 +61,33 @@ class BorderTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString($title, $output);
     }
 
+    public function testTitleSuffixIsRightAlignedOnTopBorder(): void
+    {
+        $suffix = BorderChars::supportsUnicode() ? '[▲]' : '[^]';
+        $horizontal = BorderChars::supportsUnicode() ? '─' : '-';
+        $right = BorderChars::supportsUnicode() ? '┐' : '+';
+
+        $output = (new Border())->horizontal(
+            [64],
+            0,
+            'top',
+            'light',
+            'light',
+            'Panel Name',
+            null,
+            0,
+            $suffix
+        );
+
+        $this->assertStringContainsString('Panel Name', $output);
+        $this->assertGreaterThan(
+            strpos($output, 'Panel Name'),
+            strpos($output, $suffix)
+        );
+        $this->assertStringEndsWith($suffix . $horizontal . $right, $output);
+        $this->assertSame(66, \BlueFission\Cli\Util\Support\TerminalText::visibleWidth($output));
+    }
+
     public function testNoBorderStyleProducesNoBoundary(): void
     {
         $output = (new Border())->horizontal(
