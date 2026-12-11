@@ -113,11 +113,23 @@ final class Border
                 $available - $titlePrefixWidth - 1
             );
             if (TerminalText::visibleWidth($titleSuffix) > $suffixCapacity) {
-                $titleSuffix = TerminalText::truncate(
-                    $titleSuffix,
-                    $suffixCapacity,
-                    ''
-                );
+                if (
+                    $suffixCapacity >= 3
+                    && str_starts_with($titleSuffix, ' [')
+                    && str_ends_with($titleSuffix, ']')
+                ) {
+                    $statusCapacity = $suffixCapacity - 3;
+                    $statusText = substr($titleSuffix, 2, -1);
+                    $titleSuffix = ' ['
+                        . TerminalText::truncate($statusText, $statusCapacity, '')
+                        . ']';
+                } else {
+                    $titleSuffix = TerminalText::truncate(
+                        $titleSuffix,
+                        $suffixCapacity,
+                        ''
+                    );
+                }
             }
             $suffixWidth = TerminalText::visibleWidth($titleSuffix);
 
