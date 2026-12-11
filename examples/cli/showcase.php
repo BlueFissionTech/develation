@@ -24,6 +24,7 @@ use BlueFission\Cli\Util\Spinner;
 use BlueFission\Cli\Util\StatusBar;
 use BlueFission\Cli\Util\Table;
 use BlueFission\Cli\Util\Meter;
+use BlueFission\Cli\Util\Panel;
 use BlueFission\Cli\Util\Support\BlockChars;
 
 $args = (new Args())
@@ -289,10 +290,39 @@ if (!empty($options['cursor'])) {
 }
 
 // -----------------------------------------------------------------------------
-// 7. Final report and exit path
+// 7. Panels: active, blocking, and consumer-defined shadow textures
 // -----------------------------------------------------------------------------
 
-$section($console, '7. Completion');
+$section($console, '7. Panels and shadow treatments');
+
+$console->writeln((new Panel(
+    "Foreground activity\\nA restrained textured shadow for active interface panels.",
+    ['title' => 'Active panel', 'status' => 'LIVE', 'shadow' => 'active']
+))->render());
+
+$console->writeln('');
+$console->writeln((new Panel(
+    "This treatment is intended for modal dialogs,\\nblocking workflows, and high-priority warnings.",
+    [
+        'title' => 'Attention required',
+        'status' => 'ACTION',
+        'border' => ['exterior' => 'double', 'interior' => 'double'],
+        'shadow' => 'blocking',
+        'colors' => ['shadow' => ['styles' => ['bold', 'dim']]],
+    ]
+))->render());
+
+$console->writeln('');
+$console->writeln((new Panel(
+    'Consumers can supply their own repeating texture.',
+    ['title' => 'Custom shadow', 'shadow' => ['....++++', '++....++', '########']]
+))->render());
+
+// -----------------------------------------------------------------------------
+// 8. Final report and exit path
+// -----------------------------------------------------------------------------
+
+$section($console, '8. Completion');
 
 $finalStatus = (new StatusBar())
     ->set('run', 'complete')
