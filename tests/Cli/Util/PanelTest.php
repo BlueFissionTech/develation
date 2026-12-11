@@ -233,7 +233,45 @@ class PanelTest extends TestCase
         $this->assertStringNotContainsString('Sensitive body content', $output);
         $this->assertStringContainsString('Footer remains', $output);
         $this->assertStringContainsString('[Ready]', $output);
-        $this->assertSame(5, count($lines));
+        $this->assertSame(3, count($lines));
+        $this->assertStringNotContainsString('Body', $lines[1]);
+        $this->assertStringNotContainsString('═', $lines[1]);
+        $this->assertSame(
+            TerminalText::visibleWidth($lines[0]),
+            TerminalText::visibleWidth($lines[1])
+        );
+    }
+
+    public function testCollapsedPanelUsesFirstContentLineWhenNoFooterExists(): void
+    {
+        $panel = new Panel("First visible line\nSecond hidden line", [
+            'collapsible' => true,
+            'collapsed' => true,
+            'status' => 'READY',
+        ]);
+
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $this->assertCount(3, $lines);
+        $this->assertStringContainsString('First visible line', $lines[1]);
+        $this->assertStringNotContainsString('Second hidden line', $lines[1]);
+        $this->assertStringContainsString('[READY]', $lines[1]);
+    }
+
+    public function testExpandedPanelSharesStatusWithFinalFooterLine(): void
+    {
+        $panel = new Panel('Body', [
+            'footer' => "Footer first\nFooter final",
+            'status' => 'READY',
+        ]);
+
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $this->assertCount(5, $lines);
+        $this->assertStringContainsString('Footer first', $lines[3]);
+        $this->assertStringContainsString('Footer final', $lines[4 - 1]);
+        $this->assertStringContainsString('[READY]', $lines[3]);
+        $this->assertStringNotContainsString('[READY]', end($lines));
     }
 
     public function testCollapseExpandAndToggleMethodsChangeState(): void
