@@ -1,17 +1,14 @@
 <?php
 
-namespace BlueFission\\Cli\\Util;
+namespace BlueFission\Cli\Util;
 
-use BlueFission\\Arr;
-use BlueFission\\Num;
-use BlueFission\\Obj;
-use BlueFission\\Str;
-use BlueFission\\Val;
-use BlueFission\\Behavioral\\Configurable;
-use BlueFission\\Behavioral\\IConfigurable;
-use BlueFission\\Cli\\Util\\Support\\Border;
-use BlueFission\\Cli\\Util\\Support\\TerminalText;
-use BlueFission\\Cli\\Util\\Support\\UsesAnsiColors;
+use BlueFission\Num;
+use BlueFission\Obj;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Util\Support\Border;
+use BlueFission\Cli\Util\Support\TerminalText;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
 
 /**
  * Renders arbitrary multiline content inside a terminal border.
@@ -117,7 +114,9 @@ class Panel extends Obj implements IConfigurable
         $formatted = [];
         foreach ($lines as $line) {
             $formatted[] = str_repeat(' ', $padding)
-                . TerminalText::fit($line, $contentWidth)
+                . (TerminalText::visibleWidth($line) > $contentWidth
+                    ? TerminalText::fit($line, $contentWidth)
+                    : TerminalText::pad($line, $contentWidth, $alignment))
                 . str_repeat(' ', $padding);
         }
 
@@ -177,10 +176,10 @@ class Panel extends Obj implements IConfigurable
         }
 
         if (is_string($content)) {
-            return preg_split('/\\r\\n|\\r|\\n/', $content) ?: [''];
+            return preg_split('/\r\n|\r|\n/', $content) ?: [''];
         }
 
-        if (is_array($content) || $content instanceof \\Traversable) {
+        if (is_array($content) || $content instanceof \Traversable) {
             $lines = [];
             foreach ($content as $line) {
                 if (is_object($line) && method_exists($line, 'render')) {
@@ -190,13 +189,13 @@ class Panel extends Obj implements IConfigurable
                 }
 
                 if (!is_scalar($line) && $line !== null) {
-                    throw new \\InvalidArgumentException(
+                    throw new \InvalidArgumentException(
                         'Panel line content must be scalar or renderable.'
                     );
                 }
 
                 $line = (string)($line ?? '');
-                $parts = preg_split('/\\r\\n|\\r|\\n/', $line) ?: [''];
+                $parts = preg_split('/\r\n|\r|\n/', $line) ?: [''];
                 foreach ($parts as $part) {
                     $lines[] = $part;
                 }
@@ -209,7 +208,7 @@ class Panel extends Obj implements IConfigurable
             return [(string)($content ?? '')];
         }
 
-        throw new \\InvalidArgumentException(
+        throw new \InvalidArgumentException(
             'Panel content must be a string, scalar, array, Traversable, or renderable object.'
         );
     }
