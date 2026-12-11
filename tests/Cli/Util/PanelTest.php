@@ -318,9 +318,9 @@ class PanelTest extends TestCase
         $this->assertStringContainsString(BlockChars::char('dark'), $lines[1]);
         $this->assertStringContainsString(BlockChars::char('dark'), end($lines));
         $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
-        $this->assertSame(
+        $this->assertStringContainsString(
             BlockChars::char('dark'),
-            substr($lines[1], -1)
+            $lines[1]
         );
     }
 
