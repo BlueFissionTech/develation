@@ -31,6 +31,8 @@ class Panel extends Obj implements IConfigurable
         'padding' => 1,
         'align' => 'left',
         'status' => null,
+        'scroll' => false,
+        'scrollOffset' => 0,
         'footer' => null,
         'footerAlign' => 'left',
         'footerBorder' => null,
@@ -38,6 +40,7 @@ class Panel extends Obj implements IConfigurable
         'colors' => [
             'title' => 'white',
             'status' => ['styles' => ['dim']],
+            'scroll' => ['styles' => ['dim']],
             'footer' => null,
             'border' => [
                 'horizontal' => 'gray',
@@ -88,15 +91,46 @@ class Panel extends Obj implements IConfigurable
     public function render(array $options = []): string
     {
         $config = array_replace_recursive($this->config(), $options);
-        $lines = $this->_content;
+        $allLines = $this->_content;
         $footer = $this->optionalLines($config['footer'] ?? null);
         $status = $this->optionalText($config['status'] ?? null);
         $padding = (int)Num::max(0, (int)($config['padding'] ?? 1));
         $configuredWidth = (int)Num::max(0, (int)($config['width'] ?? 0));
         $configuredHeight = (int)Num::max(0, (int)($config['height'] ?? 0));
 
+        $scrollMode = $config['scroll'] ?? false;
+        if (!in_array($scrollMode, [false, true, 'auto'], true)) {
+            throw new \InvalidArgumentException(
+                'Panel scroll must be false, true, or "auto".'
+            );
+        }
+
+        $totalLines = count($allLines);
+        $hasOverflow = $configuredHeight > 0 && $totalLines > $configuredHeight;
+        $showScroll = $scrollMode === true
+            || ($scrollMode === 'auto' && $hasOverflow);
+        $scrollOffset = $configuredHeight > 0
+            ? (int)Num::max(
+                0,
+                Num::min(
+                    max(0, $totalLines - $configuredHeight),
+                    (int)($config['scrollOffset'] ?? 0)
+                )
+            )
+            : 0;
+
+        $contentLines = $configuredHeight > 0
+            ? array_slice($allLines, $scrollOffset, $configuredHeight)
+            : $allLines;
+
+        if ($configuredHeight > 0) {
+            while (count($contentLines) < $configuredHeight) {
+                $contentLines[] = '';
+            }
+        }
+
         $contentWidth = 0;
-        foreach (array_merge($lines, $footer) as $line) {
+        foreach (array_merge($allLines, $footer) as $line) {
             $contentWidth = (int)Num::max(
                 $contentWidth,
                 TerminalText::visibleWidth($line)
@@ -110,28 +144,40 @@ class Panel extends Obj implements IConfigurable
             );
         }
 
+        $scrollWidth = $showScroll ? 1 : 0;
         if ($configuredWidth > 0) {
-            $contentWidth = max(0, $configuredWidth - 2 - ($padding * 2));
+            $contentWidth = max(
+                0,
+                $configuredWidth - 2 - ($padding * 2) - $scrollWidth
+            );
         }
 
         $contentWidth = (int)Num::max(0, $contentWidth);
-        if ($configuredHeight > 0) {
-            $lines = array_slice($lines, 0, $configuredHeight);
-            while (count($lines) < $configuredHeight) {
-                $lines[] = '';
-            }
-        }
-
+        $innerWidth = $contentWidth + $scrollWidth;
         $alignment = (string)($config['align'] ?? 'left');
         $output = [];
         $dividerIndexes = [];
-        $this->appendContentLines(
-            $output,
-            $lines,
-            $contentWidth,
-            $padding,
-            $alignment
+
+        $scrollGlyphs = $this->scrollGlyphs(
+            count($contentLines),
+            $configuredHeight,
+            $totalLines,
+            $scrollOffset,
+            $hasOverflow,
+            $showScroll,
+            $config['colors']['scroll'] ?? null
         );
+
+        foreach ($contentLines as $index => $line) {
+            $line = TerminalText::visibleWidth($line) > $contentWidth
+                ? TerminalText::fit($line, $contentWidth)
+                : TerminalText::pad($line, $contentWidth, $alignment);
+
+            $output[] = str_repeat(' ', $padding)
+                . $line
+                . ($showScroll ? ($scrollGlyphs[$index] ?? ' ') : '')
+                . str_repeat(' ', $padding);
+        }
 
         if ($footer) {
             $borderStyles = is_array($config['border'] ?? null)
@@ -149,7 +195,7 @@ class Panel extends Obj implements IConfigurable
             $border = new Border($colors);
             $dividerIndexes[] = count($output);
             $output[] = $border->horizontal(
-                [$contentWidth + ($padding * 2)],
+                [$innerWidth + ($padding * 2)],
                 0,
                 'middle',
                 $exteriorStyle,
@@ -159,7 +205,7 @@ class Panel extends Obj implements IConfigurable
             $this->appendContentLines(
                 $output,
                 $footer,
-                $contentWidth,
+                $innerWidth,
                 $padding,
                 (string)($config['footerAlign'] ?? 'left'),
                 $config['colors']['footer'] ?? null
@@ -174,10 +220,10 @@ class Panel extends Obj implements IConfigurable
             );
             $output[] = str_repeat(' ', $padding)
                 . TerminalText::pad(
-                    TerminalText::visibleWidth($statusText) > $contentWidth
-                        ? TerminalText::fit($statusText, $contentWidth)
+                    TerminalText::visibleWidth($statusText) > $innerWidth
+                        ? TerminalText::fit($statusText, $innerWidth)
                         : $statusText,
-                    $contentWidth,
+                    $innerWidth,
                     'right'
                 )
                 . str_repeat(' ', $padding);
@@ -196,7 +242,7 @@ class Panel extends Obj implements IConfigurable
         array_unshift(
             $output,
             $border->horizontal(
-                [$contentWidth + ($padding * 2)],
+                [$innerWidth + ($padding * 2)],
                 0,
                 'top',
                 $exteriorStyle,
@@ -206,7 +252,7 @@ class Panel extends Obj implements IConfigurable
             )
         );
         $output[] = $border->horizontal(
-            [$contentWidth + ($padding * 2)],
+            [$innerWidth + ($padding * 2)],
             0,
             'bottom',
             $exteriorStyle,
@@ -225,6 +271,62 @@ class Panel extends Obj implements IConfigurable
         }
 
         return implode(PHP_EOL, $output);
+    }
+
+    /**
+     * Build a one-column scrollbar for the content viewport.
+     *
+     * With overflow, a dark thumb moves over a light track. Without
+     * overflow, explicit scroll mode displays a single light block.
+     */
+    protected function scrollGlyphs(
+        int $viewportHeight,
+        int $configuredHeight,
+        int $totalLines,
+        int $offset,
+        bool $hasOverflow,
+        bool $visible,
+        mixed $color = null
+    ): array {
+        if (!$visible || $viewportHeight === 0) {
+            return [];
+        }
+
+        $track = \BlueFission\Cli\Util\Support\BlockChars::char('light');
+        $thumb = \BlueFission\Cli\Util\Support\BlockChars::char('dark');
+        $glyphs = array_fill(0, $viewportHeight, ' ');
+
+        if (!$hasOverflow) {
+            $glyphs[intdiv($viewportHeight, 2)] = $track;
+        } else {
+            $thumbHeight = max(
+                1,
+                (int)ceil(($viewportHeight * $viewportHeight) / $totalLines)
+            );
+            $thumbHeight = min($viewportHeight, $thumbHeight);
+            $maxOffset = max(1, $totalLines - $viewportHeight);
+            $maxThumbStart = $viewportHeight - $thumbHeight;
+            $thumbStart = (int)round(
+                ($offset / $maxOffset) * $maxThumbStart
+            );
+
+            for ($index = 0; $index < $viewportHeight; $index++) {
+                $glyphs[$index] = (
+                    $index >= $thumbStart
+                    && $index < $thumbStart + $thumbHeight
+                ) ? $thumb : $track;
+            }
+        }
+
+        if ($color !== null) {
+            foreach ($glyphs as $index => $glyph) {
+                if ($glyph !== ' ') {
+                    $glyphs[$index] = $this->colorizeText($glyph, $color);
+                }
+            }
+        }
+
+        return $glyphs;
     }
 
     /**
