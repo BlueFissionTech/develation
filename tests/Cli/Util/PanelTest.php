@@ -272,7 +272,7 @@ class PanelTest extends TestCase
         );
     }
 
-    public function testActiveShadowAddsOneCellExtrusionWithoutChangingPanelContent(): void
+    public function testActiveShadowUsesAOneCellOffsetBlockMask(): void
     {
         $plain = explode(PHP_EOL, (new Panel('Active panel'))->render());
         $shadowed = explode(PHP_EOL, (new Panel('Active panel', [
@@ -281,25 +281,44 @@ class PanelTest extends TestCase
 
         $this->assertCount(count($plain) + 1, $shadowed);
         $this->assertSame(
-            TerminalText::visibleWidth($plain[0]) + 1,
+            TerminalText::visibleWidth($plain[0]),
             TerminalText::visibleWidth($shadowed[0])
         );
+        $this->assertSame(
+            TerminalText::visibleWidth($plain[0]) + 1,
+            TerminalText::visibleWidth($shadowed[1])
+        );
         $this->assertStringContainsString('Active panel', implode(PHP_EOL, $shadowed));
+        $this->assertStringNotContainsString('╚', implode(PHP_EOL, array_slice($shadowed, 1)));
     }
 
-    public function testBlockingShadowAndCustomTextureAreSupported(): void
+    public function testBlockingShadowSupportsConfigurableExtrusionDepth(): void
     {
-        $blocking = (new Panel('Warning', ['shadow' => 'blocking']))->render();
-        $custom = (new Panel('Custom', [
-            'shadow' => ['++++', '+..+', '++++'],
-        ]))->render();
+        $panel = new Panel('Warning', [
+            'shadow' => 'blocking',
+            'shadowDepth' => 2,
+        ]);
+        $plain = explode(PHP_EOL, (new Panel('Warning'))->render());
+        $shadowed = explode(PHP_EOL, $panel->render());
 
-        $this->assertStringContainsString('Warning', $blocking);
-        $this->assertStringContainsString('Custom', $custom);
-        $this->assertGreaterThan(
-            TerminalText::visibleWidth(explode(PHP_EOL, (new Panel('Custom'))->render())[0]),
-            TerminalText::visibleWidth(explode(PHP_EOL, $custom)[0])
+        $this->assertCount(count($plain) + 2, $shadowed);
+        $this->assertSame(
+            TerminalText::visibleWidth($plain[0]) + 2,
+            TerminalText::visibleWidth($shadowed[2])
         );
+        $this->assertStringContainsString('Warning', implode(PHP_EOL, $shadowed));
+    }
+
+    public function testCustomShadowTextureTreatsWhitespaceAsTransparent(): void
+    {
+        $panel = new Panel('Custom', [
+            'shadow' => ['##', '# '],
+        ]);
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $this->assertStringContainsString(BlockChars::char('dark'), $lines[1]);
+        $this->assertStringContainsString(BlockChars::char('dark'), end($lines));
+        $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
     }
 
     public function testShadowCanBeDisabledAndRejectsUnknownStyles(): void
