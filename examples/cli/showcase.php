@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * DevElation CLI Showcase
+ *
+ * Run from the repository root:
+ *   php examples/cli/showcase.php
+ *   php examples/cli/showcase.php --delay 80
+ *   php examples/cli/showcase.php --interactive
+ *   php examples/cli/showcase.php --cursor
+ *   php examples/cli/showcase.php --help
+ */
+
+require __DIR__ . '/../support.php';
+
+use BlueFission\Cli\Args;
+use BlueFission\Cli\Args\OptionDefinition;
+use BlueFission\Cli\Console;
+use BlueFission\Cli\Util\Cursor;
+use BlueFission\Cli\Util\ProgressBar;
+use BlueFission\Cli\Util\Screen;
+use BlueFission\Cli\Util\Spinner;
+use BlueFission\Cli\Util\StatusBar;
+use BlueFission\Cli\Util\Table;
+
+$args = (new Args())
+    ->addOptions([
+        new OptionDefinition('interactive', [
+            'short' => 'i',
+            'type' => 'bool',
+            'default' => false,
+            'description' => 'Read answers from the terminal instead of using demo input.',
+        ]),
+        new OptionDefinition('delay', [
+            'short' => 'd',
+            'type' => 'int',
+            'default' => 60,
+            'description' => 'Delay in milliseconds between progress steps.',
+        ]),
+        new OptionDefinition('cursor', [
+            'type' => 'bool',
+            'default' => false,
+            'description' => 'Emit cursor visibility and positioning controls.',
+        ]),
+    ])
+    ->parse($argv);
+
+$options = $args->options();
+$console = new Console();
+
+if (!empty($options['help'])) {
+    $console->writeln($args->usage());
+    exit(0);
+}
+
+$interactive = (bool)($options['interactive'] ?? false);
+$delay = max(0, (int)($options['delay'] ?? 60));
+
+$pause = static function (int $milliseconds): void {
+    if ($milliseconds > 0) {
+        usleep($milliseconds * 1000);
+    }
+};
+
+$section = static function (Console $console, string $title): void {
+    $console->writeln('');
+    $console->writeln($console->color('== ' . $title . ' ==', 'cyan', ['bold']));
+};
+
+// -----------------------------------------------------------------------------
+// 1. Console output, capability detection, formatting, and output interception
+// -----------------------------------------------------------------------------
+
+$console->writeln($console->color('DevElation CLI Showcase', 'green', ['bold']));
+$console->writeln($console->dim('A guided tour of the CLI components on general-fixes-2026.'));
+$console->writeln('Color support: ' . ($console->supportsColors() ? 'enabled' : 'disabled'));
+
+$section($console, '1. Output and formatting');
+
+$console->writeln($console->color('Success: operation completed.', 'green'));
+$console->writeln($console->color('Warning: optional feature unavailable.', 'yellow'));
+$console->writeln($console->color('Error: simulated failure (not an actual error).', 'red'));
+$console->writeln($console->gray('Muted text via Console::gray().'));
+
+$capturedOutput = [];
+$bufferedConsole = new Console();
+$bufferedConsole->outputHandler(static function (string $output) use (&$capturedOutput): void {
+    $capturedOutput[] = $output;
+});
+$bufferedConsole->writeln('This line was intercepted, not printed directly.');
+$console->writeln('Output handler captured: ' . count($capturedOutput) . ' payload(s).');
+$console->writeln('Last intercepted payload: ' . trim($bufferedConsole->lastOutput()));
+
+// -----------------------------------------------------------------------------
+// 2. Tables: Console facade and direct Table utility
+// -----------------------------------------------------------------------------
+
+$section($console, '2. Tables');
+
+$rows = [
+    ['Console', 'Facade methods', 'Ready'],
+    ['Table', 'Configured utility', 'Ready'],
+    ['ProgressBar', 'Stateful progress', 'Ready'],
+    ['Spinner', 'Frame animation', 'Ready'],
+];
+
+$console->writeln($console->table(
+    ['Component', 'Form', 'Status'],
+    $rows,
+    ['align' => ['left', 'left', 'right'], 'padding' => 1]
+));
+
+$table = new Table([
+    'headers' => ['Phase', 'Description'],
+]);
+$table->content([
+    ['Initialize', 'Prepare terminal and options'],
+    ['Execute', 'Render and update output'],
+    ['Complete', 'Report final state'],
+]);
+$console->writeln($console->dim('The same table utility can also hold content and render from configuration:'));
+$console->writeln($table->renderConfigured());
+
+// -----------------------------------------------------------------------------
+// 3. Status and progress: facade and stateful utility forms
+// -----------------------------------------------------------------------------
+
+$section($console, '3. Status and progress');
+
+$status = (new StatusBar())
+    ->set('phase', 'processing')
+    ->set('items', '4')
+    ->set('mode', $interactive ? 'interactive' : 'scripted');
+$console->writeln($status->render());
+
+$console->writeln('Console::progress() facade:');
+for ($step = 0; $step <= 4; $step++) {
+    $console->rewriteLine($console->progress(4, $step, 28));
+    $pause($delay);
+}
+$console->writeln('');
+
+$console->writeln('ProgressBar utility with a pending/buffered segment:');
+$progress = (new ProgressBar(10, 28))
+    ->setCurrent(3)
+    ->setPending(7);
+$console->writeln($progress->render());
+$progress->advance(2);
+$console->writeln($progress->render());
+
+// -----------------------------------------------------------------------------
+// 4. Spinner and managed work lifecycle
+// -----------------------------------------------------------------------------
+
+$section($console, '4. Spinner and working lifecycle');
+
+$spinner = $console->spinner('Manual spinner');
+$spinner->start();
+$console->writeln($spinner->tick(1000));
+$console->writeln($spinner->tick(1200));
+$spinner->stop();
+$console->writeln($console->color('Manual spinner stopped.', 'green'));
+
+$console->writeln('Console::working() runs a task while managing its spinner:');
+$result = $console->working(
+    'Running staged work',
+    static function (): Generator {
+        yield 'prepare';
+        usleep(80000);
+        yield 'process';
+        usleep(80000);
+        yield 'finalize';
+        return 'work-result';
+    },
+    80
+);
+$console->writeln('');
+$console->writeln('Working result: ' . (string)$result);
+
+// -----------------------------------------------------------------------------
+// 5. Prompt forms: real terminal input or deterministic scripted input
+// -----------------------------------------------------------------------------
+
+$section($console, '5. Prompts');
+
+if ($interactive) {
+    $console->writeln('Interactive mode: responses are read from STDIN.');
+    $name = $console->prompt('What should this run be called? ', 'CLI demo');
+    $confirmed = $console->confirm('Continue to the final report?', true);
+    $format = $console->choice('Choose an output format (table/json): ', [
+        'table' => 'Table',
+        'json' => 'JSON',
+    ], 'table');
+} else {
+    $console->writeln($console->dim('Scripted mode supplies answers through inputHandler; no input is required.'));
+    $answers = ['Demo operator', 'yes', 'json'];
+    $answerIndex = 0;
+    $console->inputHandler(static function (string $message) use (&$answers, &$answerIndex): string {
+        return $answers[$answerIndex++] ?? '';
+    });
+
+    $name = $console->prompt('What should this run be called? ', 'CLI demo');
+    $confirmed = $console->confirm('Continue to the final report?', true);
+    $format = $console->choice('Choose an output format (table/json): ', [
+        'table' => 'Table',
+        'json' => 'JSON',
+    ], 'table');
+}
+
+$console->writeln('Name: ' . $name);
+$console->writeln('Confirmed: ' . ($confirmed ? 'yes' : 'no'));
+$console->writeln('Format: ' . $format);
+
+// -----------------------------------------------------------------------------
+// 6. Cursor and screen controls. Opt-in because these emit terminal escape codes.
+// -----------------------------------------------------------------------------
+
+$section($console, '6. Cursor and screen controls');
+
+$cursor = new Cursor(5, 3, false);
+$console->writeln('Cursor position state: ' . json_encode([
+    'position' => [5, 3],
+    'visible' => false,
+]));
+$console->writeln('Position escape sequence (escaped): ' . json_encode($cursor->renderPosition()));
+$console->writeln('Visibility escape sequence (escaped): ' . json_encode($cursor->renderVisibility()));
+
+$console->writeln('Screen control sequences are also available:');
+$console->writeln('clear line: ' . json_encode(Screen::clearLine()));
+$console->writeln('save cursor: ' . json_encode(Screen::saveCursor()));
+$console->writeln('restore cursor: ' . json_encode(Screen::restoreCursor()));
+
+if (!empty($options['cursor'])) {
+    $console->writeln($console->dim('Emitting cursor controls; terminal behavior depends on terminal support.'));
+    $console->write($cursor->renderVisibility());
+    $console->write($cursor->renderPosition());
+    $console->writeln('Cursor positioned at column 5, row 3.');
+    $console->write((new Cursor())->renderVisibility());
+}
+
+// -----------------------------------------------------------------------------
+// 7. Final report and exit path
+// -----------------------------------------------------------------------------
+
+$section($console, '7. Completion');
+
+$finalStatus = (new StatusBar())
+    ->set('run', 'complete')
+    ->set('operator', $name)
+    ->set('format', $format)
+    ->set('confirmed', $confirmed ? 'yes' : 'no');
+
+$console->writeln($finalStatus->render());
+
+if ($confirmed) {
+    $console->writeln($console->color('Showcase completed.', 'green', ['bold']));
+    exit(0);
+}
+
+$console->writeln($console->color('Showcase completed without confirmation.', 'yellow'));
+exit(0);
