@@ -316,8 +316,14 @@ class PanelTest extends TestCase
         $this->assertStringEndsWith($vertical, $lines[count($lines) - 2]);
         $this->assertStringStartsWith(' ' . $leftCap, end($lines));
         $this->assertStringEndsWith($corner, end($lines));
+        $shadowWidth = TerminalText::visibleWidth($lines[0]) + 1;
+
         $this->assertSame(
-            TerminalText::visibleWidth($lines[0]),
+            $shadowWidth,
+            TerminalText::visibleWidth($lines[1])
+        );
+        $this->assertSame(
+            $shadowWidth,
             TerminalText::visibleWidth(end($lines))
         );
     }
@@ -330,12 +336,14 @@ class PanelTest extends TestCase
         ]);
         $lines = explode(PHP_EOL, $panel->render());
 
+        $shadowWidth = TerminalText::visibleWidth($lines[0]) + 2;
+
         $this->assertSame(
-            TerminalText::visibleWidth($lines[0]),
+            $shadowWidth,
             TerminalText::visibleWidth($lines[1])
         );
         $this->assertSame(
-            TerminalText::visibleWidth($lines[0]),
+            $shadowWidth,
             TerminalText::visibleWidth(end($lines))
         );
     }
