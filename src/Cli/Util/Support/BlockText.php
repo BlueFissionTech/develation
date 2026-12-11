@@ -91,7 +91,7 @@ final class BlockText
         foreach ($lines as $lineIndex => $line) {
             if ($lineIndex > 0 && $lineSpacing > 0) {
                 for ($space = 0; $space < $lineSpacing; $space++) {
-                    $output = array_merge($output, array_fill(0, 1, str_repeat('', $height)));
+                    $output[] = '';
                 }
             }
 
@@ -151,10 +151,7 @@ final class BlockText
 
         foreach ($characters as $character) {
             if ($character === ' ') {
-                $spaceGlyph = BlockAlphaNum::glyph(' ', $font);
-                $blank = $spaceGlyph[$charset][0] ?? '';
-
-                // The glyph is blank by definition; word_spacing controls its width.
+                // A space is represented by the font's blank glyph area.
                 $blank = str_repeat(' ', $wordSpacing);
 
                 foreach ($rows as $rowIndex => $row) {
@@ -167,12 +164,19 @@ final class BlockText
 
             $glyph = BlockAlphaNum::glyph($character, $font);
 
-            if ($glyph === null && $fallback !== '') {
-                $glyph = BlockAlphaNum::glyph($fallback, $font);
+            if ($glyph === null && $fallback === '') {
+                $blank = str_repeat(' ', $wordSpacing);
+
+                foreach ($rows as $rowIndex => $row) {
+                    $rows[$rowIndex] .= $blank;
+                }
+
+                $previousWasSpace = true;
+                continue;
             }
 
             if ($glyph === null) {
-                $glyph = BlockAlphaNum::glyph(' ', $font);
+                $glyph = BlockAlphaNum::glyph($fallback, $font);
             }
 
             if (!$previousWasSpace && $characterSpacing > 0) {
