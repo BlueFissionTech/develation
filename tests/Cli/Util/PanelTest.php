@@ -272,4 +272,46 @@ class PanelTest extends TestCase
         );
     }
 
+    public function testActiveShadowAddsOneCellExtrusionWithoutChangingPanelContent(): void
+    {
+        $plain = explode(PHP_EOL, (new Panel('Active panel'))->render());
+        $shadowed = explode(PHP_EOL, (new Panel('Active panel', [
+            'shadow' => 'active',
+        ]))->render());
+
+        $this->assertCount(count($plain) + 1, $shadowed);
+        $this->assertSame(
+            TerminalText::visibleWidth($plain[0]) + 1,
+            TerminalText::visibleWidth($shadowed[0])
+        );
+        $this->assertStringContainsString('Active panel', implode(PHP_EOL, $shadowed));
+    }
+
+    public function testBlockingShadowAndCustomTextureAreSupported(): void
+    {
+        $blocking = (new Panel('Warning', ['shadow' => 'blocking']))->render();
+        $custom = (new Panel('Custom', [
+            'shadow' => ['++++', '+..+', '++++'],
+        ]))->render();
+
+        $this->assertStringContainsString('Warning', $blocking);
+        $this->assertStringContainsString('Custom', $custom);
+        $this->assertGreaterThan(
+            TerminalText::visibleWidth(explode(PHP_EOL, (new Panel('Custom'))->render())[0]),
+            TerminalText::visibleWidth(explode(PHP_EOL, $custom)[0])
+        );
+    }
+
+    public function testShadowCanBeDisabledAndRejectsUnknownStyles(): void
+    {
+        $panel = new Panel('No shadow', ['shadow' => 'none']);
+        $this->assertSame(
+            (new Panel('No shadow'))->render(),
+            $panel->render()
+        );
+
+        $this->expectException(\\InvalidArgumentException::class);
+        (new Panel('Invalid', ['shadow' => 'unknown']))->render();
+    }
+
 }
