@@ -39,8 +39,8 @@ class BlockAlphaNumTest extends TestCase
         $heavyA = BlockAlphaNum::glyph('A', 'heavy')['ascii'];
         $heavyI = BlockAlphaNum::glyph('I', 'heavy')['ascii'];
 
-        $this->assertSame(strlen($compactA[0]), strlen($compactI[0]));
-        $this->assertNotSame(strlen($heavyA[0]), strlen($heavyI[0]));
+        $this->assertSame(preg_match_all('/./us', $compactA[0]), preg_match_all('/./us', $compactI[0]));
+        $this->assertNotSame(preg_match_all('/./us', $heavyA[0]), preg_match_all('/./us', $heavyI[0]));
     }
 
     public function testCompactAndHeavyShadowVariantsAreOptIn(): void
