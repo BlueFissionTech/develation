@@ -88,7 +88,7 @@ final class BlockText
 
         $text = Str::upper($text);
         $lines = preg_split('/\R/u', $text);
-
+        
         if ($lines === false) {
             throw new \InvalidArgumentException('Block text must be valid UTF-8.');
         }
@@ -98,13 +98,13 @@ final class BlockText
 
         foreach ($lines as $lineIndex => $line) {
             if ($lineIndex > 0) {
-                $output = Arr::merge(
+                $output = array_merge(
                     $output,
                     array_fill(0, $lineSpacing, '')
                 );
             }
 
-            $output = Arr::merge(
+            $output = array_merge(
                 $output,
                 self::composeLine(
                     $line,
