@@ -207,7 +207,7 @@ class Panel extends Obj implements IConfigurable
         if ($status !== null && $configuredWidth === 0) {
             // Reserve enough border length for the bracketed status suffix
             // and the final horizontal glyph before the lower-right corner.
-            $statusSuffixWidth = TerminalText::visibleWidth(' [' . $status . ']');
+            $statusSuffixWidth = TerminalText::visibleWidth('[' . $status . ']');
             $contentWidth = (int)Num::max(
                 $contentWidth,
                 $statusSuffixWidth + 2 - ($padding * 2)
@@ -324,8 +324,8 @@ class Panel extends Obj implements IConfigurable
                 0,
                 $isCollapsible
                     ? (BorderChars::supportsUnicode()
-                        ? ' [' . ($isCollapsed ? '▼' : '▲') . ']'
-                        : ' [' . ($isCollapsed ? 'v' : '^') . ']')
+                        ? '[' . ($isCollapsed ? '▼' : '▲') . ']'
+                        : '[' . ($isCollapsed ? 'v' : '^') . ']')
                     : ''
             )
         );
@@ -338,7 +338,7 @@ class Panel extends Obj implements IConfigurable
             '',
             null,
             0,
-            $status !== null ? ' [' . $status . ']' : '',
+            $status !== null ? '[' . $status . ']' : '',
             $config['colors']['status'] ?? ['styles' => ['dim']]
         );
 
