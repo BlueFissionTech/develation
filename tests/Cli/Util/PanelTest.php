@@ -272,7 +272,7 @@ class PanelTest extends TestCase
         );
     }
 
-    public function testActiveShadowUsesAOneCellOffsetBlockMask(): void
+    public function testActiveShadowRendersContinuousSolidExtrusion(): void
     {
         $plain = explode(PHP_EOL, (new Panel('Active panel'))->render());
         $shadowed = explode(PHP_EOL, (new Panel('Active panel', [
@@ -281,14 +281,37 @@ class PanelTest extends TestCase
 
         $this->assertCount(count($plain) + 1, $shadowed);
         $this->assertSame(
-            TerminalText::visibleWidth($plain[0]),
+            TerminalText::visibleWidth($plain[0]) + 1,
             TerminalText::visibleWidth($shadowed[0])
         );
         $this->assertSame(
             TerminalText::visibleWidth($plain[0]) + 1,
-            TerminalText::visibleWidth($shadowed[1])
+            TerminalText::visibleWidth(end($shadowed))
         );
         $this->assertStringContainsString('Active panel', implode(PHP_EOL, $shadowed));
+    }
+
+    public function testBlockingShadowUsesContinuousOutlinedEdgesAndJoinedCorner(): void
+    {
+        $panel = new Panel('Warning', [
+            'shadow' => 'blocking',
+        ]);
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $topCap = BorderChars::supportsUnicode() ? '╷' : '|';
+        $vertical = BorderChars::supportsUnicode() ? '│' : '|';
+        $leftCap = BorderChars::supportsUnicode() ? '└' : '+';
+        $corner = BorderChars::supportsUnicode() ? '┘' : '+';
+
+        $this->assertStringEndsWith($topCap, $lines[0]);
+        $this->assertStringEndsWith($vertical, $lines[1]);
+        $this->assertStringEndsWith($vertical, $lines[count($lines) - 2]);
+        $this->assertStringStartsWith($leftCap, end($lines));
+        $this->assertStringEndsWith($corner, end($lines));
+        $this->assertSame(
+            TerminalText::visibleWidth($lines[0]),
+            TerminalText::visibleWidth(end($lines))
+        );
     }
 
     public function testBlockingShadowSupportsConfigurableExtrusionDepth(): void
@@ -297,27 +320,29 @@ class PanelTest extends TestCase
             'shadow' => 'blocking',
             'shadowDepth' => 2,
         ]);
-        $plain = explode(PHP_EOL, (new Panel('Warning'))->render());
-        $shadowed = explode(PHP_EOL, $panel->render());
+        $lines = explode(PHP_EOL, $panel->render());
 
-        $this->assertCount(count($plain) + 2, $shadowed);
         $this->assertSame(
-            TerminalText::visibleWidth($plain[0]) + 2,
-            TerminalText::visibleWidth($shadowed[2])
+            TerminalText::visibleWidth($lines[0]) + 1,
+            TerminalText::visibleWidth($lines[1])
         );
-        $this->assertStringContainsString('Warning', implode(PHP_EOL, $shadowed));
+        $this->assertSame(
+            TerminalText::visibleWidth($lines[0]),
+            TerminalText::visibleWidth(end($lines))
+        );
     }
 
-    public function testCustomShadowTextureTreatsWhitespaceAsTransparent(): void
+    public function testCustomShadowTextureProducesContinuousFilledShadow(): void
     {
         $panel = new Panel('Custom', [
             'shadow' => ['##', '# '],
         ]);
         $lines = explode(PHP_EOL, $panel->render());
+        $expectedGlyph = BorderChars::supportsUnicode() ? BlockChars::char('full') : '#';
 
-        $this->assertStringContainsString((BlockChars::supportsUnicode() ? BlockChars::char('dark') : '#'), $lines[1]);
-        $this->assertStringContainsString((BlockChars::supportsUnicode() ? BlockChars::char('dark') : '#'), end($lines));
-        $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
+        $this->assertStringContainsString($expectedGlyph, $lines[1]);
+        $this->assertStringContainsString($expectedGlyph, end($lines));
+        $this->assertStringNotContainsString('##', implode(PHP_EOL, $lines));
     }
 
     public function testShadowCanBeDisabledAndRejectsUnknownStyles(): void
