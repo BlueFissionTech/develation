@@ -124,6 +124,7 @@ class Panel extends Obj implements IConfigurable
 
         $alignment = (string)($config['align'] ?? 'left');
         $output = [];
+        $dividerIndexes = [];
         $this->appendContentLines(
             $output,
             $lines,
@@ -146,6 +147,7 @@ class Panel extends Obj implements IConfigurable
                 ? $config['colors']['border']
                 : [];
             $border = new Border($colors);
+            $dividerIndexes[] = count($output);
             $output[] = $border->horizontal(
                 [$contentWidth + ($padding * 2)],
                 0,
@@ -215,6 +217,10 @@ class Panel extends Obj implements IConfigurable
         $left = $border->vertical($exteriorStyle);
         $right = $border->vertical($exteriorStyle);
         for ($index = 1; $index < count($output) - 1; $index++) {
+            if (in_array($index, $dividerIndexes, true)) {
+                continue;
+            }
+
             $output[$index] = $left . $output[$index] . $right;
         }
 
