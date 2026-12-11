@@ -235,15 +235,32 @@ class Panel extends Obj implements IConfigurable
         );
 
         foreach ($contentLines as $index => $line) {
-            if ($isCollapsed && $status !== null) {
-                $line = $this->appendStatusToLine(
-                    $line,
-                    $status,
-                    $contentWidth,
-                    $config['colors']['status'] ?? ['styles' => ['dim']],
-                    'left'
-                );
-                $status = null;
+            if ($isCollapsed) {
+                $collapsedAlignment = $footer
+                    ? (string)($config['footerAlign'] ?? 'left')
+                    : $alignment;
+                $collapsedColor = $footer
+                    ? ($config['colors']['footer'] ?? null)
+                    : null;
+
+                if ($status !== null) {
+                    $line = $this->appendStatusToLine(
+                        $line,
+                        $status,
+                        $contentWidth,
+                        $config['colors']['status'] ?? ['styles' => ['dim']],
+                        $collapsedAlignment,
+                        $collapsedColor
+                    );
+                    $status = null;
+                } else {
+                    if ($collapsedColor !== null) {
+                        $line = $this->colorizeText($line, $collapsedColor);
+                    }
+                    $line = TerminalText::visibleWidth($line) > $contentWidth
+                        ? TerminalText::fit($line, $contentWidth)
+                        : TerminalText::pad($line, $contentWidth, $collapsedAlignment);
+                }
             } else {
                 $line = TerminalText::visibleWidth($line) > $contentWidth
                     ? TerminalText::fit($line, $contentWidth)
