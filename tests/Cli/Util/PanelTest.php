@@ -212,6 +212,8 @@ class PanelTest extends TestCase
         $indicator = BorderChars::supportsUnicode() ? '[▲]' : '[^]';
 
         $this->assertStringContainsString($indicator, $lines[0]);
+        $suffixTail = BorderChars::supportsUnicode() ? '─┐' : '-+';
+        $this->assertStringEndsWith($indicator . $suffixTail, $lines[0]);
         $this->assertStringContainsString('Visible body', $panel->render());
     }
 
@@ -274,6 +276,25 @@ class PanelTest extends TestCase
         $this->assertStringContainsString('Footer final', $lines[4]);
         $this->assertStringContainsString('[READY]', $lines[4]);
         $this->assertStringNotContainsString('[READY]', end($lines));
+    }
+
+    public function testFooterStatusTruncatesFooterTextToKeepStatusRightAligned(): void
+    {
+        $panel = new Panel('Body', [
+            'width' => 20,
+            'footer' => 'A substantially longer footer line',
+            'status' => 'READY',
+        ]);
+
+        $lines = explode(PHP_EOL, $panel->render());
+        $footerLine = $lines[3];
+
+        $this->assertStringContainsString('[READY]', $footerLine);
+        $this->assertSame(20, TerminalText::visibleWidth($footerLine));
+        $this->assertStringNotContainsString(
+            'A substantially longer footer line',
+            $footerLine
+        );
     }
 
     public function testCollapseExpandAndToggleMethodsChangeState(): void
