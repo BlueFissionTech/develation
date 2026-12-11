@@ -92,10 +92,12 @@ class PanelTest extends TestCase
         $panel = new Panel('Body', ['status' => 'Ready']);
         $lines = explode(PHP_EOL, $panel->render());
 
-        $this->assertStringContainsString('[Ready]', end($lines));
+        $bottom = TerminalText::stripAnsi(end($lines));
+        $this->assertStringContainsString('[Ready]', $bottom);
+        $this->assertStringEndsWith('[Ready]' . (BorderChars::supportsUnicode() ? '─┘' : '-+'), $bottom);
         $this->assertSame(
             TerminalText::visibleWidth($lines[0]),
-            TerminalText::visibleWidth(end($lines))
+            TerminalText::visibleWidth($bottom)
         );
         $this->assertCount(3, $lines);
     }
@@ -111,11 +113,16 @@ class PanelTest extends TestCase
 
         $this->assertStringContainsString('Body', $lines[1]);
         $this->assertStringContainsString('Footer text', $lines[3]);
-        $expectedRule = BorderChars::supportsUnicode() ? '─' : '-';
+        $expectedRule = BorderChars::supportsUnicode() ? '═' : '-';
         $this->assertStringContainsString($expectedRule, $lines[2]);
-        $this->assertStringStartsWith(BorderChars::supportsUnicode() ? '├' : '+', $lines[2]);
-        $this->assertStringEndsWith(BorderChars::supportsUnicode() ? '┤' : '+', $lines[2]);
-        $this->assertStringNotContainsString(BorderChars::supportsUnicode() ? '│├' : '|+', $lines[2]);
+        $divider = TerminalText::stripAnsi($lines[2]);
+        $this->assertStringStartsWith(BorderChars::supportsUnicode() ? '╞' : '+', $divider);
+        $this->assertStringEndsWith(BorderChars::supportsUnicode() ? '╡' : '+', $divider);
+        $this->assertStringNotContainsString(BorderChars::supportsUnicode() ? '│├' : '|+', $divider);
+        $this->assertSame(
+            TerminalText::visibleWidth($lines[0]),
+            TerminalText::visibleWidth($divider)
+        );
     }
 
     public function testFooterAndStatusCanRenderUtilityObjects(): void
@@ -289,7 +296,7 @@ class PanelTest extends TestCase
         $this->assertStringContainsString('[READY]', end($lines));
     }
 
-    public function testFooterStatusTruncatesFooterTextToKeepStatusRightAligned(): void
+    public function testBottomBorderStatusDoesNotConsumeFooterRow(): void
     {
         $panel = new Panel('Body', [
             'width' => 20,
