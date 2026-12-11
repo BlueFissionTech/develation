@@ -466,9 +466,7 @@ class Panel extends Obj implements IConfigurable
             if ($isOutline) {
                 $glyph = $index === 0
                     ? $outlineChars['top']
-                    : ($index === $panelHeight - 1
-                        ? $outlineChars['corner']
-                        : $outlineChars['vertical']);
+                    : $outlineChars['vertical'];
                 $lines[$index] = $line
                     . Str::repeat(' ', $depth - 1)
                     . $paint($glyph);
