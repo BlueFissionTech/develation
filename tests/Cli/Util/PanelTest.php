@@ -245,6 +245,7 @@ class PanelTest extends TestCase
     public function testCollapsedPanelUsesFirstContentLineWhenNoFooterExists(): void
     {
         $panel = new Panel("First visible line\nSecond hidden line", [
+            'width' => 40,
             'collapsible' => true,
             'collapsed' => true,
             'status' => 'READY',
