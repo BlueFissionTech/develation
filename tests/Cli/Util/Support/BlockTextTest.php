@@ -139,6 +139,13 @@ class BlockTextTest extends TestCase
         BlockText::compose('A', 'compact', ['fallback' => '??']);
     }
 
+    public function testItRejectsUnsupportedFallbackCharacters(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+
+        BlockText::compose('A', 'compact', ['fallback' => '~']);
+    }
+
     public function testFallbackUsesTheFontGlyphWhenAvailable(): void
     {
         $glyph = BlockAlphaNum::glyph('?');
