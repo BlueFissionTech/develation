@@ -4,6 +4,7 @@ namespace BlueFission\Tests\Cli\Util;
 
 use BlueFission\Cli\Util\Panel;
 use BlueFission\Cli\Util\ProgressBar;
+use BlueFission\Cli\Util\Support\BorderChars;
 use BlueFission\Cli\Util\Support\TerminalText;
 use PHPUnit\Framework\TestCase;
 
@@ -108,7 +109,8 @@ class PanelTest extends TestCase
 
         $this->assertStringContainsString('Body', $lines[1]);
         $this->assertStringContainsString('Footer text', $lines[3]);
-        $this->assertStringContainsString('═', $lines[2]);
+        $expectedRule = BorderChars::supportsUnicode() ? '═' : '-';
+        $this->assertStringContainsString($expectedRule, $lines[2]);
     }
 
     public function testFooterAndStatusCanRenderUtilityObjects(): void
