@@ -159,6 +159,12 @@ class PanelTest extends TestCase
             BlockChars::char('light'),
             $lines[2]
         );
+
+        $rightBorder = BorderChars::supportsUnicode() ? '│' : '|';
+        $this->assertStringEndsWith(
+            BlockChars::char('light') . $rightBorder,
+            TerminalText::stripAnsi($lines[2])
+        );
     }
 
     public function testScrollAutoOnlyShowsIndicatorWhenContentOverflows(): void
