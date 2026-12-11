@@ -204,30 +204,6 @@ class Panel extends Obj implements IConfigurable
             );
         }
 
-        if ($status !== null) {
-            $statusWidth = TerminalText::visibleWidth('[' . $status . ']');
-            $contentWidth = (int)Num::max($contentWidth, $statusWidth);
-
-            // When status shares a row with content, an unconstrained panel
-            // must be wide enough to preserve both rather than truncate the
-            // renderable footer (for example, a ProgressBar).
-            $statusBaseLine = null;
-            if ($isCollapsed) {
-                $statusBaseLine = $footer
-                    ? Arr::join($footer, ' ')
-                    : ($allLines[0] ?? '');
-            } elseif ($footer) {
-                $statusBaseLine = $footer[Arr::size($footer) - 1];
-            }
-
-            if ($statusBaseLine !== null) {
-                $contentWidth = (int)Num::max(
-                    $contentWidth,
-                    TerminalText::visibleWidth($statusBaseLine) + $statusWidth + 1
-                );
-            }
-        }
-
         $scrollWidth = $showScroll ? 1 : 0;
         if ($configuredWidth > 0) {
             $contentWidth = Num::max(
@@ -260,24 +236,12 @@ class Panel extends Obj implements IConfigurable
                     ? ($config['colors']['footer'] ?? null)
                     : null;
 
-                if ($status !== null) {
-                    $line = $this->appendStatusToLine(
-                        $line,
-                        $status,
-                        $contentWidth,
-                        $config['colors']['status'] ?? ['styles' => ['dim']],
-                        $collapsedAlignment,
-                        $collapsedColor
-                    );
-                    $status = null;
-                } else {
-                    if ($collapsedColor !== null) {
-                        $line = $this->colorizeText($line, $collapsedColor);
-                    }
-                    $line = TerminalText::visibleWidth($line) > $contentWidth
-                        ? TerminalText::fit($line, $contentWidth)
-                        : TerminalText::pad($line, $contentWidth, $collapsedAlignment);
+                if ($collapsedColor !== null) {
+                    $line = $this->colorizeText($line, $collapsedColor);
                 }
+                $line = TerminalText::visibleWidth($line) > $contentWidth
+                    ? TerminalText::fit($line, $contentWidth)
+                    : TerminalText::pad($line, $contentWidth, $collapsedAlignment);
             } else {
                 $line = TerminalText::visibleWidth($line) > $contentWidth
                     ? TerminalText::fit($line, $contentWidth)
@@ -286,8 +250,8 @@ class Panel extends Obj implements IConfigurable
 
             $output[] = Str::repeat(' ', $padding)
                 . $line
-                . ($showScroll ? ($scrollGlyphs[$index] ?? ' ') : '')
-                . Str::repeat(' ', $padding);
+                . Str::repeat(' ', $padding)
+                . ($showScroll ? ($scrollGlyphs[$index] ?? ' ') : '');
         }
 
         if ($footer && !$isCollapsed) {
@@ -304,7 +268,8 @@ class Panel extends Obj implements IConfigurable
                 ? $config['colors']['border']
                 : [];
             $border = new Border($colors);
-            $dividerIndexes[] = Arr::size($output);
+            // The top border is prepended below, so account for that row now.
+            $dividerIndexes[] = Arr::size($output) + 1;
             $output[] = $border->horizontal(
                 [$innerWidth + ($padding * 2)],
                 0,
@@ -316,56 +281,14 @@ class Panel extends Obj implements IConfigurable
             $footerAlignment = (string)($config['footerAlign'] ?? 'left');
             $footerColor = $config['colors']['footer'] ?? null;
 
-            if ($status !== null) {
-                $lastLine = array_pop($footer);
-                $this->appendContentLines(
-                    $output,
-                    $footer,
-                    $innerWidth,
-                    $padding,
-                    $footerAlignment,
-                    $footerColor
-                );
-
-                $lastLine = $this->appendStatusToLine(
-                    $lastLine,
-                    $status,
-                    $innerWidth,
-                    $config['colors']['status'] ?? ['styles' => ['dim']],
-                    $footerAlignment,
-                    $footerColor
-                );
-                $output[] = Str::repeat(' ', $padding)
-                    . $lastLine
-                    . Str::repeat(' ', $padding);
-                $status = null;
-            } else {
-                $this->appendContentLines(
-                    $output,
-                    $footer,
-                    $innerWidth,
-                    $padding,
-                    $footerAlignment,
-                    $footerColor
-                );
-            }
-        }
-
-        if ($status !== null) {
-            $statusText = '[' . $status . ']';
-            $statusText = $this->colorizeText(
-                $statusText,
-                $config['colors']['status'] ?? ['styles' => ['dim']]
+            $this->appendContentLines(
+                $output,
+                $footer,
+                $innerWidth,
+                $padding,
+                $footerAlignment,
+                $footerColor
             );
-            $output[] = Str::repeat(' ', $padding)
-                . TerminalText::pad(
-                    TerminalText::visibleWidth($statusText) > $innerWidth
-                        ? TerminalText::fit($statusText, $innerWidth)
-                        : $statusText,
-                    $innerWidth,
-                    'right'
-                )
-                . Str::repeat(' ', $padding);
         }
 
         $borderStyles = Arr::is($config['border'] ?? null)
@@ -401,7 +324,12 @@ class Panel extends Obj implements IConfigurable
             0,
             'bottom',
             $exteriorStyle,
-            $interiorStyle
+            $interiorStyle,
+            '',
+            null,
+            0,
+            $status !== null ? ' [' . $status . ']' : '',
+            $config['colors']['status'] ?? ['styles' => ['dim']]
         );
 
         // Wrap all body rows in the same vertical edges.
@@ -676,37 +604,6 @@ class Panel extends Obj implements IConfigurable
     /**
      * Fit a content line and right-align its status within the same row.
      */
-    protected function appendStatusToLine(
-        string $line,
-        string $status,
-        int $width,
-        mixed $statusColor = null,
-        string $alignment = 'left',
-        mixed $lineColor = null
-    ): string {
-        if ($lineColor !== null) {
-            $line = $this->colorizeText($line, $lineColor);
-        }
-
-        $statusText = $this->colorizeText(
-            '[' . $status . ']',
-            $statusColor
-        );
-        $statusWidth = TerminalText::visibleWidth($statusText);
-
-        if ($statusWidth >= $width) {
-            return TerminalText::fit($statusText, $width);
-        }
-
-        $gap = 1;
-        $lineWidth = Num::max(0, $width - $statusWidth - $gap);
-        $line = TerminalText::visibleWidth($line) > $lineWidth
-            ? TerminalText::fit($line, $lineWidth)
-            : TerminalText::pad($line, $lineWidth, $alignment);
-
-        return $line . ' ' . $statusText;
-    }
-
     /**
      * Normalize an optional footer into lines; null and false disable it.
      */
