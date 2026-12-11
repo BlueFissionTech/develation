@@ -125,13 +125,17 @@ $console->writeln($tableStatus->render());
 
 $table = new Table([
     'headers' => ['Phase', 'Description'],
+    'title' => '1. Table Name',
+    'showTitle' => true,
+    'border' => ['exterior' => 'double', 'interior' => 'light'],
+    'colors' => ['title' => 'cyan'],
 ]);
 $table->content([
     ['Initialize', 'Prepare terminal and options'],
     ['Execute', 'Render and update output'],
     ['Complete', 'Report final state'],
 ]);
-$console->writeln($console->dim('The same table utility can also hold content and render from configuration:'));
+$console->writeln($console->dim('A titled table with a double exterior and light interior rules:'));
 $console->writeln($table->renderConfigured());
 
 
@@ -320,37 +324,44 @@ $console->writeln((new Panel(
 ))->render());
 
 $console->writeln('');
-$console->writeln((new Panel(
-    "This panel exposes its expanded state in the title border.\nUse collapse(), expand(), or toggle() to change it.",
-    [
-        'title' => 'Collapsible panel',
-        'collapsible' => true,
-        'status' => 'EXPANDED',
-    ]
-))->render());
+$console->writeln($console->dim(
+    'Expanded and collapsed states share the same footer and status layout:'
+));
 
-$console->writeln('');
-$console->writeln((new Panel(
-    "This content is currently hidden.\nThe title indicator shows the collapsed state.",
+$controlPanel = new Panel(
     [
-        'title' => 'Collapsed panel',
-        'status' => 'READY',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+    ],
+    [
+        'title' => 'Panel Name',
+        'width' => 104,
+        'height' => 8,
         'collapsible' => true,
-        'collapsed' => true,
-    ]
-))->render());
-
-$console->writeln('');
-$console->writeln((new Panel(
-    "Initialize terminal\nLoad configuration\nConnect to service\nProcess records\nValidate results\nComplete operation",
-    [
-        'title' => 'Scrollable panel',
-        'height' => 3,
         'scroll' => 'auto',
-        'scrollOffset' => 2,
-        'status' => '3 / 6',
+        'scrollOffset' => 0,
+        'footer' => '> ',
+        'status' => 'phase: processing | items: 4 | mode: scripted',
+        'colors' => [
+            'title' => 'cyan',
+            'status' => ['styles' => ['dim']],
+        ],
     ]
-))->render());
+);
+
+$console->writeln($controlPanel->render());
+
+$console->writeln('');
+$controlPanel->collapse();
+$console->writeln($controlPanel->render());
 
 // -----------------------------------------------------------------------------
 // 8. Final report and exit path
