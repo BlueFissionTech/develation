@@ -221,14 +221,24 @@ ART;
 
     private static function splitBanner(string $art, string $characters): array
     {
-        $lines = explode("\n", trim($art, "\n"));
-        $width = max(array_map('strlen', $lines));
-        $lines = array_map(static fn ($line) => str_pad($line, $width), $lines);
+        $sourceLines = explode("\n", trim($art, "\n"));
+        $lines = [];
+        foreach ($sourceLines as $line) {
+            $chars = preg_split('//u', $line, -1, PREG_SPLIT_NO_EMPTY);
+            $lines[] = $chars === false ? str_split($line) : $chars;
+        }
+
+        $width = max(array_map('count', $lines));
+        foreach ($lines as &$line) {
+            $line = array_pad($line, $width, ' ');
+        }
+        unset($line);
+
         $occupied = [];
         for ($column = 0; $column < $width; $column++) {
             $occupied[$column] = false;
             foreach ($lines as $line) {
-                if (($line[$column] ?? ' ') !== ' ') {
+                if ($line[$column] !== ' ') {
                     $occupied[$column] = true;
                     break;
                 }
@@ -244,7 +254,7 @@ ART;
             } elseif (!$active && $start !== null) {
                 $segment = [];
                 foreach ($lines as $line) {
-                    $segment[] = rtrim(substr($line, $start, $column - $start));
+                    $segment[] = rtrim(implode('', array_slice($line, $start, $column - $start)));
                 }
                 $segments[] = $segment;
                 $start = null;
@@ -253,26 +263,35 @@ ART;
 
         $chars = preg_split('//u', $characters, -1, PREG_SPLIT_NO_EMPTY);
         $result = [];
-        foreach ($chars as $index => $character) {
+        foreach ($chars ?: [] as $index => $character) {
             if (!isset($segments[$index])) {
                 continue;
             }
             $glyph = $segments[$index];
-            $right = max(array_map('strlen', $glyph));
-            $result[$character] = array_map(static fn ($row) => str_pad($row, $right), $glyph);
+            $right = max(array_map(static function ($row) {
+                return preg_match_all('/./us', $row);
+            }, $glyph));
+            $result[$character] = array_map(static function ($row) use ($right) {
+                $length = preg_match_all('/./us', $row);
+                return $row . str_repeat(' ', max(0, $right - $length));
+            }, $glyph);
         }
         return $result;
     }
 
     private static function blockShadow(array $rows): array
     {
-        $width = max(array_map('strlen', $rows));
-        $grid = array_fill(0, count($rows) + 1, array_fill(0, $width + 1, ' '));
-        foreach ($rows as $y => $row) {
-            for ($x = 0; $x < strlen($row); $x++) {
-                if ($row[$x] !== ' ') {
+        $gridRows = [];
+        foreach ($rows as $row) {
+            $gridRows[] = preg_split('//u', $row, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        }
+        $width = max(array_map('count', $gridRows));
+        $grid = array_fill(0, count($gridRows) + 1, array_fill(0, $width + 1, ' '));
+        foreach ($gridRows as $y => $row) {
+            foreach ($row as $x => $character) {
+                if ($character !== ' ') {
                     $grid[$y + 1][$x + 1] = '░';
-                    $grid[$y][$x] = $row[$x];
+                    $grid[$y][$x] = $character;
                 }
             }
         }
@@ -281,19 +300,24 @@ ART;
 
     private static function borderShadow(array $rows): array
     {
-        $width = max(array_map('strlen', $rows));
-        $height = count($rows);
+        $gridRows = [];
+        foreach ($rows as $row) {
+            $gridRows[] = preg_split('//u', $row, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        }
+        $width = max(array_map('count', $gridRows));
+        $height = count($gridRows);
         $grid = array_fill(0, $height + 2, array_fill(0, $width + 2, ' '));
-        foreach ($rows as $y => $row) {
-            for ($x = 0; $x < strlen($row); $x++) {
-                if ($row[$x] !== ' ') {
-                    $grid[$y + 1][$x + 1] = $row[$x];
-                    foreach ([[-1, 0], [1, 0], [0, -1], [0, 1]] as [$dy, $dx]) {
-                        $sy = $y + 1 + $dy + 1;
-                        $sx = $x + 1 + $dx + 1;
-                        if ($sy >= 0 && $sy < $height + 2 && $sx >= 0 && $sx < $width + 2 && $grid[$sy][$sx] === ' ') {
-                            $grid[$sy][$sx] = '┄';
-                        }
+        foreach ($gridRows as $y => $row) {
+            foreach ($row as $x => $character) {
+                if ($character === ' ') {
+                    continue;
+                }
+                $grid[$y + 1][$x + 1] = $character;
+                foreach ([[-1, 0], [1, 0], [0, -1], [0, 1]] as [$dy, $dx]) {
+                    $sy = $y + 1 + $dy + 1;
+                    $sx = $x + 1 + $dx + 1;
+                    if ($sy >= 0 && $sy < $height + 2 && $sx >= 0 && $sx < $width + 2 && $grid[$sy][$sx] === ' ') {
+                        $grid[$sy][$sx] = '┄';
                     }
                 }
             }
