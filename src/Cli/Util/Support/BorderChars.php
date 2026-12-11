@@ -154,7 +154,7 @@ final class BorderChars
         ];
 
         if (!isset($styles[$style]) && $style !== 'light') {
-            throw new \\InvalidArgumentException("Invalid border style: {$style}");
+            throw new \InvalidArgumentException("Invalid border style: {$style}");
         }
 
         if ($style === 'light' || !self::supportsUnicode()) {
