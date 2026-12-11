@@ -54,7 +54,21 @@ Online entry points:
   - From the project root: `php examples/cli/report.php --limit 3 --delay 50`
   - Add `--ask` to prompt for a custom title.
 
-### 5. Helper Workflow – `examples/helpers/workflow.php`
+### 5. CLI Components Showcase – `examples/cli/showcase.php`
+
+- **Purpose**: End-to-end tour of the CLI component family, from output and terminal controls through prompts, progress, managed work, and completion.
+- **Key DevElation concepts**:
+  - `Cli\\Console`: formatting, output/input handlers, tables, progress, spinner/working helpers, prompts, and cursor facade.
+  - `Cli\\Args` + `OptionDefinition`: command-line flags for interactive mode, delay, and opt-in cursor controls.
+  - `Cli\\Util\\Table`, `StatusBar`, `ProgressBar`, `Spinner`, `Cursor`, and `Screen`: direct utility usage alongside the Console facade.
+  - Scripted input by default keeps the example deterministic; `--interactive` switches to terminal input.
+- **How to run**:
+  - `php examples/cli/showcase.php`
+  - `php examples/cli/showcase.php --delay 100`
+  - `php examples/cli/showcase.php --interactive`
+  - `php examples/cli/showcase.php --cursor` (emits terminal cursor controls).
+
+### 6. Helper Workflow – `examples/helpers/workflow.php`
 
 - **Purpose**: Non-interactive walkthrough of the current helper surface for package users and contributors.
 - **Key DevElation concepts**:
@@ -72,7 +86,7 @@ Online entry points:
   - From the project root: `php examples/helpers/workflow.php`
   - The example prints a JSON report and does not require a web server or external service.
 
-### 6. HTTP/API Packet – `examples/http/api_packet.php`
+### 7. HTTP/API Packet – `examples/http/api_packet.php`
 
 - **Purpose**: Build a deterministic API request/response packet without calling an external service.
 - **Key DevElation concepts**:
