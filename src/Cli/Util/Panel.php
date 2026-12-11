@@ -3,6 +3,8 @@
 namespace BlueFission\Cli\Util;
 
 use BlueFission\Num;
+use BlueFission\Str;
+use BlueFission\Arr;
 use BlueFission\Obj;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
@@ -150,23 +152,23 @@ class Panel extends Obj implements IConfigurable
         $configuredHeight = (int)Num::max(0, (int)($config['height'] ?? 0));
 
         $scrollMode = $config['scroll'] ?? false;
-        if (!in_array($scrollMode, [false, true, 'auto'], true)) {
+        if (!Arr::has([false, true, 'auto'], $scrollMode, true)) {
             throw new \InvalidArgumentException(
                 'Panel scroll must be false, true, or "auto".'
             );
         }
 
-        $totalLines = count($allLines);
+        $totalLines = Arr::size($allLines);
         $hasOverflow = !$isCollapsed && $configuredHeight > 0 && $totalLines > $configuredHeight;
         $showScroll = !$isCollapsed && (
             $scrollMode === true
             || ($scrollMode === 'auto' && $hasOverflow)
         );
         $scrollOffset = $configuredHeight > 0
-            ? max(
+            ? Num::max(
                 0,
-                min(
-                    max(0, $totalLines - $configuredHeight),
+                Num::min(
+                    Num::max(0, $totalLines - $configuredHeight),
                     (int)($config['scrollOffset'] ?? 0)
                 )
             )
@@ -175,11 +177,11 @@ class Panel extends Obj implements IConfigurable
         $contentLines = $isCollapsed
             ? []
             : ($configuredHeight > 0
-                ? array_slice($allLines, $scrollOffset, $configuredHeight)
+                ? Arr::slice($allLines, $scrollOffset, $configuredHeight)
                 : $allLines);
 
         if (!$isCollapsed && $configuredHeight > 0) {
-            while (count($contentLines) < $configuredHeight) {
+            while (Arr::size($contentLines) < $configuredHeight) {
                 $contentLines[] = '';
             }
         }
@@ -201,7 +203,7 @@ class Panel extends Obj implements IConfigurable
 
         $scrollWidth = $showScroll ? 1 : 0;
         if ($configuredWidth > 0) {
-            $contentWidth = max(
+            $contentWidth = Num::max(
                 0,
                 $configuredWidth - 2 - ($padding * 2) - $scrollWidth
             );
@@ -214,7 +216,7 @@ class Panel extends Obj implements IConfigurable
         $dividerIndexes = [];
 
         $scrollGlyphs = $this->scrollGlyphs(
-            count($contentLines),
+            Arr::size($contentLines),
             $totalLines,
             $scrollOffset,
             $hasOverflow,
@@ -227,14 +229,14 @@ class Panel extends Obj implements IConfigurable
                 ? TerminalText::fit($line, $contentWidth)
                 : TerminalText::pad($line, $contentWidth, $alignment);
 
-            $output[] = str_repeat(' ', $padding)
+            $output[] = Str::repeat(' ', $padding)
                 . $line
                 . ($showScroll ? ($scrollGlyphs[$index] ?? ' ') : '')
-                . str_repeat(' ', $padding);
+                . Str::repeat(' ', $padding);
         }
 
         if ($footer) {
-            $borderStyles = is_array($config['border'] ?? null)
+            $borderStyles = Arr::is($config['border'] ?? null)
                 ? $config['border']
                 : [];
             $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
@@ -243,11 +245,11 @@ class Panel extends Obj implements IConfigurable
                 $config['footerBorder'] ?? $interiorStyle
             );
 
-            $colors = is_array($config['colors']['border'] ?? null)
+            $colors = Arr::is($config['colors']['border'] ?? null)
                 ? $config['colors']['border']
                 : [];
             $border = new Border($colors);
-            $dividerIndexes[] = count($output);
+            $dividerIndexes[] = Arr::size($output);
             $output[] = $border->horizontal(
                 [$innerWidth + ($padding * 2)],
                 0,
@@ -272,7 +274,7 @@ class Panel extends Obj implements IConfigurable
                 $statusText,
                 $config['colors']['status'] ?? ['styles' => ['dim']]
             );
-            $output[] = str_repeat(' ', $padding)
+            $output[] = Str::repeat(' ', $padding)
                 . TerminalText::pad(
                     TerminalText::visibleWidth($statusText) > $innerWidth
                         ? TerminalText::fit($statusText, $innerWidth)
@@ -280,20 +282,20 @@ class Panel extends Obj implements IConfigurable
                     $innerWidth,
                     'right'
                 )
-                . str_repeat(' ', $padding);
+                . Str::repeat(' ', $padding);
         }
 
-        $borderStyles = is_array($config['border'] ?? null)
+        $borderStyles = Arr::is($config['border'] ?? null)
             ? $config['border']
             : [];
         $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
         $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
-        $colors = is_array($config['colors']['border'] ?? null)
+        $colors = Arr::is($config['colors']['border'] ?? null)
             ? $config['colors']['border']
             : [];
         $border = new Border($colors);
 
-        array_unshift(
+        Arr::unshift(
             $output,
             $border->horizontal(
                 [$innerWidth + ($padding * 2)],
@@ -322,15 +324,15 @@ class Panel extends Obj implements IConfigurable
         // Wrap all body rows in the same vertical edges.
         $left = $border->vertical($exteriorStyle);
         $right = $border->vertical($exteriorStyle);
-        for ($index = 1; $index < count($output) - 1; $index++) {
-            if (in_array($index, $dividerIndexes, true)) {
+        for ($index = 1; $index < Arr::size($output) - 1; $index++) {
+            if (Arr::has($dividerIndexes, $index, true)) {
                 continue;
             }
 
             $output[$index] = $left . $output[$index] . $right;
         }
 
-        return implode(PHP_EOL, $output);
+        return Arr::join($output, PHP_EOL);
     }
 
     /**
@@ -358,14 +360,14 @@ class Panel extends Obj implements IConfigurable
         if (!$hasOverflow) {
             $glyphs[intdiv($viewportHeight, 2)] = $track;
         } else {
-            $thumbHeight = max(
+            $thumbHeight = Num::max(
                 1,
                 (int)ceil(($viewportHeight * $viewportHeight) / $totalLines)
             );
-            $thumbHeight = min($viewportHeight, $thumbHeight);
-            $maxOffset = max(1, $totalLines - $viewportHeight);
+            $thumbHeight = Num::min($viewportHeight, $thumbHeight);
+            $maxOffset = Num::max(1, $totalLines - $viewportHeight);
             $maxThumbStart = $viewportHeight - $thumbHeight;
-            $thumbStart = (int)round(
+            $thumbStart = (int)Num::round(
                 ($offset / $maxOffset) * $maxThumbStart
             );
 
@@ -408,9 +410,9 @@ class Panel extends Obj implements IConfigurable
                 $line = $this->colorizeText($line, $color);
             }
 
-            $output[] = str_repeat(' ', $padding)
+            $output[] = Str::repeat(' ', $padding)
                 . $line
-                . str_repeat(' ', $padding);
+                . Str::repeat(' ', $padding);
         }
     }
 
@@ -437,7 +439,7 @@ class Panel extends Obj implements IConfigurable
 
         $lines = $this->normalizeContent($content);
 
-        return implode(' ', $lines);
+        return Arr::join($lines, ' ');
     }
 
     /**
@@ -449,13 +451,13 @@ class Panel extends Obj implements IConfigurable
             return $text;
         }
 
-        if (is_array($setting)) {
+        if (Arr::is($setting)) {
             return Ansi::colorize(
                 $text,
                 is_string($setting['color'] ?? null)
                     ? $setting['color']
                     : null,
-                is_array($setting['styles'] ?? null)
+                Arr::is($setting['styles'] ?? null)
                     ? $setting['styles']
                     : []
             );
@@ -482,7 +484,7 @@ class Panel extends Obj implements IConfigurable
             return preg_split('/\r\n|\r|\n/', $content) ?: [''];
         }
 
-        if (is_array($content) || $content instanceof \Traversable) {
+        if (Arr::is($content) || $content instanceof \Traversable) {
             $lines = [];
             foreach ($content as $line) {
                 if (is_object($line) && method_exists($line, 'render')) {
