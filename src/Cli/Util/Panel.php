@@ -210,7 +210,7 @@ class Panel extends Obj implements IConfigurable
             $statusSuffixWidth = TerminalText::visibleWidth(' [' . $status . ']');
             $contentWidth = (int)Num::max(
                 $contentWidth,
-                $statusSuffixWidth + 1 - ($padding * 2)
+                $statusSuffixWidth + 2 - ($padding * 2)
             );
         }
 
