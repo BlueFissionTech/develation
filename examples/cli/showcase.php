@@ -296,13 +296,13 @@ if (!empty($options['cursor'])) {
 $section($console, '7. Panels and shadow treatments');
 
 $console->writeln((new Panel(
-    "Foreground activity\\nA restrained textured shadow for active interface panels.",
+    "Foreground activity\nA restrained textured shadow for active interface panels.",
     ['title' => 'Active panel', 'status' => 'LIVE', 'shadow' => 'active']
 ))->render());
 
 $console->writeln('');
 $console->writeln((new Panel(
-    "This treatment is intended for modal dialogs,\\nblocking workflows, and high-priority warnings.",
+    "This treatment is intended for modal dialogs,\nblocking workflows, and high-priority warnings.",
     [
         'title' => 'Attention required',
         'status' => 'ACTION',
