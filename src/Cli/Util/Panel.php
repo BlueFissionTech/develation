@@ -7,6 +7,7 @@ use BlueFission\Obj;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\Cli\Util\Support\Border;
 use BlueFission\Cli\Util\Support\TerminalText;
 use BlueFission\Cli\Util\Support\UsesAnsiColors;
@@ -160,7 +161,6 @@ class Panel extends Obj implements IConfigurable
 
         $scrollGlyphs = $this->scrollGlyphs(
             count($contentLines),
-            $configuredHeight,
             $totalLines,
             $scrollOffset,
             $hasOverflow,
@@ -281,7 +281,6 @@ class Panel extends Obj implements IConfigurable
      */
     protected function scrollGlyphs(
         int $viewportHeight,
-        int $configuredHeight,
         int $totalLines,
         int $offset,
         bool $hasOverflow,
@@ -292,8 +291,8 @@ class Panel extends Obj implements IConfigurable
             return [];
         }
 
-        $track = \BlueFission\Cli\Util\Support\BlockChars::char('light');
-        $thumb = \BlueFission\Cli\Util\Support\BlockChars::char('dark');
+        $track = BlockChars::char('light');
+        $thumb = BlockChars::char('dark');
         $glyphs = array_fill(0, $viewportHeight, ' ');
 
         if (!$hasOverflow) {
