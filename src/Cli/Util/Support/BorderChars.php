@@ -115,15 +115,11 @@ final class BorderChars
         ];
 
         if (!in_array($type, $types, true)) {
-            throw new \\InvalidArgumentException("Invalid border character type: {$type}");
+            throw new \InvalidArgumentException("Invalid border character type: {$type}");
         }
 
         if ($style === 'none') {
             return '';
-        }
-
-        if ($style === 'light' || !self::supportsUnicode()) {
-            return self::char($type);
         }
 
         $styles = [
@@ -157,8 +153,12 @@ final class BorderChars
             ],
         ];
 
-        if (!isset($styles[$style])) {
+        if (!isset($styles[$style]) && $style !== 'light') {
             throw new \\InvalidArgumentException("Invalid border style: {$style}");
+        }
+
+        if ($style === 'light' || !self::supportsUnicode()) {
+            return self::char($type);
         }
 
         return $styles[$style][$type];
