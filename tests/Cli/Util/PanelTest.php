@@ -280,14 +280,21 @@ class PanelTest extends TestCase
         ]))->render());
 
         $this->assertCount(count($plain) + 1, $shadowed);
+        // The top edge stays clear; the right extrusion begins below it.
         $this->assertSame(
-            TerminalText::visibleWidth($plain[0]) + 1,
+            TerminalText::visibleWidth($plain[0]),
             TerminalText::visibleWidth($shadowed[0])
         );
+        $this->assertSame(
+            TerminalText::visibleWidth($plain[1]) + 1,
+            TerminalText::visibleWidth($shadowed[1])
+        );
+        // The lower extrusion is inset by one cell on the left.
         $this->assertSame(
             TerminalText::visibleWidth($plain[0]) + 1,
             TerminalText::visibleWidth(end($shadowed))
         );
+        $this->assertStringStartsWith(' ', end($shadowed));
         $this->assertStringContainsString('Active panel', implode(PHP_EOL, $shadowed));
     }
 
@@ -298,7 +305,7 @@ class PanelTest extends TestCase
         ]);
         $lines = explode(PHP_EOL, $panel->render());
 
-        $topCap = BorderChars::supportsUnicode() ? '╷' : '|';
+        $topCap = BorderChars::supportsUnicode() ? '┐' : '+';
         $vertical = BorderChars::supportsUnicode() ? '│' : '|';
         $leftCap = BorderChars::supportsUnicode() ? '└' : '+';
         $corner = BorderChars::supportsUnicode() ? '┘' : '+';
@@ -306,7 +313,7 @@ class PanelTest extends TestCase
         $this->assertStringEndsWith($topCap, $lines[0]);
         $this->assertStringEndsWith($vertical, $lines[1]);
         $this->assertStringEndsWith($vertical, $lines[count($lines) - 2]);
-        $this->assertStringStartsWith($leftCap, end($lines));
+        $this->assertStringStartsWith(' ' . $leftCap, end($lines));
         $this->assertStringEndsWith($corner, end($lines));
         $this->assertSame(
             TerminalText::visibleWidth($lines[0]),
