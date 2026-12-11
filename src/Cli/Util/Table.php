@@ -187,6 +187,10 @@ class Table extends Obj implements IConfigurable
             }
         }
 
+        if ($colCount > 0 && $title !== '') {
+            $widths[0] = (int)Num::max($widths[0], TerminalText::visibleWidth($title) + 4);
+        }
+
         $lines = Arr::make();
 
         if ($colCount > 0) {
@@ -325,12 +329,28 @@ class Table extends Obj implements IConfigurable
             );
         }
 
+        $titleSegment = '';
+        if ($title !== '' && $position === 'top') {
+            $titleSegment = $this->colorizeComponent($horizontal, $horizontalColor)
+                . $this->colorizeComponent('[', $verticalColor)
+                . $this->colorizeComponent(' ' . $title . ' ', $this->colorSetting('title'))
+                . $this->colorizeComponent(']', $verticalColor)
+                . $this->colorizeComponent($horizontal, $horizontalColor);
+
+            $firstLength = (int)Num::make($padding)->times(2)->plus($widths[0])->int();
+            $remaining = max(0, $firstLength - TerminalText::visibleWidth(
+                $horizontal . '[ ' . $title . ' ]' . $horizontal
+            ));
+            $parts[0] = $this->colorizeComponent(
+                Str::make($horizontal)->repeat($remaining)->val(),
+                $horizontalColor
+            );
+        }
+
         return $this->colorizeComponent($left, $verticalColor)
+            . $titleSegment
             . $parts->join(
-                $this->colorizeComponent(
-                    $intersection,
-                    $intersectionColor
-                )
+                $this->colorizeComponent($intersection, $intersectionColor)
             )->val()
             . $this->colorizeComponent($right, $verticalColor);
     }
@@ -376,21 +396,12 @@ class Table extends Obj implements IConfigurable
             );
         }
 
-        $vertical = BorderChars::styled('vertical', $interiorStyle);
+        $outerVertical = BorderChars::styled('vertical', $exteriorStyle);
+        $innerVertical = BorderChars::styled('vertical', $interiorStyle);
+        $verticalColor = $this->borderColor('vertical');
 
-        return $this->colorizeComponent(
-            $vertical,
-            $this->borderColor('vertical')
-        )
-            . $parts->join(
-                $this->colorizeComponent(
-                    $vertical,
-                    $this->borderColor('vertical')
-                )
-            )->val()
-            . $this->colorizeComponent(
-                $vertical,
-                $this->borderColor('vertical')
-            );
+        return $this->colorizeComponent($outerVertical, $verticalColor)
+            . $parts->join($this->colorizeComponent($innerVertical, $verticalColor))->val()
+            . $this->colorizeComponent($outerVertical, $verticalColor);
     }
 }
