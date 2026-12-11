@@ -161,9 +161,23 @@ final class Border
             $trailingGlyphs = Arr::slice($glyphs, $suffixStart + $suffixWidth);
             $trailingTypes = Arr::slice($types, $suffixStart + $suffixWidth);
 
-            $suffix = $titleSuffixColor === null
-                ? $this->colorize($titleSuffix, $this->color('corners'))
-                : $this->colorizeTitle($titleSuffix, $titleSuffixColor);
+            if (
+                $titleSuffixColor !== null
+                && Str::startsWith($titleSuffix, ' [')
+                && Str::endsWith($titleSuffix, ']')
+            ) {
+                $suffix = ' '
+                    . $this->colorize('[', $this->color('corners'))
+                    . $this->colorizeTitle(
+                        substr($titleSuffix, 2, -1),
+                        $titleSuffixColor
+                    )
+                    . $this->colorize(']', $this->color('corners'));
+            } else {
+                $suffix = $titleSuffixColor === null
+                    ? $this->colorize($titleSuffix, $this->color('corners'))
+                    : $this->colorizeTitle($titleSuffix, $titleSuffixColor);
+            }
 
             return $prefix
                 . $this->colorGlyphs($middleGlyphs, $middleTypes)
