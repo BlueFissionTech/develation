@@ -1,15 +1,15 @@
 <?php
 
-namespace BlueFission\\Cli\\Util;
+namespace BlueFission\Cli\Util;
 
-use BlueFission\\Num;
-use BlueFission\\Obj;
-use BlueFission\\Behavioral\\Configurable;
-use BlueFission\\Behavioral\\IConfigurable;
-use BlueFission\\Cli\\Util\\Support\\Ansi;
-use BlueFission\\Cli\\Util\\Support\\Border;
-use BlueFission\\Cli\\Util\\Support\\TerminalText;
-use BlueFission\\Cli\\Util\\Support\\UsesAnsiColors;
+use BlueFission\Num;
+use BlueFission\Obj;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Util\Support\Border;
+use BlueFission\Cli\Util\Support\TerminalText;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
 
 /**
  * Renders arbitrary multiline content inside a terminal border.
@@ -299,23 +299,23 @@ class Panel extends Obj implements IConfigurable
 
     protected function normalizeContent(mixed $content): array
     {
-        if (is_object($content) && !($content instanceof \\Traversable)) {
+        if (is_object($content) && !($content instanceof \Traversable)) {
             if (method_exists($content, 'render')) {
                 $content = $content->render();
             } elseif (method_exists($content, '__toString')) {
                 $content = (string)$content;
             } else {
-                throw new \\InvalidArgumentException(
+                throw new \InvalidArgumentException(
                     'Panel content objects must provide render() or __toString().'
                 );
             }
         }
 
         if (is_string($content)) {
-            return preg_split('/\\r\\n|\\r|\\n/', $content) ?: [''];
+            return preg_split('/\r\n|\r|\n/', $content) ?: [''];
         }
 
-        if (is_array($content) || $content instanceof \\Traversable) {
+        if (is_array($content) || $content instanceof \Traversable) {
             $lines = [];
             foreach ($content as $line) {
                 if (is_object($line) && method_exists($line, 'render')) {
@@ -325,13 +325,13 @@ class Panel extends Obj implements IConfigurable
                 }
 
                 if (!is_scalar($line) && $line !== null) {
-                    throw new \\InvalidArgumentException(
+                    throw new \InvalidArgumentException(
                         'Panel line content must be scalar or renderable.'
                     );
                 }
 
                 $line = (string)($line ?? '');
-                $parts = preg_split('/\\r\\n|\\r|\\n/', $line) ?: [''];
+                $parts = preg_split('/\r\n|\r|\n/', $line) ?: [''];
                 foreach ($parts as $part) {
                     $lines[] = $part;
                 }
@@ -344,7 +344,7 @@ class Panel extends Obj implements IConfigurable
             return [(string)($content ?? '')];
         }
 
-        throw new \\InvalidArgumentException(
+        throw new \InvalidArgumentException(
             'Panel content must be a string, scalar, array, Traversable, or renderable object.'
         );
     }
