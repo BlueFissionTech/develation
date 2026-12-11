@@ -2,6 +2,9 @@
 
 namespace BlueFission\Cli\Util\Support;
 
+use BlueFission\Arr;
+use BlueFission\Str;
+use BlueFission\Num;
 use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Cli\Util\Support\TerminalText;
 
@@ -14,7 +17,7 @@ final class Border
 
     public function __construct(array|string $colors = [])
     {
-        if (is_string($colors)) {
+        if (Str::is($colors)) {
             $colors = [
                 'horizontal' => $colors,
                 'vertical' => $colors,
@@ -46,11 +49,11 @@ final class Border
             return '';
         }
 
-        if (!in_array($position, ['top', 'middle', 'bottom'], true)) {
+        if (!Arr::has($position, ['top', 'middle', 'bottom'], true)) {
             throw new \InvalidArgumentException("Invalid border position: {$position}");
         }
 
-        $padding = max(0, $padding);
+        $padding = Num::max(0, $padding);
         $horizontalStyle = $position === 'middle' ? $interiorStyle : $exteriorStyle;
 
         $leftType = match ($position) {
@@ -64,23 +67,23 @@ final class Border
             default => 'right',
         };
 
-        $left = in_array($position, ['top', 'bottom'], true)
+        $left = Arr::has($position, ['top', 'bottom'], true)
             ? BorderChars::styled($leftType, $exteriorStyle)
             : $this->junction('left', $interiorStyle, $exteriorStyle);
-        $right = in_array($position, ['top', 'bottom'], true)
+        $right = Arr::has($position, ['top', 'bottom'], true)
             ? BorderChars::styled($rightType, $exteriorStyle)
             : $this->junction('right', $interiorStyle, $exteriorStyle);
 
         $glyphs = [];
         $types = [];
         foreach ($widths as $index => $width) {
-            $segmentWidth = max(0, (int)$width) + ($padding * 2);
+            $segmentWidth = Num::max(0, (int)$width) + ($padding * 2);
             for ($i = 0; $i < $segmentWidth; $i++) {
                 $glyphs[] = BorderChars::styled('horizontal', $horizontalStyle);
                 $types[] = 'horizontal';
             }
 
-            if ($index < count($widths) - 1) {
+            if ($index < Arr::size($widths) - 1) {
                 $junctionType = match ($position) {
                     'top' => 'top',
                     'bottom' => 'bottom',
@@ -91,14 +94,14 @@ final class Border
             }
         }
 
-        for ($i = 0; $i < max(0, $extraWidth); $i++) {
+        for ($i = 0; $i < Num::max(0, $extraWidth); $i++) {
             $glyphs[] = BorderChars::styled('horizontal', $horizontalStyle);
             $types[] = 'horizontal';
         }
 
         if ($title !== '' && $position === 'top' && $glyphs && $exteriorStyle !== 'none') {
-            $available = count($glyphs);
-            $titleCapacity = max(0, $available - 5);
+            $available = Arr::size($glyphs);
+            $titleCapacity = Num::max(0, $available - 5);
             if (TerminalText::visibleWidth($title) > $titleCapacity) {
                 $title = TerminalText::truncate($title, $titleCapacity, '');
             }
@@ -115,8 +118,8 @@ final class Border
             $prefix .= $this->colorize('[', $this->color('corners'));
             $prefix .= $this->colorizeTitle(' ' . $title . ' ', $titleColor);
             $prefix .= $this->colorize(']', $this->color('corners'));
-            $remainingGlyphs = array_slice($glyphs, $titleWidth);
-            $remainingTypes = array_slice($types, $titleWidth);
+            $remainingGlyphs = Arr::slice($glyphs, $titleWidth);
+            $remainingTypes = Arr::slice($types, $titleWidth);
 
             return $prefix
                 . $this->colorGlyphs($remainingGlyphs, $remainingTypes)
@@ -217,18 +220,18 @@ final class Border
             return $text;
         }
 
-        if (is_array($setting)) {
+        if (Arr::is($setting)) {
             $color = $setting['color'] ?? null;
             $styles = $setting['styles'] ?? [];
 
             return Ansi::colorize(
                 $text,
-                is_string($color) ? $color : null,
-                is_array($styles) ? $styles : []
+                Str::is($color) ? $color : null,
+                Arr::is($styles) ? $styles : []
             );
         }
 
-        return Ansi::colorize($text, is_string($setting) ? $setting : null);
+        return Ansi::colorize($text, Str::is($setting) ? $setting : null);
     }
 
     /**
@@ -249,7 +252,7 @@ final class Border
 
         $output = '';
         foreach ($matches[0] ?? [] as $token) {
-            if (str_starts_with($token, "\033")) {
+            if (Str::startsWith($token, "\033")) {
                 $output .= $token;
             } else {
                 $output .= $this->colorize($token, $setting);
