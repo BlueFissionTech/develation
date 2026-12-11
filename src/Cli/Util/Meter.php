@@ -13,6 +13,7 @@ use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Cli\Util\Support\UsesAnsiColors;
+use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\DevElation as Dev;
 
@@ -266,9 +267,8 @@ class Meter extends Obj implements IConfigurable
         $bar = $this->colorizeComponent(
             Str::repeat($filledChar, $filled),
             $this->colorSetting('filled')
-        ) . $this->colorizeComponent(
-            Str::repeat($remainingChar, $remaining),
-            $this->colorSetting('reserve')
+        ) . Ansi::dim(
+            Str::repeat($remainingChar, $remaining)
         );
 
         // Calculate and render overflow.
@@ -293,9 +293,8 @@ class Meter extends Obj implements IConfigurable
                 $this->colorSetting('overflow')
             );
 
-            $bar .= $this->colorizeComponent(
-                Str::repeat($remainingChar, $overflowRemaining),
-                $this->colorSetting('overflow')
+            $bar .= Ansi::dim(
+                Str::repeat($remainingChar, $overflowRemaining)
             );
         }
 
