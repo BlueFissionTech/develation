@@ -274,6 +274,7 @@ class Meter extends Obj implements IConfigurable
         // Calculate and render overflow.
         if ($showOverflow && $overflowWidth > 0 && $total > 0) {
             $overflow = Num::max(0, $currentValue - $total);
+            $hasOverflow = $overflow > 0;
 
             $overflowProgress = Num::min(1, $overflow / $total);
 
@@ -283,18 +284,33 @@ class Meter extends Obj implements IConfigurable
 
             $overflowRemaining = $overflowWidth - $overflowFilled;
 
-            $bar .= $this->colorizeComponent(
-                $boundaryChar,
-                $this->colorSetting('boundary')
-            );
+            // The boundary is active red when overflowing,
+            // otherwise it remains visible but dimmed.
+            $boundary = $hasOverflow
+                ? $this->colorizeComponent(
+                    $boundaryChar,
+                    $this->colorSetting('boundary')
+                )
+                : Ansi::dim($boundaryChar);
 
+            $bar .= $boundary;
+
+            // Filled overflow cells use the configured overflow color.
             $bar .= $this->colorizeComponent(
                 Str::repeat($filledChar, $overflowFilled),
                 $this->colorSetting('overflow')
             );
 
-            $bar .= Ansi::dim(
-                Str::repeat($remainingChar, $overflowRemaining)
+            // Remaining overflow cells retain the overflow color,
+            // but are dimmed to distinguish them from filled cells.
+            $bar .= $this->colorizeComponent(
+                Str::repeat($remainingChar, $overflowRemaining),
+                [
+                    'color' => Arr::is($this->colorSetting('overflow'))
+                        ? ($this->colorSetting('overflow')['color'] ?? null)
+                        : $this->colorSetting('overflow'),
+                    'styles' => ['dim'],
+                ]
             );
         }
 

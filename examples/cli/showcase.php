@@ -156,7 +156,7 @@ $console->writeln('Battery: ' . $battery->render());
 
 $console->writeln('Battery meter with overflow:');
 
-$battery->setCurrent(115);
+$battery->setCurrent(135);
 $console->writeln('Charging: ' . $battery->render());
 
 $console->writeln('Console::progress() facade:');

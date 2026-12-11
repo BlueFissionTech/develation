@@ -165,7 +165,10 @@ class Spinner extends Obj implements IConfigurable
             $this->colorSetting('spinner')
         );
 
-        $output = Str::make($label)->append(' ')->append($frame)->trim()->val();
+        $output = Str::make($label)->append(' ')
+            ->append($frame)
+            ->trim()
+            ->val();
         $output = Dev::apply('_out', $output);
         $this->trigger(Event::PROCESSED, new Meta(data: $output));
         Dev::do('_after', [$output, $this]);
@@ -189,7 +192,9 @@ class Spinner extends Obj implements IConfigurable
         $frames = Arr::make($this->getValue('frames'));
         $count = $frames->size();
         $index = (int)$this->getValue('index');
-        $index = $count > 0 ? Num::make($index)->plus(1)->int() % $count : 0;
+        $index = $count > 0 ? Num::make($index)
+            ->plus(1)
+            ->int() % $count : 0;
         $this->setValue('index', $index);
         $this->trigger(Event::CHANGE);
         return $this;
