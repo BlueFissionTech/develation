@@ -1,12 +1,14 @@
 <?php
+
 namespace BlueFission\Tests;
 
 use BlueFission\Cli\Util\Table;
+use BlueFission\Cli\Util\Support\Border;
 use BlueFission\Cli\Util\Support\BorderChars;
 
 class TableTest extends \PHPUnit\Framework\TestCase
 {
-    public function testRenderTable()
+    public function testRenderTable(): void
     {
         $headers = ['Name', 'Age'];
         $rows = [
@@ -28,21 +30,17 @@ class TableTest extends \PHPUnit\Framework\TestCase
 
     public function testRenderTableWithTitle(): void
     {
-        $table = new Table();
-
-        $output = $table->renderTable(
+        $output = (new Table())->renderTable(
             ['Name'],
             [['Ada']],
             ['title' => '1. Table Name', 'showTitle' => true]
         );
 
         $this->assertStringContainsString('[ 1. Table Name ]', $output);
-        $this->assertSame(
-            1,
-            count(array_filter(explode(PHP_EOL, $output), fn ($line) =>
-                str_contains($line, '[ 1. Table Name ]')
-            ))
-        );
+        $this->assertSame(1, count(array_filter(
+            explode(PHP_EOL, $output),
+            fn ($line) => str_contains($line, '[ 1. Table Name ]')
+        )));
     }
 
     public function testBorderStyleCanSuppressBorderCharacters(): void
@@ -50,11 +48,28 @@ class TableTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('', BorderChars::styled('horizontal', 'none'));
     }
 
+    public function testBorderRendersDoubleExteriorAndLightInteriorJunctions(): void
+    {
+        if (!BorderChars::supportsUnicode()) {
+            $this->markTestSkipped('Unicode terminal support is unavailable.');
+        }
+
+        $output = (new Border())->horizontal(
+            [4, 3],
+            1,
+            'top',
+            'double',
+            'light'
+        );
+
+        $this->assertStringContainsString('╤', $output);
+        $this->assertStringStartsWith('╔', $output);
+        $this->assertStringEndsWith('╗', $output);
+    }
+
     public function testVisibleWidthIgnoresAnsiSequences(): void
     {
-        $text = "\033[31mHello\033[0m";
-
-        $this->assertSame(5, Table::visibleWidth($text));
+        $this->assertSame(5, Table::visibleWidth("\033[31mHello\033[0m"));
     }
 
     public function testVisibleWidthHandlesWideCharacters(): void
