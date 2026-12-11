@@ -108,6 +108,17 @@ final class Border
         ) {
             $available = Arr::size($glyphs);
             $titlePrefixWidth = $title === '' ? 1 : 5;
+            $suffixCapacity = Num::max(
+                0,
+                $available - $titlePrefixWidth - 1
+            );
+            if (TerminalText::visibleWidth($titleSuffix) > $suffixCapacity) {
+                $titleSuffix = TerminalText::truncate(
+                    $titleSuffix,
+                    $suffixCapacity,
+                    ''
+                );
+            }
             $suffixWidth = TerminalText::visibleWidth($titleSuffix);
 
             // Keep the title at the left and reserve the suffix at the right.
