@@ -68,6 +68,24 @@ class Cursor extends Obj
         });
     }
 
+    /** Return the cursor's horizontal position as a native integer. */
+    public function x(): int
+    {
+        return (int)$this->field('x');
+    }
+
+    /** Return the cursor's vertical position as a native integer. */
+    public function y(): int
+    {
+        return (int)$this->field('y');
+    }
+
+    /** Return whether the cursor is visible. */
+    public function visible(): bool
+    {
+        return (bool)$this->field('visible');
+    }
+
     public function moveTo(int $x, int $y): self
     {
         Dev::do('_before', [$this, $x, $y]);
