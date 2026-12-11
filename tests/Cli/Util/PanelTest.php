@@ -315,8 +315,8 @@ class PanelTest extends TestCase
         ]);
         $lines = explode(PHP_EOL, $panel->render());
 
-        $this->assertStringContainsString(BlockChars::char('dark'), $lines[1]);
-        $this->assertStringContainsString(BlockChars::char('dark'), end($lines));
+        $this->assertStringContainsString((BlockChars::supportsUnicode() ? BlockChars::char('dark') : '#'), $lines[1]);
+        $this->assertStringContainsString((BlockChars::supportsUnicode() ? BlockChars::char('dark') : '#'), end($lines));
         $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
     }
 
