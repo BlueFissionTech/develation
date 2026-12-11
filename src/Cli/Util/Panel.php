@@ -295,7 +295,7 @@ class Panel extends Obj implements IConfigurable
             : [];
         $border = new Border($colors);
 
-        Arr::unshift(
+        array_unshift(
             $output,
             $border->horizontal(
                 [$innerWidth + ($padding * 2)],
