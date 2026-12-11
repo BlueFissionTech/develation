@@ -49,7 +49,7 @@ final class Border
             return '';
         }
 
-        if (!Arr::has($position, ['top', 'middle', 'bottom'], true)) {
+        if (!Arr::has(['top', 'middle', 'bottom'], $position, true)) {
             throw new \InvalidArgumentException("Invalid border position: {$position}");
         }
 
@@ -67,10 +67,10 @@ final class Border
             default => 'right',
         };
 
-        $left = Arr::has($position, ['top', 'bottom'], true)
+        $left = Arr::has(['top', 'bottom'], $position, true)
             ? BorderChars::styled($leftType, $exteriorStyle)
             : $this->junction('left', $interiorStyle, $exteriorStyle);
-        $right = Arr::has($position, ['top', 'bottom'], true)
+        $right = Arr::has(['top', 'bottom'], $position, true)
             ? BorderChars::styled($rightType, $exteriorStyle)
             : $this->junction('right', $interiorStyle, $exteriorStyle);
 
