@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../support.php';
 
-use BlueFission\Cli\Util\Console;
+use BlueFission\Cli\Console;
 use BlueFission\Cli\Util\Support\BlockAlphaNum;
 use BlueFission\Cli\Util\Support\BlockText;
 
