@@ -15,7 +15,7 @@ final class TerminalText
      * including hyperlinks terminated by BEL or ST.
      */
     private const TOKEN_PATTERN =
-        '~\e\[[0-?]*[ -/]*[@-~]'
+        '~\e\[[0-?]*[ -/]*[@-\\x7E]'
         . '|\e\](?:[^\a\e]|\e(?!\\\\))*(?:\a|\e\\\\)'
         . '|\X~us';
 
