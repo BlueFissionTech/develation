@@ -32,6 +32,17 @@ class BlockAlphaNumTest extends TestCase
         }
     }
 
+    public function testHeavySeparatesBlockForegroundFromItsBorderCharacterShadow(): void
+    {
+        $plain = BlockAlphaNum::glyph('A', 'heavy')['unicode'];
+        $shadowed = BlockAlphaNum::glyph('A', 'heavy', ['shadow' => true])['unicode'];
+
+        $this->assertSame(44, count(BlockAlphaNum::characters('heavy')));
+        $this->assertSame(1, preg_match('/[\\x{2500}-\\x{257F}]/u', implode('', $plain)));
+        $this->assertSame(1, preg_match('/[\\x{2500}-\\x{257F}]/u', implode('', $shadowed)));
+        $this->assertGreaterThan(count($plain), count($shadowed));
+    }
+
     public function testGlyphRowsAreProportionalOutsideCompact(): void
     {
         $compactA = BlockAlphaNum::glyph('A', 'compact')['ascii'];
