@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Tests\\Cli\\Util\\Support;
+namespace BlueFission\Tests\Cli\Util\Support;
 
-use BlueFission\\Cli\\Util\\Support\\BlockAlphaNum;
-use BlueFission\\Cli\\Util\\Support\\BlockText;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Cli\Util\Support\BlockAlphaNum;
+use BlueFission\Cli\Util\Support\BlockText;
+use PHPUnit\Framework\TestCase;
 
 class BlockTextTest extends TestCase
 {
@@ -28,7 +28,7 @@ class BlockTextTest extends TestCase
     public function testItRendersRowsAsANewlineDelimitedString(): void
     {
         $this->assertSame(
-            implode("\\n", BlockText::compose('A', 'compact', ['charset' => 'ascii'])),
+            implode("\n", BlockText::compose('A', 'compact', ['charset' => 'ascii'])),
             BlockText::render('A', 'compact', ['charset' => 'ascii'])
         );
     }
@@ -69,7 +69,7 @@ class BlockTextTest extends TestCase
 
     public function testItPreservesSourceLineBreaksAndLineSpacing(): void
     {
-        $rows = BlockText::compose("A\\nA", 'compact', ['charset' => 'ascii', 'line_spacing' => 2]);
+        $rows = BlockText::compose("A\nA", 'compact', ['charset' => 'ascii', 'line_spacing' => 2]);
         $this->assertCount(12, $rows);
         $this->assertSame('', $rows[5]);
         $this->assertSame('', $rows[6]);
@@ -100,11 +100,11 @@ class BlockTextTest extends TestCase
         try {
             BlockText::compose('A', 'compact', ['charcter_spacing' => 2]);
             $this->fail('Expected unknown option to be rejected.');
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             $this->assertStringContainsString('Unknown BlockText option', $exception->getMessage());
         }
 
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         BlockText::compose('A', 'compact', ['character_spacing' => -1]);
     }
 
@@ -113,17 +113,17 @@ class BlockTextTest extends TestCase
         try {
             BlockText::compose('A', 'compact', ['charset' => 'utf8']);
             $this->fail('Expected invalid charset to be rejected.');
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             $this->assertStringContainsString('charset', $exception->getMessage());
         }
 
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         BlockText::compose('A', 'missing');
     }
 
     public function testFallbackValidationUsesTheSelectedFamily(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         BlockText::compose('A', 'compact', ['fallback' => '~']);
     }
 }
