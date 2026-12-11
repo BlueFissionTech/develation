@@ -107,38 +107,52 @@ final class Border
         ) {
             $available = Arr::size($glyphs);
             $titlePrefixWidth = $title === '' ? 1 : 5;
+            $suffixWidth = TerminalText::visibleWidth($titleSuffix);
+
+            // Keep the title at the left and reserve the suffix at the right.
+            // One horizontal glyph remains between the suffix and right corner.
             $titleCapacity = Num::max(
                 0,
-                $available - $titlePrefixWidth - TerminalText::visibleWidth($titleSuffix)
+                $available - $titlePrefixWidth - $suffixWidth - ($titleSuffix !== '' ? 1 : 0)
             );
             if (TerminalText::visibleWidth($title) > $titleCapacity) {
                 $title = TerminalText::truncate($title, $titleCapacity, '');
             }
-            $titleWidth = $titlePrefixWidth
-                + TerminalText::visibleWidth($title)
-                + TerminalText::visibleWidth($titleSuffix);
 
-            // The title overlays the top rule; its label remains inside the border.
-            for ($i = 0; $i < $titleWidth && $i < $available; $i++) {
-                $glyphs[$i] = ' ';
-                $types[$i] = 'horizontal';
-            }
-
+            $titleWidth = $titlePrefixWidth + TerminalText::visibleWidth($title);
             $prefix = $this->colorize($left, $this->color('corners'));
-            $prefix .= $this->colorize(BorderChars::styled('horizontal', $horizontalStyle), $this->color('horizontal'));
+            $prefix .= $this->colorize(
+                BorderChars::styled('horizontal', $horizontalStyle),
+                $this->color('horizontal')
+            );
             if ($title !== '') {
                 $prefix .= $this->colorize('[', $this->color('corners'));
                 $prefix .= $this->colorizeTitle(' ' . $title . ' ', $titleColor);
                 $prefix .= $this->colorize(']', $this->color('corners'));
             }
-            if ($titleSuffix !== '') {
-                $prefix .= $this->colorize($titleSuffix, $this->color('corners'));
+
+            if ($titleSuffix === '') {
+                $remainingGlyphs = Arr::slice($glyphs, $titleWidth);
+                $remainingTypes = Arr::slice($types, $titleWidth);
+
+                return $prefix
+                    . $this->colorGlyphs($remainingGlyphs, $remainingTypes)
+                    . $this->colorize($right, $this->color('corners'));
             }
-            $remainingGlyphs = Arr::slice($glyphs, $titleWidth);
-            $remainingTypes = Arr::slice($types, $titleWidth);
+
+            $suffixStart = Num::max(
+                $titleWidth,
+                $available - $suffixWidth - 1
+            );
+            $middleGlyphs = Arr::slice($glyphs, $titleWidth, $suffixStart - $titleWidth);
+            $middleTypes = Arr::slice($types, $titleWidth, $suffixStart - $titleWidth);
+            $trailingGlyphs = Arr::slice($glyphs, $suffixStart + $suffixWidth);
+            $trailingTypes = Arr::slice($types, $suffixStart + $suffixWidth);
 
             return $prefix
-                . $this->colorGlyphs($remainingGlyphs, $remainingTypes)
+                . $this->colorGlyphs($middleGlyphs, $middleTypes)
+                . $this->colorize($titleSuffix, $this->color('corners'))
+                . $this->colorGlyphs($trailingGlyphs, $trailingTypes)
                 . $this->colorize($right, $this->color('corners'));
         }
 
