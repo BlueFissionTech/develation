@@ -323,7 +323,7 @@ class PanelTest extends TestCase
         $lines = explode(PHP_EOL, $panel->render());
 
         $this->assertSame(
-            TerminalText::visibleWidth($lines[0]) + 1,
+            TerminalText::visibleWidth($lines[0]),
             TerminalText::visibleWidth($lines[1])
         );
         $this->assertSame(
@@ -342,7 +342,11 @@ class PanelTest extends TestCase
 
         $this->assertStringContainsString($expectedGlyph, $lines[1]);
         $this->assertStringContainsString($expectedGlyph, end($lines));
-        $this->assertStringNotContainsString('##', implode(PHP_EOL, $lines));
+        if (BorderChars::supportsUnicode()) {
+            $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
+        } else {
+            $this->assertStringContainsString('#', implode(PHP_EOL, $lines));
+        }
     }
 
     public function testShadowCanBeDisabledAndRejectsUnknownStyles(): void
