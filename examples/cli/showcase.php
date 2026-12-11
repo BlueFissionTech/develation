@@ -25,7 +25,6 @@ use BlueFission\Cli\Util\StatusBar;
 use BlueFission\Cli\Util\Table;
 use BlueFission\Cli\Util\Meter;
 use BlueFission\Cli\Util\Support\BlockChars;
-use BlueFission\Cli\Util\Support\BlockText;
 
 $args = (new Args())
     ->addOptions([
@@ -52,9 +51,6 @@ $args = (new Args())
 $options = $args->options();
 $console = new Console();
 
-die(implode('', BlockText::compose('testing this', 'compact')));
-
-$console->writeln(implode('', BlockText::compose('testing this', 'compact')));
 
 
 if (!empty($options['help'])) {

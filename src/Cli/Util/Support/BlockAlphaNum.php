@@ -10,13 +10,12 @@ final class BlockAlphaNum
 
     private const BLOCK = "\u{2588}";
     private const ASCII_BLOCK = '#';
+    private const SHADOW = "\u{2591}";
+    private const ASCII_SHADOW = '.';
 
     /**
      * Compact glyphs are authored as five rows of three binary cells.
-     *
-     * A "1" is a filled cell and a "0" is an empty cell. Keeping the
-     * source representation independent of the terminal character set
-     * lets us produce equivalent Unicode and ASCII glyphs.
+     * Larger styles are derived from this stable source grid.
      */
     private const COMPACT = [
         ' ' => ['000', '000', '000', '000', '000'],
@@ -87,24 +86,35 @@ final class BlockAlphaNum
             'height' => 5,
             'cell_width' => 3,
             'spacing' => 1,
-            'description' => 'Compact geometric block lettering.',
+            'description' => 'Compact geometric lettering; the original 3-by-5 grid.',
+        ],
+        'solid' => [
+            'height' => 7,
+            'cell_width' => 5,
+            'spacing' => 1,
+            'description' => 'Larger filled lettering derived from the compact glyph grid.',
+        ],
+        'outline' => [
+            'height' => 7,
+            'cell_width' => 5,
+            'spacing' => 1,
+            'description' => 'Hollow, architectural lettering derived from the compact glyph grid.',
+        ],
+        'shadow' => [
+            'height' => 8,
+            'cell_width' => 6,
+            'spacing' => 1,
+            'description' => 'Filled lettering with a lower-right dimensional shadow.',
         ],
     ];
 
-    /**
-     * Return metadata for the fonts currently implemented.
-     */
     public static function fonts(): array
     {
         return self::FONTS;
     }
 
     /**
-     * Return a glyph definition containing Unicode and ASCII rows.
-     *
-     * The character is normalized to uppercase. Unsupported characters
-     * and unknown font names are deliberately treated differently:
-     * unsupported characters return null; unknown fonts throw.
+     * Return Unicode and ASCII rows for one character.
      */
     public static function glyph(string $character, string $font = 'compact'): ?array
     {
@@ -122,15 +132,27 @@ final class BlockAlphaNum
 
         $pattern = self::COMPACT[$character];
 
+        if ($font !== 'compact') {
+            $pattern = self::expandPattern($pattern);
+        }
+
+        if ($font === 'outline') {
+            $pattern = self::outlinePattern($pattern);
+        }
+
+        if ($font === 'shadow') {
+            return [
+                'unicode' => self::renderShadow($pattern, self::BLOCK, self::SHADOW),
+                'ascii' => self::renderShadow($pattern, self::ASCII_BLOCK, self::ASCII_SHADOW),
+            ];
+        }
+
         return [
             'unicode' => self::renderPattern($pattern, self::BLOCK),
             'ascii' => self::renderPattern($pattern, self::ASCII_BLOCK),
         ];
     }
 
-    /**
-     * Return all glyph definitions available in a font.
-     */
     public static function characters(string $font = 'compact'): array
     {
         $font = Str::lower($font);
@@ -148,22 +170,112 @@ final class BlockAlphaNum
         return $characters;
     }
 
-    /**
-     * Determine whether a character has a glyph in the requested font.
-     */
     public static function supports(string $character, string $font = 'compact'): bool
     {
         return self::glyph($character, $font) !== null;
     }
 
     /**
-     * Convert a binary cell pattern into rows using the requested block.
+     * Expand a 3-by-5 source glyph to a 5-by-7 display grid.
+     * Nearest-neighbor expansion preserves the original glyph vocabulary.
      */
+    private static function expandPattern(array $pattern): array
+    {
+        $rowMap = [0, 0, 1, 2, 2, 3, 4];
+        $columnMap = [0, 0, 1, 2, 2];
+        $expanded = [];
+
+        foreach ($rowMap as $sourceRow) {
+            $row = '';
+
+            foreach ($columnMap as $sourceColumn) {
+                $row .= $pattern[$sourceRow][$sourceColumn];
+            }
+
+            $expanded[] = $row;
+        }
+
+        return $expanded;
+    }
+
+    /**
+     * Keep only the perimeter of each expanded filled shape.
+     */
+    private static function outlinePattern(array $pattern): array
+    {
+        $height = count($pattern);
+        $width = strlen($pattern[0]);
+        $outlined = [];
+
+        foreach ($pattern as $rowIndex => $row) {
+            $result = '';
+
+            for ($column = 0; $column < $width; $column++) {
+                if ($row[$column] !== '1') {
+                    $result .= '0';
+                    continue;
+                }
+
+                $hasEmptyNeighbor = false;
+
+                foreach ([[0, -1], [0, 1], [-1, 0], [1, 0]] as [$rowOffset, $columnOffset]) {
+                    $neighborRow = $rowIndex + $rowOffset;
+                    $neighborColumn = $column + $columnOffset;
+
+                    if (
+                        $neighborRow < 0
+                        || $neighborRow >= $height
+                        || $neighborColumn < 0
+                        || $neighborColumn >= $width
+                        || $pattern[$neighborRow][$neighborColumn] === '0'
+                    ) {
+                        $hasEmptyNeighbor = true;
+                        break;
+                    }
+                }
+
+                $result .= $hasEmptyNeighbor ? '1' : '0';
+            }
+
+            $outlined[] = $result;
+        }
+
+        return $outlined;
+    }
+
     private static function renderPattern(array $pattern, string $block): array
     {
         return array_map(
             static fn (string $row): string => strtr($row, ['1' => $block, '0' => ' ']),
             $pattern
         );
+    }
+
+    /**
+     * Render the foreground at the origin and its shadow one cell down/right.
+     */
+    private static function renderShadow(array $pattern, string $block, string $shadow): array
+    {
+        $height = count($pattern) + 1;
+        $width = strlen($pattern[0]) + 1;
+        $grid = array_fill(0, $height, array_fill(0, $width, ' '));
+
+        foreach ($pattern as $rowIndex => $row) {
+            for ($column = 0; $column < strlen($row); $column++) {
+                if ($row[$column] === '1') {
+                    $grid[$rowIndex + 1][$column + 1] = $shadow;
+                }
+            }
+        }
+
+        foreach ($pattern as $rowIndex => $row) {
+            for ($column = 0; $column < strlen($row); $column++) {
+                if ($row[$column] === '1') {
+                    $grid[$rowIndex][$column] = $block;
+                }
+            }
+        }
+
+        return array_map(static fn (array $row): string => implode('', $row), $grid);
     }
 }
