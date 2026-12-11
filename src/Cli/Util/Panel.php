@@ -464,12 +464,18 @@ class Panel extends Obj implements IConfigurable
         // The bottom rule joins it with a lower-right corner.
         foreach ($lines as $index => $line) {
             if ($isOutline) {
+                // The upper-right cap replaces the first vertical segment.
                 $glyph = $index === 0
-                    ? $outlineChars['top']
+                    ? ($unicode ? '┐' : '+')
                     : $outlineChars['vertical'];
                 $lines[$index] = $line
                     . Str::repeat(' ', $depth - 1)
                     . $paint($glyph);
+                continue;
+            }
+
+            // Leave the top row clear so the extrusion reads as a drop shadow.
+            if ($index === 0) {
                 continue;
             }
 
@@ -481,19 +487,20 @@ class Panel extends Obj implements IConfigurable
         }
 
         if ($isOutline) {
-            // A single bottom rule starts with a left cap and meets the
-            // lower-right corner already drawn on the final panel row.
+            // Shift the lower edge one cell right; its corner meets the
+            // vertical edge at the same column.
             $bottom = $outlineChars['left']
-                . Str::repeat($outlineChars['horizontal'], max(0, $panelWidth - 1))
+                . Str::repeat($outlineChars['horizontal'], max(0, $panelWidth - 2))
                 . $outlineChars['corner'];
-            $lines[] = Str::repeat(' ', $depth - 1) . $paint($bottom);
+            $lines[] = Str::repeat(' ', $depth) . $paint($bottom);
         } else {
+            // The bottom extrusion also begins one cell in from the left.
             for ($offsetY = 0; $offsetY < $depth; $offsetY++) {
                 $shadow = '';
-                for ($x = 0; $x < $panelWidth + $depth; $x++) {
+                for ($x = 0; $x < $panelWidth + $depth - 1; $x++) {
                     $shadow .= $paint($sample($x, $panelHeight + $offsetY));
                 }
-                $lines[] = $shadow;
+                $lines[] = ' ' . $shadow;
             }
         }
 
