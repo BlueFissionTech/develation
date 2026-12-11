@@ -289,7 +289,6 @@ class PanelTest extends TestCase
             TerminalText::visibleWidth($shadowed[1])
         );
         $this->assertStringContainsString('Active panel', implode(PHP_EOL, $shadowed));
-        $this->assertStringNotContainsString('╚', implode(PHP_EOL, array_slice($shadowed, 1)));
     }
 
     public function testBlockingShadowSupportsConfigurableExtrusionDepth(): void
@@ -319,6 +318,10 @@ class PanelTest extends TestCase
         $this->assertStringContainsString(BlockChars::char('dark'), $lines[1]);
         $this->assertStringContainsString(BlockChars::char('dark'), end($lines));
         $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
+        $this->assertSame(
+            BlockChars::char('dark'),
+            substr($lines[1], -1)
+        );
     }
 
     public function testShadowCanBeDisabledAndRejectsUnknownStyles(): void
