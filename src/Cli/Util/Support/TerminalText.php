@@ -257,5 +257,4 @@ final class TerminalText
 
         return $output;
     }
-
 }
