@@ -40,15 +40,18 @@ class Table extends Obj implements IConfigurable
     protected $_config = [
         'columns' => '',
         'headers' => [],
+        'title' => '',
+        'showTitle' => false,
+        'border' => ['exterior' => 'light', 'interior' => 'light'],
         'truncate' => '',
         'fields' => [],
         'colors' => [
+            'title' => 'white',
             'border' => [
                 'horizontal' => 'gray',
                 'vertical' => 'gray',
                 'corners' => 'gray',
                 'intersections' => 'gray',
-                'title' => 'white',
             ],
         ],
     ];
@@ -134,7 +137,7 @@ class Table extends Obj implements IConfigurable
         );
 
         $borderStyles = Arr::make(
-            $options->hasKey('border') ? (array)$options['border'] : []
+            $options->hasKey('border') ? (array)$options['border'] : (array)($this->config('border') ?? [])
         );
         $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
         $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
