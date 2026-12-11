@@ -319,6 +319,39 @@ $console->writeln((new Panel(
     ['title' => 'Custom shadow', 'shadow' => ['....++++', '++....++', '########']]
 ))->render());
 
+$console->writeln('');
+$console->writeln((new Panel(
+    "This panel exposes its expanded state in the title border.\\nUse collapse(), expand(), or toggle() to change it.",
+    [
+        'title' => 'Collapsible panel',
+        'collapsible' => true,
+        'status' => 'EXPANDED',
+    ]
+))->render());
+
+$console->writeln('');
+$console->writeln((new Panel(
+    "This content is currently hidden.\\nThe title indicator shows the collapsed state.",
+    [
+        'title' => 'Collapsed panel',
+        'status' => 'READY',
+        'collapsible' => true,
+        'collapsed' => true,
+    ]
+))->render());
+
+$console->writeln('');
+$console->writeln((new Panel(
+    "Initialize terminal\\nLoad configuration\\nConnect to service\\nProcess records\\nValidate results\\nComplete operation",
+    [
+        'title' => 'Scrollable panel',
+        'height' => 3,
+        'scroll' => 'auto',
+        'scrollOffset' => 2,
+        'status' => '3 / 6',
+    ]
+))->render());
+
 // -----------------------------------------------------------------------------
 // 8. Final report and exit path
 // -----------------------------------------------------------------------------
