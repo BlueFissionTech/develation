@@ -43,7 +43,8 @@ final class Border
         string $interiorStyle = 'light',
         string $title = '',
         mixed $titleColor = null,
-        int $extraWidth = 0
+        int $extraWidth = 0,
+        string $titleSuffix = ''
     ): string {
         if (!$widths) {
             return '';
@@ -105,7 +106,9 @@ final class Border
             if (TerminalText::visibleWidth($title) > $titleCapacity) {
                 $title = TerminalText::truncate($title, $titleCapacity, '');
             }
-            $titleWidth = 5 + TerminalText::visibleWidth($title);
+            $titleWidth = 5
+                + TerminalText::visibleWidth($title)
+                + TerminalText::visibleWidth($titleSuffix);
 
             // The title overlays the top rule; its label remains inside the border.
             for ($i = 0; $i < $titleWidth && $i < $available; $i++) {
@@ -118,6 +121,9 @@ final class Border
             $prefix .= $this->colorize('[', $this->color('corners'));
             $prefix .= $this->colorizeTitle(' ' . $title . ' ', $titleColor);
             $prefix .= $this->colorize(']', $this->color('corners'));
+            if ($titleSuffix !== '') {
+                $prefix .= $this->colorize($titleSuffix, $this->color('corners'));
+            }
             $remainingGlyphs = Arr::slice($glyphs, $titleWidth);
             $remainingTypes = Arr::slice($types, $titleWidth);
 
