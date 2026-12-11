@@ -247,48 +247,102 @@ ART;
         }
         unset($line);
 
-        $occupied = [];
-        for ($column = 0; $column < $width; $column++) {
-            $occupied[$column] = false;
+        $characters = preg_split('//u', $characters, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $glyphCount = count($characters);
+        if ($glyphCount === 0) {
+            return [];
+        }
+
+        // A banner is not reliably separable by looking for completely blank
+        // columns: adjacent glyphs can touch on one or more rows. Instead,
+        // partition the full banner into the known number of glyphs, choosing
+        // boundaries with the least visual material crossing them.
+        $columnInk = [];
+        $prefixInk = [0];
+        for ($x = 0; $x < $width; $x++) {
+            $ink = 0;
             foreach ($lines as $line) {
-                if ($line[$column] !== ' ') {
-                    $occupied[$column] = true;
-                    break;
+                if ($line[$x] !== ' ') {
+                    $ink++;
+                }
+            }
+            $columnInk[$x] = $ink;
+            $prefixInk[] = $prefixInk[$x] + ($ink > 0 ? 1 : 0);
+        }
+
+        $infinity = PHP_INT_MAX;
+        $cost = array_fill(0, $glyphCount + 1, array_fill(0, $width + 1, $infinity));
+        $previous = array_fill(0, $glyphCount + 1, array_fill(0, $width + 1, null));
+        $cost[0][0] = 0;
+
+        for ($glyph = 1; $glyph <= $glyphCount; $glyph++) {
+            for ($finish = 1; $finish <= $width; $finish++) {
+                for ($start = $glyph - 1; $start < $finish; $start++) {
+                    if ($cost[$glyph - 1][$start] === $infinity) {
+                        continue;
+                    }
+                    // Every partition must contain at least one occupied column.
+                    if ($prefixInk[$finish] === $prefixInk[$start]) {
+                        continue;
+                    }
+
+                    $boundaryCost = 0;
+                    if ($start > 0) {
+                        $leftInk = $columnInk[$start - 1];
+                        $rightInk = $columnInk[$start];
+                        $boundaryCost = min($leftInk, $rightInk);
+                    }
+
+                    $candidate = $cost[$glyph - 1][$start] + $boundaryCost;
+                    if ($candidate < $cost[$glyph][$finish]) {
+                        $cost[$glyph][$finish] = $candidate;
+                        $previous[$glyph][$finish] = $start;
+                    }
                 }
             }
         }
 
-        $segments = [];
-        $start = null;
-        for ($column = 0; $column <= $width; $column++) {
-            $active = $column < $width && $occupied[$column];
-            if ($active && $start === null) {
-                $start = $column;
-            } elseif (!$active && $start !== null) {
-                $segment = [];
-                foreach ($lines as $line) {
-                    $segment[] = rtrim(implode('', array_slice($line, $start, $column - $start)));
-                }
-                $segments[] = $segment;
-                $start = null;
-            }
+        if ($cost[$glyphCount][$width] === $infinity) {
+            return [];
         }
 
-        $chars = preg_split('//u', $characters, -1, PREG_SPLIT_NO_EMPTY);
+        $bounds = [];
+        $finish = $width;
+        for ($glyph = $glyphCount; $glyph > 0; $glyph--) {
+            $start = $previous[$glyph][$finish];
+            if ($start === null) {
+                return [];
+            }
+            $bounds[] = [$start, $finish];
+            $finish = $start;
+        }
+        $bounds = array_reverse($bounds);
+
         $result = [];
-        foreach ($chars ?: [] as $index => $character) {
-            if (!isset($segments[$index])) {
+        foreach ($characters as $index => $character) {
+            [$start, $finish] = $bounds[$index];
+            $firstInk = null;
+            $lastInk = null;
+            for ($x = $start; $x < $finish; $x++) {
+                if ($columnInk[$x] > 0) {
+                    $firstInk ??= $x;
+                    $lastInk = $x;
+                }
+            }
+            if ($firstInk === null || $lastInk === null) {
                 continue;
             }
-            $glyph = $segments[$index];
-            $right = max(array_map(static function ($row) {
-                return preg_match_all('/./us', $row);
-            }, $glyph));
-            $result[$character] = array_map(static function ($row) use ($right) {
-                $length = preg_match_all('/./us', $row);
-                return $row . str_repeat(' ', max(0, $right - $length));
-            }, $glyph);
+
+            $glyph = [];
+            $glyphWidth = $lastInk - $firstInk + 1;
+            foreach ($lines as $line) {
+                $row = implode('', array_slice($line, $firstInk, $glyphWidth));
+                $rowLength = preg_match_all('/./us', $row);
+                $glyph[] = $row . str_repeat(' ', max(0, $glyphWidth - $rowLength));
+            }
+            $result[$character] = $glyph;
         }
+
         return $result;
     }
 
