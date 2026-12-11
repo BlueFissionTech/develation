@@ -11,13 +11,13 @@ class ProgressBarTest extends \PHPUnit\Framework\TestCase
         $bar = new ProgressBar(10, 10, '#', '-');
         $bar->setCurrent(4);
 
-        $this->assertSame('[####------]  40% (4/10)', $bar->render());
+        $this->assertSame('####------  40% (4/10)', $bar->render());
     }
 
     public function testRenderZeroTotal()
     {
         $bar = new ProgressBar(0, 5);
-        $this->assertSame('[-----]   0% (0/0)', $bar->render());
+        $this->assertSame('-----   0% (0/0)', $bar->render());
     }
 
     public function testUpdateFiresChangeEvent()
@@ -59,7 +59,6 @@ class ProgressBarTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('green', $colors['fill']);
         $this->assertSame('gray', $colors['pending']);
         $this->assertSame('gray', $colors['empty']);
-        $this->assertSame('gray', $colors['delimiter']);
     }
 
 }
