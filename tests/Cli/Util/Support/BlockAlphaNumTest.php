@@ -1,114 +1,91 @@
 <?php
 
-namespace BlueFission\Tests;
+namespace BlueFission\\Tests;
 
-use BlueFission\Cli\Util\Support\BlockAlphaNum;
+use BlueFission\\Cli\\Util\\Support\\BlockAlphaNum;
+use PHPUnit\\Framework\\TestCase;
 
-class BlockAlphaNumTest extends \PHPUnit\Framework\TestCase
+class BlockAlphaNumTest extends TestCase
 {
-    public function testAllFontMetadataIsAvailable(): void
+    public function testOnlyTheThreeRequestedFamiliesAreExposed(): void
     {
-        $fonts = BlockAlphaNum::fonts();
-
-        $this->assertSame(
-            ['compact', 'solid', 'outline', 'shadow'],
-            array_keys($fonts)
-        );
-
-        $this->assertSame([5, 7, 7, 8], array_column($fonts, 'height'));
-        $this->assertSame([3, 5, 5, 6], array_column($fonts, 'cell_width'));
+        $this->assertSame(['compact', 'heavy', 'wire'], array_keys(BlockAlphaNum::fonts()));
     }
 
-    public function testEveryFontContainsAlphabetDigitsAndPunctuation(): void
+    public function testCompactAlphanumericGlyphsAndExistingPunctuationAreAvailable(): void
     {
-        foreach (array_keys(BlockAlphaNum::fonts()) as $font) {
-            $characters = BlockAlphaNum::characters($font);
-
-            foreach (str_split('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') as $character) {
-                $this->assertArrayHasKey($character, $characters, "{$font}: {$character}");
-            }
-
-            foreach (str_split(' ., -:!?\'";+=/\\()[]#@&%') as $character) {
-                $this->assertArrayHasKey($character, $characters, "{$font}: {$character}");
-            }
+        foreach (str_split('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') as $character) {
+            $this->assertNotNull(BlockAlphaNum::glyph($character, 'compact'), $character);
+        }
+        foreach (str_split(".,-:!?'\";+=/\\()[]#@&%") as $character) {
+            $this->assertNotNull(BlockAlphaNum::glyph($character, 'compact'), $character);
         }
     }
 
-    public function testEveryGlyphHasUnicodeAndAsciiRowsMatchingFontMetrics(): void
+    public function testHeavyAndWireHaveTheirOwnCharacterCases(): void
     {
-        foreach (BlockAlphaNum::fonts() as $font => $metadata) {
-            foreach (BlockAlphaNum::characters($font) as $character => $glyph) {
-                $this->assertIsArray($glyph, "{$font}: missing glyph {$character}");
-
-                foreach (['unicode', 'ascii'] as $charset) {
-                    $this->assertCount(
-                        $metadata['height'],
-                        $glyph[$charset],
-                        "{$font}: {$charset} height for {$character}"
-                    );
-
-                    foreach ($glyph[$charset] as $row) {
-                        $width = $charset === 'unicode'
-                            ? preg_match_all('/./u', $row)
-                            : strlen($row);
-
-                        $this->assertSame(
-                            $metadata['cell_width'],
-                            $width,
-                            "{$font}: {$charset} width for {$character}"
-                        );
-                    }
-                }
-            }
+        foreach (str_split('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') as $character) {
+            $this->assertNotNull(BlockAlphaNum::glyph($character, 'heavy'), $character);
+        }
+        foreach (str_split('0123456789abcdefghijklmnopqrstuvwxyz') as $character) {
+            $this->assertNotNull(BlockAlphaNum::glyph($character, 'wire'), $character);
         }
     }
 
-    public function testUnicodeAndAsciiGlyphsUseTheirExpectedBlocks(): void
+    public function testGlyphRowsAreProportionalOutsideCompact(): void
     {
-        $glyph = BlockAlphaNum::glyph('A');
+        $compactA = BlockAlphaNum::glyph('A', 'compact')['ascii'];
+        $compactI = BlockAlphaNum::glyph('I', 'compact')['ascii'];
+        $heavyA = BlockAlphaNum::glyph('A', 'heavy')['ascii'];
+        $heavyI = BlockAlphaNum::glyph('I', 'heavy')['ascii'];
 
-        $this->assertStringContainsString("\u{2588}", implode('', $glyph['unicode']));
-        $this->assertStringContainsString('#', implode('', $glyph['ascii']));
-        $this->assertNotSame($glyph['unicode'], $glyph['ascii']);
+        $this->assertSame(strlen($compactA[0]), strlen($compactI[0]));
+        $this->assertNotSame(strlen($heavyA[0]), strlen($heavyI[0]));
     }
 
-    public function testFontStylesProduceDistinctGlyphs(): void
+    public function testCompactAndHeavyShadowVariantsAreOptIn(): void
     {
         $compact = BlockAlphaNum::glyph('A', 'compact');
-        $solid = BlockAlphaNum::glyph('A', 'solid');
-        $outline = BlockAlphaNum::glyph('A', 'outline');
-        $shadow = BlockAlphaNum::glyph('A', 'shadow');
+        $compactShadow = BlockAlphaNum::glyph('A', 'compact', ['shadow' => true]);
+        $heavy = BlockAlphaNum::glyph('A', 'heavy');
+        $heavyShadow = BlockAlphaNum::glyph('A', 'heavy', ['shadow' => true]);
 
-        $this->assertNotSame($compact['ascii'], $solid['ascii']);
-        $this->assertNotSame($solid['ascii'], $outline['ascii']);
-        $this->assertNotSame($solid['ascii'], $shadow['ascii']);
-        $this->assertStringContainsString('.', implode('', $shadow['ascii']));
+        $this->assertNotSame($compact['unicode'], $compactShadow['unicode']);
+        $this->assertNotSame($heavy['unicode'], $heavyShadow['unicode']);
+        $this->assertSame(
+            BlockAlphaNum::glyph('a', 'wire'),
+            BlockAlphaNum::glyph('A', 'wire')
+        );
+        $this->assertSame(
+            BlockAlphaNum::glyph('a', 'wire'),
+            BlockAlphaNum::glyph('a', 'wire', ['shadow' => true])
+        );
     }
 
-    public function testGlyphLookupIsCaseInsensitive(): void
+    public function testEveryGlyphHasUnicodeAndAsciiRows(): void
     {
-        $this->assertSame(BlockAlphaNum::glyph('A'), BlockAlphaNum::glyph('a'));
+        foreach (array_keys(BlockAlphaNum::fonts()) as $font) {
+            foreach (BlockAlphaNum::characters($font) as $character => $glyph) {
+                $this->assertArrayHasKey('unicode', $glyph, "{$font}: {$character}");
+                $this->assertArrayHasKey('ascii', $glyph, "{$font}: {$character}");
+                $this->assertNotEmpty($glyph['unicode'], "{$font}: {$character}");
+                $this->assertCount(count($glyph['unicode']), $glyph['ascii']);
+            }
+        }
     }
 
-    public function testUnsupportedCharactersReturnNull(): void
+    public function testUnsupportedCharactersReturnNullAndUnknownFontsThrow(): void
     {
         $this->assertNull(BlockAlphaNum::glyph('~'));
         $this->assertNull(BlockAlphaNum::glyph('AB'));
-    }
-
-    public function testSupportsReportsGlyphAvailability(): void
-    {
-        foreach (array_keys(BlockAlphaNum::fonts()) as $font) {
-            $this->assertTrue(BlockAlphaNum::supports('A', $font));
-            $this->assertTrue(BlockAlphaNum::supports(' ', $font));
-            $this->assertFalse(BlockAlphaNum::supports('~', $font));
-        }
-    }
-
-    public function testUnknownFontThrowsAnException(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
+        $this->expectException(\\InvalidArgumentException::class);
         BlockAlphaNum::glyph('A', 'unknown');
+    }
+
+    public function testSupportsReflectsFontCoverage(): void
+    {
+        $this->assertTrue(BlockAlphaNum::supports('A', 'compact'));
+        $this->assertTrue(BlockAlphaNum::supports('z', 'wire'));
+        $this->assertFalse(BlockAlphaNum::supports('~', 'heavy'));
     }
 }
