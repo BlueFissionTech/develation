@@ -3,55 +3,56 @@
 declare(strict_types=1);
 
 /**
- * Block text font specimen and composer demonstration.
+ * Block text family specimen.
  *
  * Run from the repository root:
  *   php examples/cli/block-text.php
- *   php examples/cli/block-text.php --font=compact --charset=ascii
- *   php examples/cli/block-text.php --font=shadow --charset=unicode
- *   php examples/cli/block-text.php --font=all --charset=both
+ *   php examples/cli/block-text.php --font=compact --charset=unicode --shadow
+ *   php examples/cli/block-text.php --font=heavy --charset=unicode
+ *   php examples/cli/block-text.php --font=wire --charset=ascii
  */
 
 require __DIR__ . '/../support.php';
 
-use BlueFission\Cli\Console;
-use BlueFission\Cli\Util\Support\BlockAlphaNum;
-use BlueFission\Cli\Util\Support\BlockText;
+use BlueFission\\Cli\\Console;
+use BlueFission\\Cli\\Util\\Support\\BlockAlphaNum;
+use BlueFission\\Cli\\Util\\Support\\BlockText;
 
 $font = 'all';
 $charset = 'both';
+$shadow = false;
 
 foreach (array_slice($argv, 1) as $argument) {
     if ($argument === '--help' || $argument === '-h') {
-        echo "Block text specimen\n";
-        echo "  --font=all|compact|solid|outline|shadow\n";
-        echo "  --charset=both|ascii|unicode\n";
+        echo "Block text specimen\\n";
+        echo "  --font=all|compact|heavy|wire\\n";
+        echo "  --charset=both|ascii|unicode\\n";
+        echo "  --shadow  Enable the Compact block shadow or Heavy border shadow\\n";
         exit(0);
     }
-
+    if ($argument === '--shadow') {
+        $shadow = true;
+        continue;
+    }
     if (str_starts_with($argument, '--font=')) {
         $font = substr($argument, 7);
         continue;
     }
-
     if (str_starts_with($argument, '--charset=')) {
         $charset = substr($argument, 10);
         continue;
     }
-
-    fwrite(STDERR, "Unknown option: {$argument}\n");
+    fwrite(STDERR, "Unknown option: {$argument}\\n");
     exit(2);
 }
 
 $fonts = BlockAlphaNum::fonts();
-
 if ($font !== 'all' && !isset($fonts[$font])) {
-    fwrite(STDERR, "Unknown font: {$font}\n");
+    fwrite(STDERR, "Unknown font: {$font}\\n");
     exit(2);
 }
-
 if (!in_array($charset, ['both', 'ascii', 'unicode'], true)) {
-    fwrite(STDERR, "Unknown charset: {$charset}\n");
+    fwrite(STDERR, "Unknown charset: {$charset}\\n");
     exit(2);
 }
 
@@ -60,52 +61,31 @@ $selectedFonts = $font === 'all' ? array_keys($fonts) : [$font];
 $charsets = $charset === 'both' ? ['unicode', 'ascii'] : [$charset];
 
 $console->writeln($console->color('DevElation Block Text Specimen', 'green', ['bold']));
-$console->writeln('Font metrics, glyph coverage, character spacing, word spacing, and multiline composition.');
-$console->writeln('Tip: use --font=compact --charset=ascii to inspect a narrow terminal-safe rendering.');
+$console->writeln('Compact is fixed-width; Heavy and Wire use proportional glyph widths.');
 
 $samples = [
     'Alphabet' => 'ABCDEFGHIJKLM NOPQRSTUVWXYZ',
     'Numbers' => '0123456789',
-    'Punctuation' => '.,-:!?\'";+=/\\()[]#@&%',
-    'Phrase' => 'HELLO, WORLD!',
+    'Punctuation' => ".,-:!?'\";+=/\\()[]#@&%",
+    'Phrase' => 'Hello, World!',
 ];
 
 foreach ($selectedFonts as $fontName) {
     $metadata = $fonts[$fontName];
-
     $console->writeln('');
     $console->writeln($console->color(strtoupper($fontName), 'cyan', ['bold']));
-    $console->writeln(sprintf(
-        '%d rows x %d columns | spacing %d | %s',
-        $metadata['height'],
-        $metadata['cell_width'],
-        $metadata['spacing'],
-        $metadata['description']
-    ));
+    $console->writeln($metadata['description']);
 
     foreach ($charsets as $selectedCharset) {
         $console->writeln('');
         $console->writeln($console->dim('Charset: ' . strtoupper($selectedCharset)));
-
         foreach ($samples as $label => $sample) {
             $console->writeln($label . ':');
             $console->writeln(BlockText::render($sample, $fontName, [
                 'charset' => $selectedCharset,
+                'shadow' => $shadow,
             ]));
         }
-
-        $console->writeln('Spacing specimen:');
-        $console->writeln(BlockText::render('A B C', $fontName, [
-            'charset' => $selectedCharset,
-            'character_spacing' => 2,
-            'word_spacing' => $metadata['cell_width'] + 1,
-        ]));
-
-        $console->writeln('Multiline specimen:');
-        $console->writeln(BlockText::render("LINE ONE\nLINE TWO", $fontName, [
-            'charset' => $selectedCharset,
-            'line_spacing' => 1,
-        ]));
     }
 }
 
