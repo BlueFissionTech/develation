@@ -20,8 +20,8 @@ final class TerminalText
         . '|\X~us';
 
     private const ANSI_PATTERN =
-        '~\e\[[0-?]*[ -/]*[@-~]'
-        . '|\e\](?:[^\a\e]|\e(?!\\\\))*(?:\a|\e\\\\)~s';
+        '#\e\[[0-?]*[ -/]*[@-~]'
+        . '|\e\](?:[^\a\e]|\e(?!\\))*(?:\a|\e\\)#s';
 
     public const RESET = "\033[0m";
 
