@@ -17,6 +17,16 @@ class BlockTextTest extends TestCase
         $this->assertSame('###', $rows[2]);
     }
 
+    public function testItComposesEverySupportedFontUsingItsOwnMetrics(): void
+    {
+        foreach (BlockAlphaNum::fonts() as $font => $metadata) {
+            $rows = BlockText::compose('A', $font, ['charset' => 'ascii']);
+
+            $this->assertCount($metadata['height'], $rows, $font);
+            $this->assertSame($metadata['cell_width'], strlen($rows[0]), $font);
+        }
+    }
+
     public function testItRendersRowsAsANewlineDelimitedString(): void
     {
         $this->assertSame(
