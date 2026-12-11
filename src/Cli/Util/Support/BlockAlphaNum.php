@@ -1,8 +1,8 @@
 <?php
 
-namespace BlueFission\\Cli\\Util\\Support;
+namespace BlueFission\Cli\Util\Support;
 
-use BlueFission\\Str;
+use BlueFission\Str;
 
 final class BlockAlphaNum
 {
@@ -71,7 +71,7 @@ final class BlockAlphaNum
         '+' => ['000', '010', '111', '010', '000'],
         '=' => ['000', '111', '000', '111', '000'],
         '/' => ['001', '001', '010', '100', '100'],
-        '\\\\' => ['100', '100', '010', '001', '001'],
+        '\\' => ['100', '100', '010', '001', '001'],
         '(' => ['001', '010', '010', '010', '001'],
         ')' => ['100', '010', '010', '010', '100'],
         '[' => ['110', '100', '100', '100', '110'],
@@ -111,7 +111,7 @@ final class BlockAlphaNum
         $font = Str::lower($font);
 
         if (!isset(self::FONTS[$font])) {
-            throw new \\InvalidArgumentException("Unknown block font: {$font}");
+            throw new \InvalidArgumentException("Unknown block font: {$font}");
         }
 
         $character = Str::upper($character);
@@ -136,7 +136,7 @@ final class BlockAlphaNum
         $font = Str::lower($font);
 
         if (!isset(self::FONTS[$font])) {
-            throw new \\InvalidArgumentException("Unknown block font: {$font}");
+            throw new \InvalidArgumentException("Unknown block font: {$font}");
         }
 
         $characters = [];
