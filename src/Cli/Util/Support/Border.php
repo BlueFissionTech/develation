@@ -100,13 +100,21 @@ final class Border
             $types[] = 'horizontal';
         }
 
-        if ($title !== '' && $position === 'top' && $glyphs && $exteriorStyle !== 'none') {
+        if (($title !== '' || $titleSuffix !== '')
+            && $position === 'top'
+            && $glyphs
+            && $exteriorStyle !== 'none'
+        ) {
             $available = Arr::size($glyphs);
-            $titleCapacity = Num::max(0, $available - 5);
+            $titlePrefixWidth = $title === '' ? 1 : 5;
+            $titleCapacity = Num::max(
+                0,
+                $available - $titlePrefixWidth - TerminalText::visibleWidth($titleSuffix)
+            );
             if (TerminalText::visibleWidth($title) > $titleCapacity) {
                 $title = TerminalText::truncate($title, $titleCapacity, '');
             }
-            $titleWidth = 5
+            $titleWidth = $titlePrefixWidth
                 + TerminalText::visibleWidth($title)
                 + TerminalText::visibleWidth($titleSuffix);
 
@@ -118,9 +126,11 @@ final class Border
 
             $prefix = $this->colorize($left, $this->color('corners'));
             $prefix .= $this->colorize(BorderChars::styled('horizontal', $horizontalStyle), $this->color('horizontal'));
-            $prefix .= $this->colorize('[', $this->color('corners'));
-            $prefix .= $this->colorizeTitle(' ' . $title . ' ', $titleColor);
-            $prefix .= $this->colorize(']', $this->color('corners'));
+            if ($title !== '') {
+                $prefix .= $this->colorize('[', $this->color('corners'));
+                $prefix .= $this->colorizeTitle(' ' . $title . ' ', $titleColor);
+                $prefix .= $this->colorize(']', $this->color('corners'));
+            }
             if ($titleSuffix !== '') {
                 $prefix .= $this->colorize($titleSuffix, $this->color('corners'));
             }
