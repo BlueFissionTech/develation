@@ -55,8 +55,12 @@ final class Border
             default => 'right',
         };
 
-        $left = BorderChars::styled($leftType, $exteriorStyle);
-        $right = BorderChars::styled($rightType, $exteriorStyle);
+        $left = in_array($position, ['top', 'bottom'], true)
+            ? BorderChars::styled($leftType, $exteriorStyle)
+            : $this->junction('left', $interiorStyle, $exteriorStyle);
+        $right = in_array($position, ['top', 'bottom'], true)
+            ? BorderChars::styled($rightType, $exteriorStyle)
+            : $this->junction('right', $interiorStyle, $exteriorStyle);
 
         $glyphs = [];
         $types = [];
@@ -79,23 +83,24 @@ final class Border
         }
 
         if ($title !== '' && $position === 'top' && $glyphs) {
-            $titleText = '[' . ' ' . $title . ' ' . ']';
-            $titleWidth = TerminalText::visibleWidth($titleText);
             $available = count($glyphs);
-
-            if ($titleWidth > $available) {
-                $titleText = TerminalText::truncate($titleText, $available, '');
-                $titleWidth = TerminalText::visibleWidth($titleText);
+            $titleCapacity = max(0, $available - 5);
+            if (TerminalText::visibleWidth($title) > $titleCapacity) {
+                $title = TerminalText::truncate($title, $titleCapacity, '');
             }
+            $titleWidth = 5 + TerminalText::visibleWidth($title);
 
-            // The title overlays the top rule; it never changes content widths.
+            // The title overlays the top rule; its label remains inside the border.
             for ($i = 0; $i < $titleWidth && $i < $available; $i++) {
                 $glyphs[$i] = ' ';
                 $types[$i] = 'horizontal';
             }
 
             $prefix = $this->colorize($left, $this->color('corners'));
-            $prefix .= $this->colorizeTitle('[ ' . $title . ' ]', $titleColor);
+            $prefix .= $this->colorize(BorderChars::styled('horizontal', $horizontalStyle), $this->color('horizontal'));
+            $prefix .= $this->colorize('[', $this->color('corners'));
+            $prefix .= $this->colorizeTitle(' ' . $title . ' ', $titleColor);
+            $prefix .= $this->colorize(']', $this->color('corners'));
             $remainingGlyphs = array_slice($glyphs, $titleWidth);
             $remainingTypes = array_slice($types, $titleWidth);
 
