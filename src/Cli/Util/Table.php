@@ -11,8 +11,7 @@ use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
-use BlueFission\Cli\Util\Support\Ansi;
-use BlueFission\Cli\Util\Support\BorderChars;
+use BlueFission\Cli\Util\Support\Border;
 use BlueFission\Cli\Util\Support\UsesAnsiColors;
 use BlueFission\Cli\Util\Support\TerminalText;
 use BlueFission\DevElation as Dev;
@@ -191,7 +190,10 @@ class Table extends Obj implements IConfigurable
         }
 
         if ($colCount > 0 && $title !== '') {
-            $widths[0] = (int)Num::max($widths[0], TerminalText::visibleWidth($title) + 4);
+            $widths[0] = (int)Num::max(
+                $widths[0],
+                TerminalText::visibleWidth($title) + 4
+            );
         }
 
         $lines = Arr::make();
@@ -261,29 +263,7 @@ class Table extends Obj implements IConfigurable
     }
 
     /**
-     * Resolve a border color setting.
-     *
-     * A single string applies to every border component.
-     * An array permits component-specific colors and styles.
-     */
-    protected function borderColor(string $component): mixed
-    {
-        $border = $this->colorSetting('border');
-
-        if (Arr::is($border)) {
-            return $border[$component] ?? null;
-        }
-
-        return $border;
-    }
-
-    /**
-     * Render a table boundary.
-     *
-     * Positions:
-     * - top:    ┌────┬────┐
-     * - middle: ├────┼────┤
-     * - bottom: └────┴────┘
+     * Render a table boundary through the shared Border renderer.
      */
     protected function borderLine(
         array $widths,
@@ -293,81 +273,21 @@ class Table extends Obj implements IConfigurable
         string $interiorStyle = 'light',
         string $title = ''
     ): string {
-        if (empty($widths)) {
-            return '';
-        }
+        $border = new Border($this->colorConfiguration()['border'] ?? []);
 
-        $horizontalStyle = $position === 'middle' ? $interiorStyle : $exteriorStyle;
-        $horizontal = BorderChars::styled('horizontal', $horizontalStyle);
-
-        $left = match ($position) {
-            'top' => BorderChars::styled('top_left', $exteriorStyle),
-            'bottom' => BorderChars::styled('bottom_left', $exteriorStyle),
-            default => BorderChars::styled('left', $interiorStyle),
-        };
-
-        $right = match ($position) {
-            'top' => BorderChars::styled('top_right', $exteriorStyle),
-            'bottom' => BorderChars::styled('bottom_right', $exteriorStyle),
-            default => BorderChars::styled('right', $interiorStyle),
-        };
-
-        $intersection = match ($position) {
-            'top' => BorderChars::styled('top', $interiorStyle),
-            'bottom' => BorderChars::styled('bottom', $interiorStyle),
-            default => BorderChars::styled('cross', $interiorStyle),
-        };
-
-        $horizontalColor = $this->borderColor('horizontal');
-        $verticalColor = $this->borderColor('corners');
-        $intersectionColor = $this->borderColor('intersections');
-
-        $parts = Arr::make();
-
-        foreach ($widths as $width) {
-            $length = (int)Num::make($padding)
-                ->times(2)
-                ->plus($width)
-                ->int();
-
-            $parts->push(
-                $this->colorizeComponent(
-                    Str::make($horizontal)
-                        ->repeat($length)
-                        ->val(),
-                    $horizontalColor
-                )
-            );
-        }
-
-        $titleSegment = '';
-        if ($title !== '' && $position === 'top') {
-            $titleSegment = $this->colorizeComponent($horizontal, $horizontalColor)
-                . $this->colorizeComponent('[', $verticalColor)
-                . $this->colorizeComponent(' ' . $title . ' ', $this->colorSetting('title'))
-                . $this->colorizeComponent(']', $verticalColor)
-                . $this->colorizeComponent($horizontal, $horizontalColor);
-
-            $firstLength = (int)Num::make($padding)->times(2)->plus($widths[0])->int();
-            $remaining = max(0, $firstLength - TerminalText::visibleWidth(
-                $horizontal . '[ ' . $title . ' ]' . $horizontal
-            ));
-            $parts[0] = $this->colorizeComponent(
-                Str::make($horizontal)->repeat($remaining)->val(),
-                $horizontalColor
-            );
-        }
-
-        return $this->colorizeComponent($left, $verticalColor)
-            . $titleSegment
-            . $parts->join(
-                $this->colorizeComponent($intersection, $intersectionColor)
-            )->val()
-            . $this->colorizeComponent($right, $verticalColor);
+        return $border->horizontal(
+            $widths,
+            $padding,
+            $position,
+            $exteriorStyle,
+            $interiorStyle,
+            $title,
+            $this->colorSetting('title')
+        );
     }
 
     /**
-     * Render a table row.
+     * Render a table row using the shared vertical border renderer.
      */
     protected function rowLine(
         array $row,
@@ -381,38 +301,25 @@ class Table extends Obj implements IConfigurable
 
         foreach ($row as $index => $cell) {
             $text = (string)$cell;
-
-            $visible = TerminalText::visibleWidth($text);
-
-            $width = $widths[$index];
-
             $alignment = $align->hasKey($index)
                 ? (string)$align[$index]
                 : 'left';
 
-            $text = TerminalText::pad(
-                $text,
-                $width,
-                $alignment
-            );
+            $text = TerminalText::pad($text, $widths[$index], $alignment);
 
             $parts->push(
                 Str::make(' ')
                     ->repeat($padding)
                     ->append($text)
-                    ->append(
-                        Str::make(' ')->repeat($padding)
-                    )
+                    ->append(Str::make(' ')->repeat($padding))
                     ->val()
             );
         }
 
-        $outerVertical = BorderChars::styled('vertical', $exteriorStyle);
-        $innerVertical = BorderChars::styled('vertical', $interiorStyle);
-        $verticalColor = $this->borderColor('vertical');
+        $border = new Border($this->colorConfiguration()['border'] ?? []);
 
-        return $this->colorizeComponent($outerVertical, $verticalColor)
-            . $parts->join($this->colorizeComponent($innerVertical, $verticalColor))->val()
-            . $this->colorizeComponent($outerVertical, $verticalColor);
+        return $border->vertical(true, $exteriorStyle)
+            . $parts->join($border->vertical(false, $interiorStyle))->val()
+            . $border->vertical(true, $exteriorStyle);
     }
 }
