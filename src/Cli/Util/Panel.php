@@ -108,7 +108,10 @@ class Panel extends Obj implements IConfigurable
      */
     public function collapse(): static
     {
-        $this->config(['collapsed' => true]);
+        $this->config([
+            'collapsible' => true,
+            'collapsed' => true,
+        ]);
 
         return $this;
     }
