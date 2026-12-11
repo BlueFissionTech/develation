@@ -38,7 +38,15 @@ class BlockAlphaNumTest extends \PHPUnit\Framework\TestCase
 
             foreach (['unicode', 'ascii'] as $charset) {
                 foreach ($glyph[$charset] as $row) {
-                    $this->assertSame(3, strlen($row), "{$charset} row width for {$character}");
+                    $width = $charset === 'unicode'
+                        ? preg_match_all('/./u', $row)
+                        : strlen($row);
+
+                    $this->assertSame(
+                        3,
+                        $width,
+                        "{$charset} row width for {$character}"
+                    );
                 }
             }
         }
@@ -48,7 +56,9 @@ class BlockAlphaNumTest extends \PHPUnit\Framework\TestCase
     {
         $glyph = BlockAlphaNum::glyph('A');
 
-        $this->assertContains("\u{2588}", $glyph['unicode']);
+        $this->assertStringContainsString("\u{2588}", implode('', $glyph['unicode']));
+        $this->assertStringContainsString('#', implode('', $glyph['ascii']));
+        $this->assertNotSame($glyph['unicode'], $glyph['ascii']);
         $this->assertContains('#', $glyph['ascii']);
         $this->assertNotSame($glyph['unicode'], $glyph['ascii']);
     }
