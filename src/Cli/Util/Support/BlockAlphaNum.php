@@ -151,7 +151,10 @@ ART;
             return self::$glyphs;
         }
 
-        $compact = self::splitBanner(self::COMPACT_ART, '0123456789ABCDEFGHIJKLM NOPQRSTUVWXYZ');
+        $compactLines = explode("\n", self::COMPACT_ART);
+        $compact = self::splitBanner(implode("\n", array_slice($compactLines, 0, 5)), '0123456789');
+        $compact += self::splitBanner(implode("\n", array_slice($compactLines, 5, 5)), 'ABCDEFGHIJKLM');
+        $compact += self::splitBanner(implode("\n", array_slice($compactLines, 10, 5)), 'NOPQRSTUVWXYZ');
         $heavy = [];
         $heavy += self::splitBanner(self::HEAVY_DIGITS, '0123456789');
         $heavy += self::splitBanner(self::HEAVY_ALPHA_1, 'ABCDEFGHIJKLM');
