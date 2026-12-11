@@ -320,6 +320,6 @@ class Table extends Obj implements IConfigurable
 
         return $border->vertical($exteriorStyle)
             . $parts->join($border->vertical($interiorStyle))->val()
-            . $border->vertical(true, $exteriorStyle);
+            . $border->vertical($exteriorStyle);
     }
 }
