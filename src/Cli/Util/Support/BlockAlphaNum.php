@@ -75,6 +75,24 @@ ART;
 /___/                                                       /_/           /_/
 ART;
 
+    private const HEAVY_PUNCTUATION = <<<'ART'
+         ██╗    ██╗    ██╗██████╗           ██╗   ██╗██╗
+         ╚═╝    ╚═╝    ██║╚════██╗          ██║   ██║██║
+                       ██║   ███╔╝███████╗  ╚═╝   ╚═╝╚═╝
+   ██╗   ██╗    ██╗    ╚═╝   ╚═██╗╚══════╝
+   ╚═╝   ██║    ╚═╝    ██╗    ███╔╝
+        ██╔╝          ██╔╝    ╚══╝
+ART;
+
+    private const WIRE_PUNCTUATION = <<<'ART'
+                        __     _____              __   __
+                       / /    /__  /             / /  / /
+         _      _     / /      / _/    ______   /_/  /_/
+   _    (_)    (_)   /_/      /_/     /_____/
+  (_)    _     _     _        _
+        (_)   /_/   (_)
+ART;
+
     private const WIRE_ALPHA_3 = <<<'ART'
             __
    _____   / /_    __  __   _   __   _      __   _  __   __  __   ____
@@ -192,22 +210,10 @@ ART;
             ' ' => ['   ', '   ', '   ', '   ', '   '],
         ];
 
-        // Wire punctuation is kept as authored ASCII line-art.
-        $wire += [
-            '.' => ['   ', '   ', '   ', '   ', '   ', ' _ '],
-            ':' => ['   ', '   ', ' _ ', '   ', ' (_) ', '   '],
-            ';' => ['   ', '   ', ' _ ', '   ', ' (_) ', '   '],
-            '!' => ['   ', '   ', ' / ', ' / ', ' _ ', '   '],
-            '?' => ['   ', '   ', '___', '   ', ' _ ', '   '],
-            '-' => ['   ', '   ', '___', '   ', '   ', '   '],
-            '"' => ['   ', '   ', ' / /', '   ', '   ', '   '],
-            ' ' => ['     ', '     ', '     ', '     ', '     ', '     '],
-        ];
+        $heavy += self::splitBanner(self::HEAVY_PUNCTUATION, ".;:!?-'\"");
 
-        // Heavy punctuation is intentionally independent from the Compact set.
-        foreach (['.' => [' ', ' ', ' ', ' ', '██', '██'], ':' => [' ', '██', ' ', '██', ' ', ' '], ';' => [' ', '██', ' ', '██', '██', ' '], '!' => ['██', '██', '██', ' ', '██', ' '], '?' => ['████', '   ██', '  ██', ' ', '  ██', ' '], '-' => ['     ', '     ', '█████', '     ', '     ', '     '], "'" => ['██', '██', ' ', ' ', ' ', ' '], '"' => ['██ ██', '██ ██', '     ', '     ', '     ', '     ']] as $char => $rows) {
-            $heavy[$char] = $rows;
-        }
+        // Wire punctuation is a separate authored ASCII banner.
+        $wire += self::splitBanner(self::WIRE_PUNCTUATION, ".:;!?-\"");
 
         self::$glyphs = ['compact' => $compact, 'heavy' => $heavy, 'wire' => $wire];
         return self::$glyphs;
