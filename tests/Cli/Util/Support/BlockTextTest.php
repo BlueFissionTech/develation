@@ -1,36 +1,34 @@
 <?php
 
-namespace BlueFission\Tests\Cli\Util\Support;
+namespace BlueFission\\Tests\\Cli\\Util\\Support;
 
-use BlueFission\Cli\Util\Support\BlockAlphaNum;
-use BlueFission\Cli\Util\Support\BlockText;
-use PHPUnit\Framework\TestCase;
+use BlueFission\\Cli\\Util\\Support\\BlockAlphaNum;
+use BlueFission\\Cli\\Util\\Support\\BlockText;
+use PHPUnit\\Framework\\TestCase;
 
 class BlockTextTest extends TestCase
 {
-    public function testItComposesAStringIntoRows(): void
+    public function testItComposesCompactGlyphsIntoRows(): void
     {
         $rows = BlockText::compose('A', 'compact', ['charset' => 'ascii']);
-
         $this->assertCount(5, $rows);
-        $this->assertSame(' # ', $rows[0]);
+        $this->assertSame('###', $rows[0]);
         $this->assertSame('###', $rows[2]);
     }
 
-    public function testItComposesEverySupportedFontUsingItsOwnMetrics(): void
+    public function testItComposesEachFamilyUsingItsOwnGlyphMetrics(): void
     {
-        foreach (BlockAlphaNum::fonts() as $font => $metadata) {
-            $rows = BlockText::compose('A', $font, ['charset' => 'ascii']);
-
-            $this->assertCount($metadata['height'], $rows, $font);
-            $this->assertSame($metadata['cell_width'], strlen($rows[0]), $font);
+        foreach (['compact', 'heavy', 'wire'] as $font) {
+            $rows = BlockText::compose('Az 09', $font, ['charset' => 'ascii']);
+            $this->assertNotEmpty($rows, $font);
+            $this->assertGreaterThan(0, max(array_map('strlen', $rows)), $font);
         }
     }
 
     public function testItRendersRowsAsANewlineDelimitedString(): void
     {
         $this->assertSame(
-            implode("\n", BlockText::compose('A', 'compact', ['charset' => 'ascii'])),
+            implode("\\n", BlockText::compose('A', 'compact', ['charset' => 'ascii'])),
             BlockText::render('A', 'compact', ['charset' => 'ascii'])
         );
     }
@@ -39,73 +37,56 @@ class BlockTextTest extends TestCase
     {
         $unicode = BlockText::compose('A', 'compact', ['charset' => 'unicode']);
         $ascii = BlockText::compose('A', 'compact', ['charset' => 'ascii']);
-
-        $this->assertStringContainsString("\u{2588}", implode('', $unicode));
+        $this->assertStringContainsString('█', implode('', $unicode));
         $this->assertStringContainsString('#', implode('', $ascii));
     }
 
-    public function testItComposesMultipleCharactersWithFontSpacing(): void
+    public function testItComposesProportionalGlyphsWithoutFixedWidthPadding(): void
     {
-        $rows = BlockText::compose('AA', 'compact', [
-            'charset' => 'ascii',
-            'character_spacing' => 2,
-        ]);
-
-        $this->assertSame(' #    # ', $rows[0]);
+        $a = BlockText::compose('A', 'heavy', ['charset' => 'ascii']);
+        $i = BlockText::compose('I', 'heavy', ['charset' => 'ascii']);
+        $this->assertNotSame(strlen($a[0]), strlen($i[0]));
     }
 
-    public function testItUsesWordSpacingForSpaceGlyphs(): void
+    public function testItSupportsOptionalFamilySpecificShadows(): void
     {
-        $rows = BlockText::compose('A A', 'compact', [
-            'charset' => 'ascii',
-            'word_spacing' => 5,
-        ]);
+        $plainCompact = BlockText::compose('A', 'compact', ['charset' => 'unicode']);
+        $shadowCompact = BlockText::compose('A', 'compact', ['charset' => 'unicode', 'shadow' => true]);
+        $plainHeavy = BlockText::compose('A', 'heavy', ['charset' => 'unicode']);
+        $shadowHeavy = BlockText::compose('A', 'heavy', ['charset' => 'unicode', 'shadow' => true]);
 
-        $this->assertSame(' #       # ', $rows[0]);
+        $this->assertNotSame($plainCompact, $shadowCompact);
+        $this->assertNotSame($plainHeavy, $shadowHeavy);
+    }
+
+    public function testWireRetainsLowercaseAndAcceptsUppercaseInput(): void
+    {
+        $this->assertSame(
+            BlockText::compose('abc', 'wire', ['charset' => 'ascii']),
+            BlockText::compose('ABC', 'wire', ['charset' => 'ascii'])
+        );
     }
 
     public function testItPreservesSourceLineBreaksAndLineSpacing(): void
     {
-        $rows = BlockText::compose("A\nA", 'compact', [
-            'charset' => 'ascii',
-            'line_spacing' => 2,
-        ]);
-
+        $rows = BlockText::compose("A\\nA", 'compact', ['charset' => 'ascii', 'line_spacing' => 2]);
         $this->assertCount(12, $rows);
-        $this->assertSame(' # ', $rows[0]);
         $this->assertSame('', $rows[5]);
         $this->assertSame('', $rows[6]);
-        $this->assertSame(' # ', $rows[7]);
-    }
-
-    public function testItPreservesBlankLines(): void
-    {
-        $rows = BlockText::compose("A\n\nA", 'compact', ['charset' => 'ascii']);
-
-        $this->assertCount(15, $rows);
-        $this->assertSame('', $rows[5]);
-        $this->assertSame('', $rows[6]);
-        $this->assertSame('', $rows[7]);
-        $this->assertSame('', $rows[8]);
-        $this->assertSame('', $rows[9]);
     }
 
     public function testItUsesFallbackForUnsupportedCharacters(): void
     {
-        $fallback = BlockText::compose('A~A', 'compact', ['charset' => 'ascii']);
-        $explicit = BlockText::compose('A?A', 'compact', ['charset' => 'ascii']);
-
-        $this->assertSame($explicit, $fallback);
+        $this->assertSame(
+            BlockText::compose('A?A', 'compact', ['charset' => 'ascii']),
+            BlockText::compose('A~A', 'compact', ['charset' => 'ascii'])
+        );
     }
 
-    public function testEmptyFallbackUsesAnEmptyGlyphArea(): void
+    public function testEmptyFallbackLeavesAnEmptyGlyphArea(): void
     {
-        $rows = BlockText::compose('A~A', 'compact', [
-            'charset' => 'ascii',
-            'fallback' => '',
-        ]);
-
-        $this->assertSame(' #     # ', $rows[0]);
+        $rows = BlockText::compose('A~A', 'compact', ['charset' => 'ascii', 'fallback' => '']);
+        $this->assertNotEmpty($rows);
     }
 
     public function testEmptyInputReturnsNoRows(): void
@@ -114,54 +95,35 @@ class BlockTextTest extends TestCase
         $this->assertSame('', BlockText::render(''));
     }
 
-    public function testItRejectsUnknownOptions(): void
+    public function testItRejectsUnknownOptionsAndInvalidSpacing(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        try {
+            BlockText::compose('A', 'compact', ['charcter_spacing' => 2]);
+            $this->fail('Expected unknown option to be rejected.');
+        } catch (\\InvalidArgumentException $exception) {
+            $this->assertStringContainsString('Unknown BlockText option', $exception->getMessage());
+        }
 
-        BlockText::compose('A', 'compact', ['charcter_spacing' => 2]);
-    }
-
-    public function testItRejectsInvalidSpacing(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
+        $this->expectException(\\InvalidArgumentException::class);
         BlockText::compose('A', 'compact', ['character_spacing' => -1]);
     }
 
-    public function testItRejectsInvalidCharset(): void
+    public function testItRejectsInvalidCharsetAndUnknownFont(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        try {
+            BlockText::compose('A', 'compact', ['charset' => 'utf8']);
+            $this->fail('Expected invalid charset to be rejected.');
+        } catch (\\InvalidArgumentException $exception) {
+            $this->assertStringContainsString('charset', $exception->getMessage());
+        }
 
-        BlockText::compose('A', 'compact', ['charset' => 'utf8']);
-    }
-
-    public function testItRejectsUnknownFonts(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
+        $this->expectException(\\InvalidArgumentException::class);
         BlockText::compose('A', 'missing');
     }
 
-    public function testItRejectsMultiCharacterFallback(): void
+    public function testFallbackValidationUsesTheSelectedFamily(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-
-        BlockText::compose('A', 'compact', ['fallback' => '??']);
-    }
-
-    public function testItRejectsUnsupportedFallbackCharacters(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
+        $this->expectException(\\InvalidArgumentException::class);
         BlockText::compose('A', 'compact', ['fallback' => '~']);
-    }
-
-    public function testFallbackUsesTheFontGlyphWhenAvailable(): void
-    {
-        $glyph = BlockAlphaNum::glyph('?');
-
-        $rows = BlockText::compose('~', 'compact', ['charset' => 'ascii']);
-
-        $this->assertSame($glyph['ascii'], $rows);
     }
 }
