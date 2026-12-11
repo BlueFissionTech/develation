@@ -92,11 +92,12 @@ class PanelTest extends TestCase
         $panel = new Panel('Body', ['status' => 'Ready']);
         $lines = explode(PHP_EOL, $panel->render());
 
-        $this->assertStringContainsString('[Ready]', $lines[count($lines) - 2]);
+        $this->assertStringContainsString('[Ready]', end($lines));
         $this->assertSame(
             TerminalText::visibleWidth($lines[0]),
-            TerminalText::visibleWidth($lines[count($lines) - 2])
+            TerminalText::visibleWidth(end($lines))
         );
+        $this->assertCount(3, $lines);
     }
 
     public function testRendersFooterSeparatedByItsOwnBorder(): void
@@ -110,8 +111,11 @@ class PanelTest extends TestCase
 
         $this->assertStringContainsString('Body', $lines[1]);
         $this->assertStringContainsString('Footer text', $lines[3]);
-        $expectedRule = BorderChars::supportsUnicode() ? '═' : '-';
+        $expectedRule = BorderChars::supportsUnicode() ? '─' : '-';
         $this->assertStringContainsString($expectedRule, $lines[2]);
+        $this->assertStringStartsWith(BorderChars::supportsUnicode() ? '├' : '+', $lines[2]);
+        $this->assertStringEndsWith(BorderChars::supportsUnicode() ? '┤' : '+', $lines[2]);
+        $this->assertStringNotContainsString(BorderChars::supportsUnicode() ? '│├' : '|+', $lines[2]);
     }
 
     public function testFooterAndStatusCanRenderUtilityObjects(): void
@@ -234,7 +238,7 @@ class PanelTest extends TestCase
         $this->assertStringContainsString($indicator, $lines[0]);
         $this->assertStringNotContainsString('Sensitive body content', $output);
         $this->assertStringContainsString('Footer remains', $output);
-        $this->assertStringContainsString('[Ready]', $output);
+        $this->assertStringContainsString('[Ready]', end($lines));
         $this->assertSame(3, count($lines));
         $this->assertStringNotContainsString('Body', $lines[1]);
         $this->assertStringNotContainsString('═', $lines[1]);
@@ -258,10 +262,11 @@ class PanelTest extends TestCase
         $this->assertCount(3, $lines);
         $this->assertStringContainsString('First visible line', $lines[1]);
         $this->assertStringNotContainsString('Second hidden line', $lines[1]);
-        $this->assertStringContainsString('[READY]', $lines[1]);
+        $this->assertStringContainsString('[READY]', end($lines));
+        $this->assertStringNotContainsString('[READY]', $lines[1]);
     }
 
-    public function testExpandedPanelSharesStatusWithFinalFooterLine(): void
+    public function testExpandedPanelRendersStatusOnBottomBorderAfterFooter(): void
     {
         $panel = new Panel('Body', [
             'width' => 40,
@@ -274,8 +279,8 @@ class PanelTest extends TestCase
         $this->assertCount(6, $lines);
         $this->assertStringContainsString('Footer first', $lines[3]);
         $this->assertStringContainsString('Footer final', $lines[4]);
-        $this->assertStringContainsString('[READY]', $lines[4]);
-        $this->assertStringNotContainsString('[READY]', end($lines));
+        $this->assertStringNotContainsString('[READY]', $lines[4]);
+        $this->assertStringContainsString('[READY]', end($lines));
     }
 
     public function testFooterStatusTruncatesFooterTextToKeepStatusRightAligned(): void
@@ -289,12 +294,14 @@ class PanelTest extends TestCase
         $lines = explode(PHP_EOL, $panel->render());
         $footerLine = $lines[3];
 
-        $this->assertStringContainsString('[READY]', $footerLine);
+        $this->assertStringNotContainsString('[READY]', $footerLine);
         $this->assertSame(20, TerminalText::visibleWidth($footerLine));
         $this->assertStringNotContainsString(
             'A substantially longer footer line',
             $footerLine
         );
+        $this->assertStringContainsString('[READY]', end($lines));
+        $this->assertSame(20, TerminalText::visibleWidth(end($lines)));
     }
 
     public function testCollapseExpandAndToggleMethodsChangeState(): void
