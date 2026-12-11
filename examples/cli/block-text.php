@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/../support.php';
 
-use BlueFission\\Cli\\Console;
-use BlueFission\\Cli\\Util\\Support\\BlockAlphaNum;
-use BlueFission\\Cli\\Util\\Support\\BlockText;
+use BlueFission\Cli\Console;
+use BlueFission\Cli\Util\Support\BlockAlphaNum;
+use BlueFission\Cli\Util\Support\BlockText;
 
 $font = 'all';
 $charset = 'both';
@@ -24,10 +24,10 @@ $shadow = false;
 
 foreach (array_slice($argv, 1) as $argument) {
     if ($argument === '--help' || $argument === '-h') {
-        echo "Block text specimen\\n";
-        echo "  --font=all|compact|heavy|wire\\n";
-        echo "  --charset=both|ascii|unicode\\n";
-        echo "  --shadow  Enable the Compact block shadow or Heavy border shadow\\n";
+        echo "Block text specimen\n";
+        echo "  --font=all|compact|heavy|wire\n";
+        echo "  --charset=both|ascii|unicode\n";
+        echo "  --shadow  Enable the Compact block shadow or Heavy border shadow\n";
         exit(0);
     }
     if ($argument === '--shadow') {
@@ -42,17 +42,17 @@ foreach (array_slice($argv, 1) as $argument) {
         $charset = substr($argument, 10);
         continue;
     }
-    fwrite(STDERR, "Unknown option: {$argument}\\n");
+    fwrite(STDERR, "Unknown option: {$argument}\n");
     exit(2);
 }
 
 $fonts = BlockAlphaNum::fonts();
 if ($font !== 'all' && !isset($fonts[$font])) {
-    fwrite(STDERR, "Unknown font: {$font}\\n");
+    fwrite(STDERR, "Unknown font: {$font}\n");
     exit(2);
 }
 if (!in_array($charset, ['both', 'ascii', 'unicode'], true)) {
-    fwrite(STDERR, "Unknown charset: {$charset}\\n");
+    fwrite(STDERR, "Unknown charset: {$charset}\n");
     exit(2);
 }
 
@@ -66,7 +66,7 @@ $console->writeln('Compact is fixed-width; Heavy and Wire use proportional glyph
 $samples = [
     'Alphabet' => 'ABCDEFGHIJKLM NOPQRSTUVWXYZ',
     'Numbers' => '0123456789',
-    'Punctuation' => ".,-:!?'\";+=/\\()[]#@&%",
+    'Punctuation' => ".,-:!?'\";+=/\()[]#@&%",
     'Phrase' => 'Hello, World!',
 ];
 
