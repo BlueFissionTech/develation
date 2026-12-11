@@ -85,4 +85,44 @@ class PanelTest extends TestCase
 
         new Panel(new \stdClass());
     }
+    public function testRendersRightAlignedStatusWithDefaultDimStyle(): void
+    {
+        $panel = new Panel('Body', ['status' => 'Ready']);
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $this->assertStringContainsString('[Ready]', $lines[count($lines) - 2]);
+        $this->assertSame(
+            TerminalText::visibleWidth($lines[0]),
+            TerminalText::visibleWidth($lines[count($lines) - 2])
+        );
+    }
+
+    public function testRendersFooterSeparatedByItsOwnBorder(): void
+    {
+        $panel = new Panel('Body', [
+            'footer' => 'Footer text',
+            'footerBorder' => 'double',
+        ]);
+
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $this->assertStringContainsString('Body', $lines[1]);
+        $this->assertStringContainsString('Footer text', $lines[3]);
+        $this->assertStringContainsString('═', $lines[2]);
+    }
+
+    public function testFooterAndStatusCanRenderUtilityObjects(): void
+    {
+        $progress = new ProgressBar(10, 5);
+        $progress->setCurrent(5);
+
+        $panel = new Panel('Body', [
+            'footer' => $progress,
+            'status' => 'Working',
+        ]);
+
+        $this->assertStringContainsString('50%', $panel->render());
+        $this->assertStringContainsString('[Working]', $panel->render());
+    }
+
 }
