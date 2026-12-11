@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Tests;
+namespace BlueFission\Tests;
 
-use BlueFission\\Cli\\Util\\Support\\BlockAlphaNum;
+use BlueFission\Cli\Util\Support\BlockAlphaNum;
 
-class BlockAlphaNumTest extends \\PHPUnit\\Framework\\TestCase
+class BlockAlphaNumTest extends \PHPUnit\Framework\TestCase
 {
     public function testCompactFontMetadataIsAvailable(): void
     {
@@ -24,7 +24,7 @@ class BlockAlphaNumTest extends \\PHPUnit\\Framework\\TestCase
             $this->assertArrayHasKey($character, $characters);
         }
 
-        foreach (str_split(' ., -:!?\'";+=/\\()[]#@&%') as $character) {
+        foreach (str_split(' ., -:!?\'";+=/\()[]#@&%') as $character) {
             $this->assertArrayHasKey($character, $characters);
         }
     }
@@ -48,7 +48,7 @@ class BlockAlphaNumTest extends \\PHPUnit\\Framework\\TestCase
     {
         $glyph = BlockAlphaNum::glyph('A');
 
-        $this->assertContains("\\u{2588}", $glyph['unicode']);
+        $this->assertContains("\u{2588}", $glyph['unicode']);
         $this->assertContains('#', $glyph['ascii']);
         $this->assertNotSame($glyph['unicode'], $glyph['ascii']);
     }
@@ -76,7 +76,7 @@ class BlockAlphaNumTest extends \\PHPUnit\\Framework\\TestCase
 
     public function testUnknownFontThrowsAnException(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         BlockAlphaNum::glyph('A', 'unknown');
     }
