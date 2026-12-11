@@ -4,6 +4,7 @@ namespace BlueFission\Tests\Cli\Util;
 
 use BlueFission\Cli\Util\Panel;
 use BlueFission\Cli\Util\ProgressBar;
+use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\Cli\Util\Support\BorderChars;
 use BlueFission\Cli\Util\Support\TerminalText;
 use PHPUnit\Framework\TestCase;
@@ -125,6 +126,78 @@ class PanelTest extends TestCase
 
         $this->assertStringContainsString('50%', $panel->render());
         $this->assertStringContainsString('[Working]', $panel->render());
+    }
+
+
+    public function testFixedHeightDoesNotShowScrollIndicatorByDefault(): void
+    {
+        $panel = new Panel("One\nTwo\nThree\nFour", ['height' => 2]);
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $this->assertCount(4, $lines);
+        $this->assertStringContainsString('One', $lines[1]);
+        $this->assertStringContainsString('Two', $lines[2]);
+        $this->assertStringNotContainsString(
+            BlockChars::char('dark'),
+            $lines[1] . $lines[2]
+        );
+    }
+
+    public function testScrollTrueShowsIndicatorWithoutOverflow(): void
+    {
+        $panel = new Panel('Only line', [
+            'height' => 3,
+            'scroll' => true,
+        ]);
+        $lines = explode(PHP_EOL, $panel->render());
+
+        $this->assertStringContainsString(
+            BlockChars::char('light'),
+            $lines[2]
+        );
+    }
+
+    public function testScrollAutoOnlyShowsIndicatorWhenContentOverflows(): void
+    {
+        $withoutOverflow = new Panel("One\nTwo", [
+            'height' => 3,
+            'scroll' => 'auto',
+        ]);
+        $withOverflow = new Panel("One\nTwo\nThree\nFour", [
+            'height' => 2,
+            'scroll' => 'auto',
+        ]);
+
+        $this->assertSame(
+            $withoutOverflow->render(),
+            (new Panel("One\nTwo", ['height' => 3]))->render()
+        );
+        $this->assertStringContainsString(
+            BlockChars::char('dark'),
+            $withOverflow->render()
+        );
+    }
+
+    public function testScrollOffsetChangesVisibleContent(): void
+    {
+        $panel = new Panel("One\nTwo\nThree\nFour\nFive", [
+            'height' => 2,
+            'scroll' => true,
+            'scrollOffset' => 2,
+        ]);
+        $output = $panel->render();
+
+        $this->assertStringContainsString('Three', $output);
+        $this->assertStringContainsString('Four', $output);
+        $this->assertStringNotContainsString('One', $output);
+        $this->assertStringNotContainsString('Two', $output);
+    }
+
+    public function testRejectsInvalidScrollMode(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        (new Panel('Content', ['scroll' => 'sometimes']))->render();
     }
 
 }
