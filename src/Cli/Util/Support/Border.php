@@ -42,7 +42,6 @@ final class Border
 
         $padding = max(0, $padding);
         $horizontalStyle = $position === 'middle' ? $interiorStyle : $exteriorStyle;
-        $verticalStyle = $position === 'middle' ? $exteriorStyle : $interiorStyle;
 
         $leftType = match ($position) {
             'top' => 'top_left',
