@@ -276,7 +276,7 @@ class Table extends Obj implements IConfigurable
         string $title = '',
         int $extraWidth = 0
     ): string {
-        $border = new Border((array)($this->colorConfiguration()['border'] ?? []));
+        $border = new Border($this->colorConfiguration()['border'] ?? []);
 
         return $border->horizontal(
             $widths,
@@ -321,7 +321,7 @@ class Table extends Obj implements IConfigurable
             );
         }
 
-        $border = new Border((array)($this->colorConfiguration()['border'] ?? []));
+        $border = new Border($this->colorConfiguration()['border'] ?? []);
 
         return $border->vertical($exteriorStyle)
             . $parts->join($border->vertical($interiorStyle))->val()
