@@ -38,7 +38,7 @@ class BlockAlphaNumTest extends TestCase
         $shadowed = BlockAlphaNum::glyph('A', 'heavy', ['shadow' => true])['unicode'];
 
         $this->assertSame(44, count(BlockAlphaNum::characters('heavy')));
-        $this->assertSame(1, preg_match('/[\\x{2500}-\\x{257F}]/u', implode('', $plain)));
+        $this->assertSame(0, preg_match('/[\\x{2500}-\\x{257F}]/u', implode('', $plain)));
         $this->assertSame(1, preg_match('/[\\x{2500}-\\x{257F}]/u', implode('', $shadowed)));
         $this->assertGreaterThan(count($plain), count($shadowed));
     }
