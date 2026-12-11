@@ -4,6 +4,7 @@ namespace BlueFission\Cli\Util;
 use BlueFission\Obj;
 use BlueFission\Arr;
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
+use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\Val;
 use BlueFission\DataTypes;
 use BlueFission\Async\Promise;
