@@ -37,10 +37,20 @@ class TableTest extends \PHPUnit\Framework\TestCase
         );
 
         $this->assertStringContainsString('[ 1. Table Name ]', $output);
+        $lines = explode(PHP_EOL, $output);
+
         $this->assertSame(1, count(array_filter(
-            explode(PHP_EOL, $output),
+            $lines,
             fn ($line) => str_contains($line, '[ 1. Table Name ]')
         )));
+        $this->assertSame(
+            Table::visibleWidth($lines[0]),
+            Table::visibleWidth($lines[1])
+        );
+        $this->assertSame(
+            Table::visibleWidth($lines[1]),
+            Table::visibleWidth($lines[count($lines) - 1])
+        );
     }
 
     public function testBorderStyleCanSuppressBorderCharacters(): void
