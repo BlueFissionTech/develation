@@ -176,6 +176,7 @@ Beginnings of an application framework, offering service and routing management 
 A suite of tools for interacting with the operating system, including CLI utilities, process control, machine details, statistics, and asynchronous operations.
 
 - [System Tools Documentation](system_tools.md)
+- [CLI Block Text Fonts](docs/cli-block-text-fonts.md)
 
 ### Utilities
 A set of utility functions and tools for administrative alerts, logging, IP blocking, and safeguards against runaway scripts.
@@ -202,6 +203,7 @@ Sample applications that demonstrate DevElation’s flexibility:
 - Simple comment thread with voting using `Arr`, `Str`, `Session` storage, HTML helpers, and templates: `examples/comments/index.php`
 - CLI territory game using the behavioral engine (`Behaves`) and an `Arr`-backed log: `examples/game/gangs.php`
 - CLI status report using args, tables, and progress bars: `examples/cli/report.php`
+- Block text font specimen for compact, solid, outline, and shadow styles: `examples/cli/block-text.php`
 - Helper workflow using global factory helpers plus primitive, file, HTTP, date, flag, and security objects: `examples/helpers/workflow.php`
 - HTTP/API packet builder using request normalization, headers, JSON, and status helpers: `examples/http/api_packet.php`
 - Additional walkthroughs live in `examples/README.md`
@@ -212,6 +214,7 @@ Codespaces runs `composer install` automatically through `.devcontainer/devconta
 php examples/helpers/workflow.php
 php examples/http/api_packet.php
 php examples/cli/report.php --limit 3 --delay 0 --title "Codespaces Demo"
+php examples/cli/block-text.php --font=all --charset=ascii
 php examples/game/gangs.php script
 ```
 
