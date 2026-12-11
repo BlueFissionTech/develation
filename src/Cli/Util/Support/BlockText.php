@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Cli\\Util\\Support;
+namespace BlueFission\Cli\Util\Support;
 
-use BlueFission\\Str;
-use BlueFission\\Arr;
-use BlueFission\\Num;
+use BlueFission\Str;
+use BlueFission\Arr;
+use BlueFission\Num;
 
 final class BlockText
 {
@@ -15,13 +15,13 @@ final class BlockText
         $metadata = BlockAlphaNum::fonts();
         $font = Str::lower($font);
         if (!isset($metadata[$font])) {
-            throw new \\InvalidArgumentException("Unknown block font: {$font}");
+            throw new \InvalidArgumentException("Unknown block font: {$font}");
         }
 
         $allowed = ['charset', 'character_spacing', 'word_spacing', 'line_spacing', 'fallback', 'shadow'];
         $unknown = Arr::diff(Arr::keys($options), $allowed);
         if ($unknown) {
-            throw new \\InvalidArgumentException('Unknown BlockText option(s): ' . Arr::join($unknown, ', '));
+            throw new \InvalidArgumentException('Unknown BlockText option(s): ' . Arr::join($unknown, ', '));
         }
 
         $charset = Str::lower((string)($options['charset'] ?? 'auto'));
@@ -29,7 +29,7 @@ final class BlockText
             $charset = self::supportsUnicode() ? 'unicode' : 'ascii';
         }
         if (!in_array($charset, ['unicode', 'ascii'], true)) {
-            throw new \\InvalidArgumentException("Invalid block text charset: {$charset}");
+            throw new \InvalidArgumentException("Invalid block text charset: {$charset}");
         }
 
         $characterSpacing = $options['character_spacing'] ?? $metadata[$font]['spacing'];
@@ -38,22 +38,22 @@ final class BlockText
         $fallback = (string)($options['fallback'] ?? '?');
         foreach (['character_spacing' => $characterSpacing, 'word_spacing' => $wordSpacing, 'line_spacing' => $lineSpacing] as $name => $value) {
             if (!Num::isInt($value) || $value < 0) {
-                throw new \\InvalidArgumentException("{$name} must be a non-negative integer.");
+                throw new \InvalidArgumentException("{$name} must be a non-negative integer.");
             }
         }
         if ($fallback !== '' && preg_match('/^.$/us', $fallback) !== 1) {
-            throw new \\InvalidArgumentException('Fallback must be empty or exactly one character.');
+            throw new \InvalidArgumentException('Fallback must be empty or exactly one character.');
         }
         if ($fallback !== '' && !BlockAlphaNum::supports($fallback, $font)) {
-            throw new \\InvalidArgumentException("Fallback character is not supported by the {$font} font.");
+            throw new \InvalidArgumentException("Fallback character is not supported by the {$font} font.");
         }
         if ($text === '') {
             return [];
         }
 
-        $lines = preg_split('/\\R/u', $text);
+        $lines = preg_split('/\R/u', $text);
         if ($lines === false) {
-            throw new \\InvalidArgumentException('Block text must be valid UTF-8.');
+            throw new \InvalidArgumentException('Block text must be valid UTF-8.');
         }
 
         $output = [];
@@ -71,7 +71,7 @@ final class BlockText
 
     public static function render(string $text, string $font = 'compact', array $options = []): string
     {
-        return Arr::join(self::compose($text, $font, $options), "\\n");
+        return Arr::join(self::compose($text, $font, $options), "\n");
     }
 
     private static function composeLine(
@@ -85,7 +85,7 @@ final class BlockText
     ): array {
         $characters = preg_split('//u', $line, -1, PREG_SPLIT_NO_EMPTY);
         if ($characters === false) {
-            throw new \\InvalidArgumentException('Block text must be valid UTF-8.');
+            throw new \InvalidArgumentException('Block text must be valid UTF-8.');
         }
 
         $glyphs = [];
