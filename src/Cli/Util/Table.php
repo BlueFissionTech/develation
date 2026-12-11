@@ -237,6 +237,14 @@ class Table extends Obj implements IConfigurable
     }
 
     /**
+     * Backwards-compatible visible-width helper.
+     */
+    public static function visibleWidth(string $text): int
+    {
+        return TerminalText::visibleWidth($text);
+    }
+
+    /**
      * Normalize a row to the table's column count.
      */
     protected static function normalizeRow(
