@@ -98,7 +98,7 @@ $console->writeln('Output handler captured: ' . count($capturedOutput) . ' paylo
 $console->writeln('Last intercepted payload: ' . trim($bufferedConsole->lastOutput()));
 
 // -----------------------------------------------------------------------------
-// 2. Tables: Console facade and direct Table utility
+// 2. Tables: titles, mixed borders, and configured content
 // -----------------------------------------------------------------------------
 
 $section($console, '2. Tables');
@@ -110,7 +110,12 @@ $rows = [
     ['Spinner', 'Frame animation', 'Ready'],
 ];
 
-$console->writeln($console->table(
+$componentTable = new Table([
+    'title' => '1. Table Name',
+    'showTitle' => true,
+    'colors' => ['title' => 'cyan'],
+]);
+$console->writeln($componentTable->renderTable(
     ['Component', 'Form', 'Status'],
     $rows,
     ['align' => ['left', 'left', 'right'], 'padding' => 1]
@@ -125,7 +130,7 @@ $console->writeln($tableStatus->render());
 
 $table = new Table([
     'headers' => ['Phase', 'Description'],
-    'title' => '1. Table Name',
+    'title' => 'Mixed border example',
     'showTitle' => true,
     'border' => ['exterior' => 'double', 'interior' => 'light'],
     'colors' => ['title' => 'cyan'],
