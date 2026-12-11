@@ -318,10 +318,6 @@ class PanelTest extends TestCase
         $this->assertStringContainsString(BlockChars::char('dark'), $lines[1]);
         $this->assertStringContainsString(BlockChars::char('dark'), end($lines));
         $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
-        $this->assertStringContainsString(
-            BlockChars::char('dark'),
-            $lines[1]
-        );
     }
 
     public function testShadowCanBeDisabledAndRejectsUnknownStyles(): void
