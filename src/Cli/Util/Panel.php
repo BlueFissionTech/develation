@@ -205,10 +205,27 @@ class Panel extends Obj implements IConfigurable
         }
 
         if ($status !== null) {
-            $contentWidth = (int)Num::max(
-                $contentWidth,
-                TerminalText::visibleWidth('[' . $status . ']')
-            );
+            $statusWidth = TerminalText::visibleWidth('[' . $status . ']');
+            $contentWidth = (int)Num::max($contentWidth, $statusWidth);
+
+            // When status shares a row with content, an unconstrained panel
+            // must be wide enough to preserve both rather than truncate the
+            // renderable footer (for example, a ProgressBar).
+            $statusBaseLine = null;
+            if ($isCollapsed) {
+                $statusBaseLine = $footer
+                    ? Arr::join($footer, ' ')
+                    : ($allLines[0] ?? '');
+            } elseif ($footer) {
+                $statusBaseLine = $footer[Arr::size($footer) - 1];
+            }
+
+            if ($statusBaseLine !== null) {
+                $contentWidth = (int)Num::max(
+                    $contentWidth,
+                    TerminalText::visibleWidth($statusBaseLine) + $statusWidth + 1
+                );
+            }
         }
 
         $scrollWidth = $showScroll ? 1 : 0;
