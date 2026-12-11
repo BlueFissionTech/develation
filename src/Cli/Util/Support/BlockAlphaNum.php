@@ -293,7 +293,13 @@ ART;
                         $boundaryCost = min($leftInk, $rightInk);
                     }
 
-                    $candidate = $cost[$glyph - 1][$start] + $boundaryCost;
+                    // Balance segment widths as a secondary signal. The
+                    // source is proportional, so widths need not be identical,
+                    // but this prevents multiple cuts clustering in one blank gap.
+                    $widthPenalty = abs(($finish - $start) * $glyphCount - $width);
+                    $candidate = $cost[$glyph - 1][$start]
+                        + $boundaryCost * $glyphCount * 4
+                        + $widthPenalty;
                     if ($candidate < $cost[$glyph][$finish]) {
                         $cost[$glyph][$finish] = $candidate;
                         $previous[$glyph][$finish] = $start;
