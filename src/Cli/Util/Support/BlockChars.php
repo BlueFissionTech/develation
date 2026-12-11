@@ -26,8 +26,8 @@ final class BlockChars
     public const SPINNER = [
         "\u{2598}", // ▘
         "\u{259D}", // ▝
-        "\u{2596}", // ▖
         "\u{2597}", // ▗
+        "\u{2596}", // ▖
     ];
 
     // Alternative characters for environments that do not support unicode
