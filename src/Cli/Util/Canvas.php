@@ -177,7 +177,10 @@ class Canvas extends Obj
 
     protected function inBounds(int $x, int $y): bool
     {
-        return $x >= 1 && $y >= 1 && $x <= $this->width() && $y <= $this->height();
+        return $x >= 1
+            && $y >= 1
+            && $x <= (int)$this->field('width')
+            && $y <= (int)$this->field('height');
     }
 
     protected function normalizeChar(string $char): string
