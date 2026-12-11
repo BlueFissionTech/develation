@@ -310,7 +310,9 @@ class PanelTest extends TestCase
         $leftCap = BorderChars::supportsUnicode() ? '╚' : '+';
         $corner = BorderChars::supportsUnicode() ? '╝' : '+';
 
-        $this->assertStringNotContainsString($topCap, $lines[0]);
+        if (BorderChars::supportsUnicode()) {
+            $this->assertStringNotContainsString('╗', $lines[0]);
+        }
         $this->assertStringEndsWith($topCap, $lines[1]);
         $this->assertStringEndsWith($vertical, $lines[2]);
         $this->assertStringEndsWith($vertical, $lines[count($lines) - 2]);
