@@ -58,6 +58,18 @@ class PanelTest extends TestCase
         $this->assertStringContainsString('50%', $panel->render());
     }
 
+    public function testAcceptsTraversableLineCollections(): void
+    {
+        $lines = (static function () {
+            yield 'First';
+            yield 'Second';
+        })();
+
+        $panel = new Panel($lines);
+
+        $this->assertSame(['First', 'Second'], $panel->content());
+    }
+
     public function testContentCanBeRetrievedAndReplaced(): void
     {
         $panel = new Panel('Original');

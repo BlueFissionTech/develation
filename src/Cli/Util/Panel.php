@@ -163,7 +163,7 @@ class Panel extends Obj implements IConfigurable
 
     protected function normalizeContent(mixed $content): array
     {
-        if (is_object($content) && !$content instanceof \\Traversable) {
+        if (is_object($content) && !($content instanceof \\Traversable)) {
             if (method_exists($content, 'render')) {
                 $content = $content->render();
             } elseif (method_exists($content, '__toString')) {
