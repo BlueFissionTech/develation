@@ -267,10 +267,10 @@ class PanelTest extends TestCase
 
         $lines = explode(PHP_EOL, $panel->render());
 
-        $this->assertCount(5, $lines);
+        $this->assertCount(6, $lines);
         $this->assertStringContainsString('Footer first', $lines[3]);
-        $this->assertStringContainsString('Footer final', $lines[4 - 1]);
-        $this->assertStringContainsString('[READY]', $lines[3]);
+        $this->assertStringContainsString('Footer final', $lines[4]);
+        $this->assertStringContainsString('[READY]', $lines[4]);
         $this->assertStringNotContainsString('[READY]', end($lines));
     }
 
