@@ -321,7 +321,7 @@ $console->writeln((new Panel(
 
 $console->writeln('');
 $console->writeln((new Panel(
-    "This panel exposes its expanded state in the title border.\\nUse collapse(), expand(), or toggle() to change it.",
+    "This panel exposes its expanded state in the title border.\nUse collapse(), expand(), or toggle() to change it.",
     [
         'title' => 'Collapsible panel',
         'collapsible' => true,
@@ -331,7 +331,7 @@ $console->writeln((new Panel(
 
 $console->writeln('');
 $console->writeln((new Panel(
-    "This content is currently hidden.\\nThe title indicator shows the collapsed state.",
+    "This content is currently hidden.\nThe title indicator shows the collapsed state.",
     [
         'title' => 'Collapsed panel',
         'status' => 'READY',
@@ -342,7 +342,7 @@ $console->writeln((new Panel(
 
 $console->writeln('');
 $console->writeln((new Panel(
-    "Initialize terminal\\nLoad configuration\\nConnect to service\\nProcess records\\nValidate results\\nComplete operation",
+    "Initialize terminal\nLoad configuration\nConnect to service\nProcess records\nValidate results\nComplete operation",
     [
         'title' => 'Scrollable panel',
         'height' => 3,
