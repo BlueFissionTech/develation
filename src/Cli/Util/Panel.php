@@ -390,7 +390,7 @@ class Panel extends Obj implements IConfigurable
 
         if (is_string($style)) {
             if (!isset($textures[$style])) {
-                throw new \\InvalidArgumentException(
+                throw new \InvalidArgumentException(
                     'Panel shadow must be false, "active", "blocking", or a custom array of texture rows.'
                 );
             }
@@ -398,7 +398,7 @@ class Panel extends Obj implements IConfigurable
         } elseif (Arr::is($style)) {
             $texture = $style;
         } else {
-            throw new \\InvalidArgumentException(
+            throw new \InvalidArgumentException(
                 'Panel shadow must be false, "active", "blocking", or a custom array of texture rows.'
             );
         }
@@ -408,14 +408,14 @@ class Panel extends Obj implements IConfigurable
             static fn ($row) => is_string($row)
         ));
         if (!$texture) {
-            throw new \\InvalidArgumentException('Panel shadow texture must contain at least one string row.');
+            throw new \InvalidArgumentException('Panel shadow texture must contain at least one string row.');
         }
 
         $textureChars = [];
         foreach ($texture as $row) {
             $chars = preg_split('//u', $row, -1, PREG_SPLIT_NO_EMPTY);
             if ($chars === false) {
-                throw new \\InvalidArgumentException('Panel shadow texture must be valid UTF-8.');
+                throw new \InvalidArgumentException('Panel shadow texture must be valid UTF-8.');
             }
             $textureChars[] = $chars;
         }
@@ -423,7 +423,7 @@ class Panel extends Obj implements IConfigurable
         $textureHeight = count($textureChars);
         $textureWidth = max(array_map('count', $textureChars));
         if ($textureWidth === 0) {
-            throw new \\InvalidArgumentException('Panel shadow texture rows cannot all be empty.');
+            throw new \InvalidArgumentException('Panel shadow texture rows cannot all be empty.');
         }
 
         foreach ($textureChars as $index => $row) {
@@ -444,7 +444,7 @@ class Panel extends Obj implements IConfigurable
         ): string {
             $source = $textureChars[$y % $textureHeight][$x % $textureWidth] ?? ' ';
 
-            if ($source === ' ' || $source === "\\t") {
+            if ($source === ' ' || $source === "\t") {
                 return ' ';
             }
 
