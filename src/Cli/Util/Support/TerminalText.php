@@ -23,7 +23,7 @@ final class TerminalText
         '~\e\[[0-?]*[ -/]*[@-~]'
         . '|\e\](?:[^\a\e]|\e(?!\\\\))*(?:\a|\e\\\\)~s';
 
-    private const RESET = "\033[0m";
+    public const RESET = "\033[0m";
 
     /**
      * Remove ANSI CSI and OSC control sequences.

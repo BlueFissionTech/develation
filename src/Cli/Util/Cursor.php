@@ -3,6 +3,7 @@ namespace BlueFission\Cli\Util;
 
 use BlueFission\Cli\Util\Support\ManagesUtilityState;
 use BlueFission\Obj;
+use BlueFission\Num;
 use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;

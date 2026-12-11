@@ -1,4 +1,3 @@
-
 <?php
 
 namespace BlueFission\Cli\Util;
@@ -139,7 +138,7 @@ class Table extends Obj implements IConfigurable
                 : []
         );
 
-        $rowCount = Arr::size($rows);
+        // $rowCount = Arr::size($rows);
         $colCount = Arr::size($headers);
 
         foreach ($rows as $row) {

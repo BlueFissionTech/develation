@@ -2,6 +2,7 @@
 namespace BlueFission\Cli\Util\Support;
 
 use BlueFission\Val;
+use BlueFission\Arr;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
@@ -12,6 +13,8 @@ use BlueFission\Behavioral\IBehavioral;
 
 class Ansi implements IDispatcher, IBehavioral
 {
+    use Behaves;
+
     protected static array $foreground = [
         'black' => 30,
         'red' => 31,
@@ -140,7 +143,7 @@ class Ansi implements IDispatcher, IBehavioral
 
         $output = "\033[" . Arr::join($codes, ';') . "m"
             . $text
-            . self::RESET;
+            . TerminalText::RESET;
 
         $output = $this->completeColorization($output);
 
