@@ -68,15 +68,27 @@ class DevElation
      */
     public static function apply($name = null, $value = null)
     {
+        $requestedName = $name;
         $name = self::generateHookName($name);
-        if (!self::$_isActive || !isset(self::$_filters[$name])) {
+        if (!self::$_isActive) {
             return $value;
         }
-        foreach (self::$_filters[$name] as $priority => $filters) {
-            foreach ($filters as $filter) {
-                $value = $filter($value);
+
+        // Run the caller-scoped hook first, then the literal hook as a
+        // global fallback (for example, "_in" and "_out").
+        $hookNames = [$name];
+        if (is_string($requestedName) && str_starts_with($requestedName, '_') && $requestedName !== $name) {
+            $hookNames[] = $requestedName;
+        }
+
+        foreach ($hookNames as $hookName) {
+            foreach (self::$_filters[$hookName] ?? [] as $filters) {
+                foreach ($filters as $filter) {
+                    $value = $filter($value);
+                }
             }
         }
+
         return $value;
     }
 
@@ -91,13 +103,22 @@ class DevElation
 
     public static function do($name = null, $args = [])
     {
+        $requestedName = $name;
         $name = self::generateHookName($name);
-        if (!self::$_isActive || !isset(self::$_actions[$name])) {
+        if (!self::$_isActive) {
             return;
         }
-        foreach (self::$_actions[$name] as $priority => $actions) {
-            foreach ($actions as $action) {
-                call_user_func_array($action, $args);
+
+        $hookNames = [$name];
+        if (is_string($requestedName) && str_starts_with($requestedName, '_') && $requestedName !== $name) {
+            $hookNames[] = $requestedName;
+        }
+
+        foreach ($hookNames as $hookName) {
+            foreach (self::$_actions[$hookName] ?? [] as $actions) {
+                foreach ($actions as $action) {
+                    call_user_func_array($action, $args);
+                }
             }
         }
     }
@@ -139,8 +160,8 @@ class DevElation
             $name = '.' . substr($name, 1);
         }
 
-        $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
-        $caller = $backtrace[1] ?? null;
+        $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3);
+        $caller = $backtrace[2] ?? null;
 
         if (isset($caller['class']) && isset($caller['function'])) {
             $class = str_replace(__NAMESPACE__ . '\\', '', $caller['class']);
