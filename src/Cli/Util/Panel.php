@@ -177,15 +177,22 @@ class Panel extends Obj implements IConfigurable
             )
             : 0;
 
-        $contentLines = $isCollapsed
-            ? []
-            : ($configuredHeight > 0
+        if ($isCollapsed) {
+            // A collapsed panel has one compact content row. Prefer its footer
+            // when present; otherwise retain only the first content line.
+            $collapsedLine = $footer
+                ? Arr::join($footer, ' ')
+                : ($allLines[0] ?? '');
+            $contentLines = [$collapsedLine];
+        } else {
+            $contentLines = $configuredHeight > 0
                 ? Arr::slice($allLines, $scrollOffset, $configuredHeight)
-                : $allLines);
+                : $allLines;
 
-        if (!$isCollapsed && $configuredHeight > 0) {
-            while (Arr::size($contentLines) < $configuredHeight) {
-                $contentLines[] = '';
+            if ($configuredHeight > 0) {
+                while (Arr::size($contentLines) < $configuredHeight) {
+                    $contentLines[] = '';
+                }
             }
         }
 
@@ -228,9 +235,20 @@ class Panel extends Obj implements IConfigurable
         );
 
         foreach ($contentLines as $index => $line) {
-            $line = TerminalText::visibleWidth($line) > $contentWidth
-                ? TerminalText::fit($line, $contentWidth)
-                : TerminalText::pad($line, $contentWidth, $alignment);
+            if ($isCollapsed && $status !== null) {
+                $line = $this->appendStatusToLine(
+                    $line,
+                    $status,
+                    $contentWidth,
+                    $config['colors']['status'] ?? ['styles' => ['dim']],
+                    'left'
+                );
+                $status = null;
+            } else {
+                $line = TerminalText::visibleWidth($line) > $contentWidth
+                    ? TerminalText::fit($line, $contentWidth)
+                    : TerminalText::pad($line, $contentWidth, $alignment);
+            }
 
             $output[] = Str::repeat(' ', $padding)
                 . $line
@@ -238,7 +256,7 @@ class Panel extends Obj implements IConfigurable
                 . Str::repeat(' ', $padding);
         }
 
-        if ($footer) {
+        if ($footer && !$isCollapsed) {
             $borderStyles = Arr::is($config['border'] ?? null)
                 ? $config['border']
                 : [];
@@ -261,9 +279,23 @@ class Panel extends Obj implements IConfigurable
                 $footerBorderStyle
             );
 
+            $footerLines = $footer;
+            if ($status !== null) {
+                $lastIndex = Arr::size($footerLines) - 1;
+                $footerLines[$lastIndex] = $this->appendStatusToLine(
+                    $footerLines[$lastIndex],
+                    $status,
+                    $innerWidth,
+                    $config['colors']['status'] ?? ['styles' => ['dim']],
+                    (string)($config['footerAlign'] ?? 'left'),
+                    $config['colors']['footer'] ?? null
+                );
+                $status = null;
+            }
+
             $this->appendContentLines(
                 $output,
-                $footer,
+                $footerLines,
                 $innerWidth,
                 $padding,
                 (string)($config['footerAlign'] ?? 'left'),
@@ -591,6 +623,40 @@ class Panel extends Obj implements IConfigurable
                 . $line
                 . Str::repeat(' ', $padding);
         }
+    }
+
+    /**
+     * Fit a content line and right-align its status within the same row.
+     */
+    protected function appendStatusToLine(
+        string $line,
+        string $status,
+        int $width,
+        mixed $statusColor = null,
+        string $alignment = 'left',
+        mixed $lineColor = null
+    ): string {
+        if ($lineColor !== null) {
+            $line = $this->colorizeText($line, $lineColor);
+        }
+
+        $statusText = $this->colorizeText(
+            '[' . $status . ']',
+            $statusColor
+        );
+        $statusWidth = TerminalText::visibleWidth($statusText);
+
+        if ($statusWidth >= $width) {
+            return TerminalText::fit($statusText, $width);
+        }
+
+        $gap = 1;
+        $lineWidth = Num::max(0, $width - $statusWidth - $gap);
+        $line = TerminalText::visibleWidth($line) > $lineWidth
+            ? TerminalText::fit($line, $lineWidth)
+            : TerminalText::pad($line, $lineWidth, $alignment);
+
+        return $line . ' ' . $statusText;
     }
 
     /**
