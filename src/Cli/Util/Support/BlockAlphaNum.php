@@ -105,6 +105,7 @@ ART;
     private const PUNCTUATION = [' ' => ['     ', '     ', '     ', '     ', '     ']];
 
     private static ?array $glyphs = null;
+    private static ?array $heavyShadowGlyphs = null;
 
     public static function fonts(): array
     {
@@ -133,7 +134,9 @@ ART;
             if ($font === 'compact') {
                 $rows = self::blockShadow($rows);
             } elseif ($font === 'heavy') {
-                $rows = self::borderShadow($rows);
+                // Preserve the source artwork's border-character shadow only in
+                // the opt-in variant, then add a second border around that art.
+                $rows = self::borderShadow(self::$heavyShadowGlyphs[$lookup] ?? $rows);
             }
         }
 
@@ -173,10 +176,18 @@ ART;
         $compact = self::splitBanner(implode("\n", array_slice($compactLines, 0, 5)), '0123456789');
         $compact += self::splitBanner(implode("\n", array_slice($compactLines, 5, 5)), 'ABCDEFGHIJKLM');
         $compact += self::splitBanner(implode("\n", array_slice($compactLines, 10, 5)), 'NOPQRSTUVWXYZ');
+        // Heavy's displaced shadow uses Unicode box-drawing characters;
+        // the foreground letterforms use block characters. Remove only the
+        // box-drawing range to recover the foreground without damaging details.
+        $heavyArt = [self::HEAVY_DIGITS, self::HEAVY_ALPHA_1, self::HEAVY_ALPHA_2];
+        $heavyCharacters = ['0123456789', 'ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ'];
         $heavy = [];
-        $heavy += self::splitBanner(self::HEAVY_DIGITS, '0123456789');
-        $heavy += self::splitBanner(self::HEAVY_ALPHA_1, 'ABCDEFGHIJKLM');
-        $heavy += self::splitBanner(self::HEAVY_ALPHA_2, 'NOPQRSTUVWXYZ');
+        self::$heavyShadowGlyphs = [];
+        foreach ($heavyArt as $index => $art) {
+            self::$heavyShadowGlyphs += self::splitBanner($art, $heavyCharacters[$index]);
+            $foreground = preg_replace('/[\\x{2500}-\\x{257F}]/u', ' ', $art) ?? $art;
+            $heavy += self::splitBanner($foreground, $heavyCharacters[$index]);
+        }
 
         $wire = [];
         $wire += self::splitBanner(self::WIRE_DIGITS, '0123456789');
@@ -210,7 +221,9 @@ ART;
             ' ' => ['   ', '   ', '   ', '   ', '   '],
         ];
 
-        $heavy += self::splitBanner(self::HEAVY_PUNCTUATION, ".;:!?-'\"");
+        self::$heavyShadowGlyphs += self::splitBanner(self::HEAVY_PUNCTUATION, ".;:!?-'\"");
+        $heavyPunctuation = preg_replace('/[\\x{2500}-\\x{257F}]/u', ' ', self::HEAVY_PUNCTUATION) ?? self::HEAVY_PUNCTUATION;
+        $heavy += self::splitBanner($heavyPunctuation, ".;:!?-'\"");
 
         // Wire punctuation is a separate authored ASCII banner.
         $wire += self::splitBanner(self::WIRE_PUNCTUATION, ".:;!?-\"");
