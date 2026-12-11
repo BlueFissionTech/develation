@@ -13,6 +13,9 @@ use BlueFission\Behavioral\IBehavioral;
 
 class Ansi implements IDispatcher, IBehavioral
 {
+    /** ANSI reset sequence (legacy public API). */
+    public const RESET = TerminalText::RESET;
+
     use Behaves;
 
     protected static array $foreground = [
