@@ -4,6 +4,7 @@ namespace BlueFission\Cli\Util;
 use BlueFission\Obj;
 use BlueFission\Arr;
 use BlueFission\Num;
+use BlueFission\Str;
 use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;

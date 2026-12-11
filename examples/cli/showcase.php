@@ -23,6 +23,8 @@ use BlueFission\Cli\Util\Screen;
 use BlueFission\Cli\Util\Spinner;
 use BlueFission\Cli\Util\StatusBar;
 use BlueFission\Cli\Util\Table;
+use BlueFission\Cli\Util\Meter;
+use BlueFission\Cli\Util\Support\BlockChars;
 
 $args = (new Args())
     ->addOptions([
@@ -111,6 +113,13 @@ $console->writeln($console->table(
     ['align' => ['left', 'left', 'right'], 'padding' => 1]
 ));
 
+$tableStatus = (new StatusBar())
+    ->set('components', (string)count($rows))
+    ->set('columns', '3')
+    ->set('state', 'ready');
+
+$console->writeln($tableStatus->render());
+
 $table = new Table([
     'headers' => ['Phase', 'Description'],
 ]);
@@ -121,6 +130,8 @@ $table->content([
 ]);
 $console->writeln($console->dim('The same table utility can also hold content and render from configuration:'));
 $console->writeln($table->renderConfigured());
+
+
 
 // -----------------------------------------------------------------------------
 // 3. Status and progress: facade and stateful utility forms
@@ -133,6 +144,20 @@ $status = (new StatusBar())
     ->set('items', '4')
     ->set('mode', $interactive ? 'interactive' : 'scripted');
 $console->writeln($status->render());
+
+$console->writeln('');
+$console->writeln('Battery meter:');
+
+$battery = (new Meter(100, 12))
+    ->setCurrent(76)
+    ->showCount(true);
+
+$console->writeln('Battery: ' . $battery->render());
+
+$console->writeln('Battery meter with overflow:');
+
+$battery->setCurrent(115);
+$console->writeln('Charging: ' . $battery->render());
 
 $console->writeln('Console::progress() facade:');
 for ($step = 0; $step <= 4; $step++) {
@@ -155,12 +180,38 @@ $console->writeln($progress->render());
 
 $section($console, '4. Spinner and working lifecycle');
 
-$spinner = $console->spinner('Manual spinner');
+$spinnerInterval = max(10, $delay);
+$framesPerCycle = count(BlockChars::frames());
+$cycles = 10;
+
+$spinner = $console->spinner(
+    'Manual spinner',
+    null,
+    $spinnerInterval
+);
+
 $spinner->start();
-$console->writeln($spinner->tick(1000));
-$console->writeln($spinner->tick(1200));
+
+// Display the initial frame.
+$console->rewriteLine($spinner->render());
+
+// Advance through exactly 10 complete rotations.
+for ($cycle = 0; $cycle < $cycles; $cycle++) {
+    for ($frame = 0; $frame < $framesPerCycle; $frame++) {
+        $pause($spinnerInterval + 5);
+        $console->rewriteLine($spinner->tick());
+    }
+}
+
 $spinner->stop();
-$console->writeln($console->color('Manual spinner stopped.', 'green'));
+
+$console->writeln('');
+$console->writeln(
+    $console->color(
+        "Manual spinner completed {$cycles} cycles.",
+        'green'
+    )
+);
 
 $console->writeln('Console::working() runs a task while managing its spinner:');
 $result = $console->working(
