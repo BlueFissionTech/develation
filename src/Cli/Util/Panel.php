@@ -110,9 +110,9 @@ class Panel extends Obj implements IConfigurable
         $showScroll = $scrollMode === true
             || ($scrollMode === 'auto' && $hasOverflow);
         $scrollOffset = $configuredHeight > 0
-            ? (int)Num::max(
+            ? max(
                 0,
-                Num::min(
+                min(
                     max(0, $totalLines - $configuredHeight),
                     (int)($config['scrollOffset'] ?? 0)
                 )
