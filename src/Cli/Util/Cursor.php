@@ -44,18 +44,18 @@ class Cursor extends Obj
         $y = Dev::apply('_in', $y);
         $visible = Dev::apply('_in', $visible);
 
-        $this->setValue('x', Num::max(1, $x));
-        $this->setValue('y', Num::max(1, $y));
+        $this->setValue('x', (int)Num::max(1, $x));
+        $this->setValue('y', (int)Num::max(1, $y));
         $this->setValue('visible', $visible);
 
         $this->behavior(new Action(Action::UPDATE), function ($behavior, $args) {
             $meta = $this->behaviorMeta($args);
             $data = $this->behaviorData($args);
             if ($data->hasKey('x')) {
-                $this->setValue('x', Num::max(1, (int)$data['x']));
+                $this->setValue('x', (int)Num::max(1, (int)$data['x']));
             }
             if ($data->hasKey('y')) {
-                $this->setValue('y', Num::max(1, (int)$data['y']));
+                $this->setValue('y', (int)Num::max(1, (int)$data['y']));
             }
             if ($data->hasKey('visible')) {
                 $this->setValue('visible', (bool)$data['visible']);
