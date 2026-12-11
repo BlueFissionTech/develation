@@ -25,6 +25,30 @@ class TableTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($expected, Table::render($headers, $rows));
     }
 
+    public function testRenderTableWithTitle(): void
+    {
+        $table = new Table();
+
+        $output = $table->renderTable(
+            ['Name'],
+            [['Ada']],
+            ['title' => '1. Table Name', 'showTitle' => true]
+        );
+
+        $this->assertStringContainsString('[ 1. Table Name ]', $output);
+        $this->assertSame(
+            1,
+            count(array_filter(explode(PHP_EOL, $output), fn ($line) =>
+                str_contains($line, '[ 1. Table Name ]')
+            ))
+        );
+    }
+
+    public function testBorderStyleCanSuppressBorderCharacters(): void
+    {
+        $this->assertSame('', BorderChars::styled('horizontal', 'none'));
+    }
+
     public function testVisibleWidthIgnoresAnsiSequences(): void
     {
         $text = "\033[31mHello\033[0m";
