@@ -303,7 +303,7 @@ class Panel extends Obj implements IConfigurable
                 0,
                 $isCollapsible
                     ? (BorderChars::supportsUnicode()
-                        ? ' [ ' . ($isCollapsed ? '▼' : '▲') . ']'
+                        ? ' [' . ($isCollapsed ? '▼' : '▲') . ']'
                         : ' [' . ($isCollapsed ? 'v' : '^') . ']')
                     : ''
             )
