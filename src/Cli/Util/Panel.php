@@ -323,9 +323,7 @@ class Panel extends Obj implements IConfigurable
                 $config['colors']['title'] ?? null,
                 0,
                 $isCollapsible
-                    ? (BorderChars::supportsUnicode()
-                        ? '[' . ($isCollapsed ? '▼' : '▲') . ']'
-                        : '[' . ($isCollapsed ? 'v' : '^') . ']')
+                    ? '[' . ($isCollapsed ? BlockChars::char('collapsed') : BlockChars::chars('expanded') ) . ']'
                     : ''
             )
         );

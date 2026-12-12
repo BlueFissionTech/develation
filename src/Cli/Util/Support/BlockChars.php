@@ -22,6 +22,9 @@ final class BlockChars
     public const REMAINING    = "\u{25B1}"; // ▱
     public const BOUNDARY     = "\u{2571}"; // ╱ 
 
+    public const COLLAPSED    = "\u{25BC}"; // ▼
+    public const EXPANDED     = "\u{25B2}"; // ▲
+
     // Quadrant blocks for spinners
     public const SPINNER = [
         "\u{2598}", // ▘
@@ -43,6 +46,9 @@ final class BlockChars
     public const REMAINING_ASCII    = " ";
     public const BOUNDARY_ASCII     = "/";
 
+    public const COLLAPSED_ASCII    = "v";
+    public const EXPANDED_ASCII     = "^";
+
     // Spinner characters for environments that do not support unicode
     public const SPINNER_ASCII = ['|', '/', '-', '\\'];
 
@@ -61,6 +67,9 @@ final class BlockChars
                 'remaining', 'battery_remaining' => self::REMAINING_ASCII,
                 'boundary', 'battery_boundary' => self::BOUNDARY_ASCII,
 
+                'collapsed' => self::COLLAPSED_ASCII,
+                'expanded' => self::EXPANDED_ASCII,
+
                 default => throw new \InvalidArgumentException(
                     "Invalid block character type: $type"
                 ),
@@ -78,6 +87,9 @@ final class BlockChars
             'filled', 'battery_filled' => self::FILLED,
             'remaining', 'battery_remaining' => self::REMAINING,
             'boundary', 'battery_boundary' => self::BOUNDARY,
+
+            'collapsed' => self::COLLAPSED,
+            'expanded' => self::EXPANDED,
 
             default => throw new \InvalidArgumentException(
                 "Invalid block character type: $type"
