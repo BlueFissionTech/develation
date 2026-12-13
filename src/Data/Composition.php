@@ -31,17 +31,13 @@ class Composition extends Data
         }
 
         $sources = Arr::toArray($this->prototypeGet('sources', []));
-        $sources[$name] = Arr::merge([
+        $sources[$name] = [
             'name' => $name,
             'source' => $source,
-            'role' => 'content',
-            'options' => [],
-            'enabled' => true,
-        ], [
             'role' => $options['role'] ?? 'content',
             'options' => $options,
             'enabled' => $options['enabled'] ?? true,
-        ]);
+        ];
 
         return $this->prototypeSet('sources', $sources, 'data.composition.source_added');
     }
