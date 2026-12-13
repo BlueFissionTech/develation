@@ -121,6 +121,32 @@ class SelectionComponentsTest extends TestCase
         $this->assertSame('▸ 2. Two', $second->render());
     }
 
+    public function testMenuSupportsStatusBarStyleColorConfiguration(): void
+    {
+        $menu = new Menu([
+            new Option(1, 'One', 'one', false, ['unicode' => false]),
+            new Option(2, 'Two', 'two', true, ['unicode' => false]),
+        ], [
+            'colors' => [
+                'text' => 'gray',
+                'option' => ['color' => 'cyan', 'styles' => ['dim']],
+                'selected' => ['color' => 'green', 'styles' => ['bold']],
+                'separator' => ['color' => 'yellow', 'styles' => ['dim']],
+                'items' => [
+                    1 => ['color' => 'blue', 'styles' => ['underline']],
+                ],
+            ],
+        ]);
+
+        $plain = Ansi::strip($menu->render());
+        $this->assertSame("1. One" . PHP_EOL . "2. Two", $plain);
+        $this->assertStringContainsString("\\033[", $menu->render());
+
+        $menu->orientation('horizontal');
+        $menu->config('separator', ' | ');
+        $this->assertStringContainsString(' | ', Ansi::strip($menu->render()));
+    }
+
     public function testMenuCanContainNestedMenus(): void
     {
         $child = new Menu([
