@@ -117,7 +117,7 @@ class SelectionComponentsTest extends TestCase
         $this->assertTrue($second->isSelected());
         $this->assertSame('two', $menu->selectedValue());
         $this->assertSame('two', $received['value']);
-        $this->assertSame('▸2. Two', $second->render());
+        $this->assertSame('▸ 2. Two', $second->render());
     }
 
     public function testMenuCanContainNestedMenus(): void
@@ -129,7 +129,7 @@ class SelectionComponentsTest extends TestCase
         $menu->addMenu($child);
 
         $this->assertSame('1. Child', $menu->item(0)->render());
-        $this->assertSame(" 1. Child", $menu->render());
+        $this->assertSame("1. Child", $menu->render());
     }
 
     public function testMenuOptionSupportsNumbersBeyondTheFormerGlyphRange(): void
