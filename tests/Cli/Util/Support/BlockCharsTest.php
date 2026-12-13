@@ -40,6 +40,15 @@ class BlockCharsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame("> ", BlockChars::menuIndicator(true, false));
     }
 
+    public function testShadowGlyphsPreserveCustomCharactersAndMapKnownBlocks(): void
+    {
+        $this->assertSame('#', BlockChars::shadowGlyph('#', true));
+        $this->assertSame('.', BlockChars::shadowGlyph('.', false));
+        $this->assertSame('#', BlockChars::shadowGlyph(BlockChars::FULL, false));
+        $this->assertSame('>', BlockChars::shadowGlyph(BlockChars::DARK_SHADE, false));
+        $this->assertSame(BlockChars::FULL, BlockChars::shadowGlyph(BlockChars::FULL, true));
+    }
+
     public function testSelectionRejectsUnsupportedTypes(): void
     {
         $this->expectException(\InvalidArgumentException::class);
