@@ -2,127 +2,190 @@
 
 namespace BlueFission\Cli\Components;
 
+use BlueFission\Arr;
+use BlueFission\DataTypes;
+use BlueFission\Num;
+use BlueFission\Obj;
+use BlueFission\Str;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Cli\Util\Support\TerminalText;
+use BlueFission\DevElation as Dev;
 
 /**
  * A render-first text input model.
  *
- * It owns editable text and a logical caret, but deliberately does not read
- * terminal input or manage a terminal event loop.
+ * TextInput owns its value and logical caret, but does not read terminal input
+ * or manage a terminal event loop. Configuration is handled by Configurable;
+ * editable state is stored through Obj.
  */
-class TextInput
+class TextInput extends Obj implements IConfigurable
 {
-    protected string $value;
-    protected int $caret;
-    protected string $placeholder;
-    protected bool $outline;
-    protected ?string $color;
-    protected bool $multiline;
-    protected bool $wrap;
-    protected string $overflow;
+    use Configurable {
+        Configurable::__construct as private __configConstruct;
+    }
+
+    protected $_config = [
+        'placeholder' => '',
+        'outline' => false,
+        'color' => null,
+        'multiline' => false,
+        'wrap' => false,
+        'overflow' => 'clip',
+    ];
+
+    protected $_data = [
+        'value' => '',
+        'caret' => 0,
+    ];
+
+    protected $_types = [
+        'value' => DataTypes::STRING,
+        'caret' => DataTypes::INTEGER,
+    ];
 
     public function __construct(string $value = '', array $options = [])
     {
-        $this->multiline = (bool)($options['multiline'] ?? false);
-        $this->value = $this->normalizeValue($value);
-        $this->caret = $this->countCharacters($this->value);
-        $this->placeholder = (string)($options['placeholder'] ?? '');
-        $this->outline = (bool)($options['outline'] ?? false);
-        $this->color = isset($options['color']) ? (string)$options['color'] : null;
-        $this->wrap = (bool)($options['wrap'] ?? false);
-        $this->overflow = (string)($options['overflow'] ?? 'clip');
+        $this->__configConstruct($options);
+        parent::__construct();
 
-        if (!in_array($this->overflow, ['clip', 'scroll'], true)) {
+        $overflow = Str::make((string)$this->config('overflow'))->lower()->val();
+        if (!in_array($overflow, ['clip', 'scroll'], true)) {
             throw new \InvalidArgumentException('TextInput overflow must be clip or scroll.');
         }
+
+        $value = $this->normalizeValue($value);
+        $this->setValue($value);
+        $this->setCaretPosition($this->countCharacters($value));
     }
 
-    public function value(): string
+    public function value(?string $value = null): string|self
     {
-        return $this->value;
+        if (func_num_args() > 0) {
+            return $this->setValue($value ?? '');
+        }
+
+        return $this->getValue();
+    }
+
+    public function getValue(): string
+    {
+        return (string)$this->field('value');
     }
 
     public function setValue(string $value): self
     {
-        $this->value = $this->normalizeValue($value);
-        $this->caret = min($this->caret, $this->countCharacters($this->value));
+        $value = $this->normalizeValue(Dev::apply('_in', $value));
+        $this->field('value', $value);
+        $this->setCaretPosition((int)Num::min(
+            $this->caretPosition(),
+            $this->countCharacters($value)
+        ));
+
         return $this;
     }
 
     public function placeholder(?string $placeholder = null): string|self
     {
-        if ($placeholder === null) {
-            return $this->placeholder;
+        if (func_num_args() > 0) {
+            $this->config('placeholder', (string)$placeholder);
+            return $this;
         }
-        $this->placeholder = $placeholder;
-        return $this;
+
+        return (string)$this->config('placeholder');
     }
 
     public function caretPosition(): int
     {
-        return $this->caret;
+        return (int)$this->field('caret');
+    }
+
+    public function setCaretPosition(int $position): self
+    {
+        $position = (int)Num::max(
+            0,
+            Num::min($position, $this->countCharacters($this->getValue()))
+        );
+        $this->field('caret', $position);
+
+        return $this;
     }
 
     public function moveCaret(int $position): self
     {
-        $this->caret = max(0, min($position, $this->countCharacters($this->value)));
-        return $this;
+        return $this->setCaretPosition($position);
     }
 
     public function moveLeft(int $steps = 1): self
     {
-        return $this->moveCaret($this->caret - max(0, $steps));
+        return $this->setCaretPosition(
+            $this->caretPosition() - (int)Num::max(0, $steps)
+        );
     }
 
     public function moveRight(int $steps = 1): self
     {
-        return $this->moveCaret($this->caret + max(0, $steps));
+        return $this->setCaretPosition(
+            $this->caretPosition() + (int)Num::max(0, $steps)
+        );
     }
 
     public function insert(string $text): self
     {
-        $text = $this->normalizeValue($text);
-        $characters = $this->characters($this->value);
-        $insert = $this->characters($text);
-        array_splice($characters, $this->caret, 0, $insert);
-        $this->value = implode('', $characters);
-        $this->caret += count($insert);
+        $text = $this->normalizeValue(Dev::apply('_in', $text));
+        $characters = Arr::make($this->characters($this->getValue()));
+        $insert = Arr::make($this->characters($text));
+
+        $characters->splice($insert, $this->caretPosition(), 0);
+        $this->field('value', $characters->join('')->val());
+        $this->setCaretPosition(
+            $this->caretPosition() + $insert->size()
+        );
+
         return $this;
     }
 
     public function backspace(int $count = 1): self
     {
-        $count = max(0, $count);
-        if ($count === 0 || $this->caret === 0) {
+        $count = (int)Num::max(0, $count);
+        $caret = $this->caretPosition();
+
+        if ($count === 0 || $caret === 0) {
             return $this;
         }
 
-        $characters = $this->characters($this->value);
-        $remove = min($count, $this->caret);
-        array_splice($characters, $this->caret - $remove, $remove);
-        $this->caret -= $remove;
-        $this->value = implode('', $characters);
+        $remove = (int)Num::min($count, $caret);
+        $characters = Arr::make($this->characters($this->getValue()));
+        $characters->splice([], $caret - $remove, $remove);
+
+        $this->field('value', $characters->join('')->val());
+        $this->setCaretPosition($caret - $remove);
+
         return $this;
     }
 
     public function delete(int $count = 1): self
     {
-        $count = max(0, $count);
-        $characters = $this->characters($this->value);
-        if ($count === 0 || $this->caret >= count($characters)) {
+        $count = (int)Num::max(0, $count);
+        $characters = Arr::make($this->characters($this->getValue()));
+        $caret = $this->caretPosition();
+
+        if ($count === 0 || $caret >= $characters->size()) {
             return $this;
         }
 
-        array_splice($characters, $this->caret, $count);
-        $this->value = implode('', $characters);
+        $characters->splice([], $caret, $count);
+        $this->field('value', $characters->join('')->val());
+
         return $this;
     }
 
     public function clear(): self
     {
-        $this->value = '';
-        $this->caret = 0;
+        $this->field('value', '');
+        $this->setCaretPosition(0);
+
         return $this;
     }
 
@@ -131,43 +194,62 @@ class TextInput
      */
     public function render(?int $width = null): string
     {
-        $border = $this->outline ? 2 : 0;
+        $width = Dev::apply('_in', $width);
+        $outline = (bool)$this->config('outline');
+        $border = $outline ? 2 : 0;
         $contentWidth = $width !== null
-            ? max(0, $width - $border)
+            ? (int)Num::max(0, $width - $border)
             : null;
 
-        $display = $this->value;
+        $display = $this->getValue();
         $isPlaceholder = ($display === '');
         if ($isPlaceholder) {
-            $display = $this->placeholder;
+            $display = (string)$this->config('placeholder');
         }
 
         $lines = $this->formatLines($display, $contentWidth, $isPlaceholder);
-        if ($this->outline) {
-            $innerWidth = $contentWidth ?? max(
+        if ($outline) {
+            $innerWidth = $contentWidth ?? (int)Num::max(
                 1,
-                ...array_map([TerminalText::class, 'visibleWidth'], $lines)
+                ...Arr::make($lines)
+                    ->map(fn (string $line) => TerminalText::visibleWidth($line))
+                    ->toArray()
             );
-            $innerWidth = max(1, $innerWidth);
-            $top = '+' . str_repeat('-', $innerWidth) . '+';
-            $bottom = $top;
-            $lines = array_map(
-                fn (string $line): string => '|' . TerminalText::pad($line, $innerWidth) . '|',
-                $lines
-            );
+            $innerWidth = (int)Num::max(1, $innerWidth);
+            $top = Str::make('+')
+                ->append(Str::make('-')->repeat($innerWidth))
+                ->append('+')
+                ->val();
+
+            $lines = Arr::make($lines)
+                ->map(fn (string $line) => '|'
+                    . TerminalText::pad($line, $innerWidth)
+                    . '|')
+                ->toArray();
+
             array_unshift($lines, $top);
-            $lines[] = $bottom;
+            $lines[] = $top;
         }
 
-        return implode(PHP_EOL, $lines);
+        return (string)Dev::apply(
+            '_out',
+            Arr::make($lines)->join(PHP_EOL)->val()
+        );
     }
 
     protected function formatLines(string $text, ?int $width, bool $placeholder): array
     {
-        $rawLines = $this->multiline ? explode("\n", $text) : [str_replace("\n", ' ', $text)];
+        $multiline = (bool)$this->config('multiline');
+        $wrap = (bool)$this->config('wrap');
+        $overflow = (string)$this->config('overflow');
+        $rawLines = $multiline
+            ? Str::make($text)->replace("\r\n", "\n")->replace("\r", "\n")->split("\n")->val()
+            : [Str::make($text)->replace("\n", ' ')->replace("\r", ' ')->val()];
         $lines = [];
 
         foreach ($rawLines as $line) {
+            $line = (string)$line;
+
             if ($width === null) {
                 $lines[] = $this->style($line, $placeholder);
                 continue;
@@ -178,7 +260,7 @@ class TextInput
                 continue;
             }
 
-            if ($this->wrap) {
+            if ($wrap) {
                 foreach ($this->wrapLine($line, $width) as $wrapped) {
                     $lines[] = $this->style($wrapped, $placeholder);
                 }
@@ -186,10 +268,11 @@ class TextInput
             }
 
             if (TerminalText::visibleWidth($line) > $width) {
-                $line = $this->overflow === 'scroll' && !$placeholder
+                $line = $overflow === 'scroll' && !$placeholder
                     ? $this->scrollWindow($line, $width)
                     : $this->clipLine($line, $width);
             }
+
             $lines[] = $this->style($line, $placeholder);
         }
 
@@ -202,55 +285,63 @@ class TextInput
             return [''];
         }
 
-        $clusters = $this->characters($line);
-        $lines = [];
+        $clusters = Arr::make($this->characters($line));
+        $lines = Arr::make();
         $current = '';
         $currentWidth = 0;
 
         foreach ($clusters as $cluster) {
             $clusterWidth = TerminalText::visibleWidth($cluster);
             if ($current !== '' && $currentWidth + $clusterWidth > $width) {
-                $lines[] = $current;
+                $lines->push($current);
                 $current = '';
                 $currentWidth = 0;
             }
+
             $current .= $cluster;
             $currentWidth += $clusterWidth;
         }
 
-        $lines[] = $current;
-        return $lines;
+        $lines->push($current);
+
+        return $lines->toArray();
     }
 
     protected function clipLine(string $line, int $width): string
     {
         $output = '';
         $used = 0;
+
         foreach ($this->characters($line) as $cluster) {
             $clusterWidth = TerminalText::visibleWidth($cluster);
             if ($used + $clusterWidth > $width) {
                 break;
             }
-            $output .= $cluster;
+
+            $output = Str::make($output)->append($cluster)->val();
             $used += $clusterWidth;
         }
+
         return $output;
     }
 
     protected function scrollWindow(string $line, int $width): string
     {
-        $clusters = $this->characters($line);
-        $start = max(0, $this->caret - $width);
-        $start = min($start, max(0, count($clusters) - 1));
+        $clusters = Arr::make($this->characters($line));
+        $start = (int)Num::max(0, $this->caretPosition() - $width);
+        $start = (int)Num::min($start, Num::max(0, $clusters->size() - 1));
         $output = '';
         $used = 0;
 
-        for ($index = $start; $index < count($clusters); $index++) {
-            $clusterWidth = TerminalText::visibleWidth($clusters[$index]);
+        for ($index = $start; $index < $clusters->size(); $index++) {
+            $cluster = $clusters[$index];
+            $clusterWidth = TerminalText::visibleWidth($cluster);
+
             if ($used + $clusterWidth > $width) {
                 break;
             }
-            $output .= $clusters[$index];
+
+            $output = Str::make($output)->append($cluster)->val();
             $used += $clusterWidth;
         }
 
@@ -263,28 +354,45 @@ class TextInput
             return Ansi::dim($text);
         }
 
-        return $this->color !== null
-            ? Ansi::colorize($text, $this->color)
+        $color = $this->config('color');
+
+        return $color !== null
+            ? Ansi::colorize($text, (string)$color)
             : $text;
     }
 
     protected function normalizeValue(string $value): string
     {
-        return $this->multiline ? str_replace(["\r\n", "\r"], "\n", $value) : str_replace(["\r", "\n"], ' ', $value);
+        $value = Str::make($value)
+            ->replace("\r\n", "\n")
+            ->replace("\r", "\n")
+            ->val();
+
+        if (!(bool)$this->config('multiline')) {
+            $value = Str::make($value)->replace("\n", ' ')->val();
+        }
+
+        return $value;
     }
 
+    /**
+     * Split into grapheme clusters. PHP's \X is retained because Str currently
+     * has no grapheme-aware split primitive.
+     */
     protected function characters(string $value): array
     {
         if ($value === '') {
             return [];
         }
 
+        $matches = [];
         preg_match_all('/\X/u', $value, $matches);
-        return $matches[0] ?? str_split($value);
+
+        return Arr::make($matches[0] ?? str_split($value))->toArray();
     }
 
     protected function countCharacters(string $value): int
     {
-        return count($this->characters($value));
+        return Arr::make($this->characters($value))->size();
     }
 }
