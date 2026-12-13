@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Cli\\Components;
+namespace BlueFission\Cli\Components;
 
 /**
  * A single radio option.
