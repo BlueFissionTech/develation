@@ -44,13 +44,13 @@ class BlockCharsTest extends \PHPUnit\Framework\TestCase
 
     public function testMenuNumberRejectsUnsupportedValues(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         BlockChars::menuNumber(21, false, true);
     }
 
     public function testSelectionRejectsUnsupportedTypes(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         BlockChars::selection('toggle', true, true);
     }
 }
