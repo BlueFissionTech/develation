@@ -197,9 +197,9 @@ class Menu extends Obj implements IConfigurable, IDispatcher
                 continue;
             }
 
-            if ((string)$key === (string)$selection
+            if ((is_string($selection) && (string)$key === $selection)
                 || (is_int($selection) && $item->number() === $selection)
-                || (!is_int($selection) && (string)$item->value() === (string)$selection)) {
+                || (is_string($selection) && (string)$item->value() === $selection)) {
                 return $item;
             }
         }
