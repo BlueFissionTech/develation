@@ -16,6 +16,15 @@ class Composition extends Data
     use Proto;
 
     /**
+     * @param mixed $config
+     */
+    public function __construct($config = null)
+    {
+        parent::__construct($config);
+        $this->kind('composition');
+    }
+
+    /**
      * Add or replace a named source definition.
      *
      * @param string $name Stable name within this composition.
