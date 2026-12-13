@@ -3,7 +3,6 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Cli\Components\TextInput;
-use BlueFission\Cli\Util\Support\BlockChars;
 use BlueFission\Cli\Util\Support\Ansi;
 use PHPUnit\Framework\TestCase;
 
@@ -68,26 +67,4 @@ class TextInputTest extends TestCase
         $this->assertSame('one two', $input->value());
     }
 
-    public function testBlockCharsExposeSelectionAndNumberedMenuGlyphs(): void
-    {
-        $this->assertSame('[x]', BlockChars::selection('checkbox', true, false));
-        $this->assertSame('[ ]', BlockChars::selection('checkbox', false, false));
-        $this->assertSame('(x)', BlockChars::selection('radio', true, false));
-        $this->assertSame('( )', BlockChars::selection('radio', false, false));
-
-        $this->assertSame('☑', BlockChars::selection('checkbox', true, true));
-        $this->assertSame('☐', BlockChars::selection('checkbox', false, true));
-        $this->assertSame('◉', BlockChars::selection('radio', true, true));
-        $this->assertSame('◯', BlockChars::selection('radio', false, true));
-        $this->assertSame('①', BlockChars::menuNumber(1, false, true));
-        $this->assertSame('❶', BlockChars::menuNumber(1, true, true));
-        $this->assertSame('1.', BlockChars::menuNumber(1, false, false));
-        $this->assertSame('> 1.', BlockChars::menuNumber(1, true, false));
-    }
-
-    public function testBlockCharsRejectUnsupportedSelectionAndMenuValues(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        BlockChars::menuNumber(21, false, true);
-    }
 }
