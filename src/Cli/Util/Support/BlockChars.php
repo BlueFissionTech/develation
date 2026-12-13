@@ -8,7 +8,7 @@ use BlueFission\Arr;
 final class BlockChars
 {
     use UsesCharsets;
-    
+
     // Progress bar default characters
     public const FULL         = "\u{2588}"; // █
     public const DARK_SHADE   = "\u{2593}"; // ▓
@@ -20,10 +20,39 @@ final class BlockChars
     // Battery meter bar default characters
     public const FILLED       = "\u{25B0}"; // ▰
     public const REMAINING    = "\u{25B1}"; // ▱
-    public const BOUNDARY     = "\u{2571}"; // ╱ 
+    public const BOUNDARY     = "\u{2571}"; // ╱
 
     public const COLLAPSED    = "\u{25BC}"; // ▼
     public const EXPANDED     = "\u{25B2}"; // ▲
+
+    // Selection controls
+    public const CHECKBOX_CHECKED   = "\u{2611}"; // ☑
+    public const CHECKBOX_UNCHECKED = "\u{2610}"; // ☐
+    public const RADIO_SELECTED     = "\u{25C9}"; // ◉
+    public const RADIO_UNSELECTED   = "\u{25EF}"; // ◯
+
+    public const CHECKBOX_CHECKED_ASCII   = '[x]';
+    public const CHECKBOX_UNCHECKED_ASCII = '[ ]';
+    public const RADIO_SELECTED_ASCII     = '(x)';
+    public const RADIO_UNSELECTED_ASCII   = '( )';
+
+    public const MENU_NUMBERS = [
+        0 => "\u{24EA}", 1 => "\u{2460}", 2 => "\u{2461}", 3 => "\u{2462}",
+        4 => "\u{2463}", 5 => "\u{2464}", 6 => "\u{2465}", 7 => "\u{2466}",
+        8 => "\u{2467}", 9 => "\u{2468}", 10 => "\u{2469}", 11 => "\u{246A}",
+        12 => "\u{246B}", 13 => "\u{246C}", 14 => "\u{246D}", 15 => "\u{246E}",
+        16 => "\u{246F}", 17 => "\u{2470}", 18 => "\u{2471}", 19 => "\u{2472}",
+        20 => "\u{2473}",
+    ];
+
+    public const MENU_NUMBERS_SELECTED = [
+        0 => "\u{24FF}", 1 => "\u{❶}", 2 => "\u{❷}", 3 => "\u{❸}",
+        4 => "\u{❹}", 5 => "\u{❺}", 6 => "\u{❻}", 7 => "\u{❼}",
+        8 => "\u{❽}", 9 => "\u{❾}", 10 => "\u{❿}", 11 => "\u{⓫}",
+        12 => "\u{⓬}", 13 => "\u{⓭}", 14 => "\u{⓮}", 15 => "\u{⓯}",
+        16 => "\u{⓰}", 17 => "\u{⓱}", 18 => "\u{⓲}", 19 => "\u{⓳}",
+        20 => "\u{⓴}",
+    ];
 
     // Quadrant blocks for spinners
     public const SPINNER = [
@@ -34,22 +63,21 @@ final class BlockChars
     ];
 
     // Alternative characters for environments that do not support unicode
-    public const FULL_ASCII         = "#";
-    public const DARK_SHADE_ASCII   = ">";
-    public const MEDIUM_SHADE_ASCII = "=";
-    public const LIGHT_SHADE_ASCII  = "-";
-    public const UPPER_HALF_ASCII   = "^";
-    public const LOWER_HALF_ASCII   = "_";
+    public const FULL_ASCII         = '#';
+    public const DARK_SHADE_ASCII   = '>';
+    public const MEDIUM_SHADE_ASCII = '=';
+    public const LIGHT_SHADE_ASCII  = '-';
+    public const UPPER_HALF_ASCII   = '^';
+    public const LOWER_HALF_ASCII   = '_';
 
-    // Altenrative characters for ascii battery
-    public const FILLED_ASCII       = "|";
-    public const REMAINING_ASCII    = " ";
-    public const BOUNDARY_ASCII     = "/";
+    // ASCII battery meter characters
+    public const FILLED_ASCII       = '|';
+    public const REMAINING_ASCII    = ' ';
+    public const BOUNDARY_ASCII     = '/';
 
-    public const COLLAPSED_ASCII    = "v";
-    public const EXPANDED_ASCII     = "^";
+    public const COLLAPSED_ASCII    = 'v';
+    public const EXPANDED_ASCII     = '^';
 
-    // Spinner characters for environments that do not support unicode
     public const SPINNER_ASCII = ['|', '/', '-', '\\'];
 
     public static function char(string $type): string
@@ -62,17 +90,12 @@ final class BlockChars
                 'light', 'light_shade' => self::LIGHT_SHADE_ASCII,
                 'upper', 'upper_half' => self::UPPER_HALF_ASCII,
                 'lower', 'lower_half' => self::LOWER_HALF_ASCII,
-
                 'filled', 'battery_filled' => self::FILLED_ASCII,
                 'remaining', 'battery_remaining' => self::REMAINING_ASCII,
                 'boundary', 'battery_boundary' => self::BOUNDARY_ASCII,
-
                 'collapsed' => self::COLLAPSED_ASCII,
                 'expanded' => self::EXPANDED_ASCII,
-
-                default => throw new \InvalidArgumentException(
-                    "Invalid block character type: $type"
-                ),
+                default => throw new \InvalidArgumentException("Invalid block character type: $type"),
             };
         }
 
@@ -83,41 +106,58 @@ final class BlockChars
             'light', 'light_shade' => self::LIGHT_SHADE,
             'upper', 'upper_half' => self::UPPER_HALF,
             'lower', 'lower_half' => self::LOWER_HALF,
-
             'filled', 'battery_filled' => self::FILLED,
             'remaining', 'battery_remaining' => self::REMAINING,
             'boundary', 'battery_boundary' => self::BOUNDARY,
-
             'collapsed' => self::COLLAPSED,
             'expanded' => self::EXPANDED,
-
-            default => throw new \InvalidArgumentException(
-                "Invalid block character type: $type"
-            ),
+            default => throw new \InvalidArgumentException("Invalid block character type: $type"),
         };
+    }
+
+    public static function selection(string $type, bool $selected, ?bool $unicode = null): string
+    {
+        $unicode ??= self::supportsUnicode();
+        $type = Str::lower($type);
+
+        return match ($type) {
+            'checkbox' => $unicode
+                ? ($selected ? self::CHECKBOX_CHECKED : self::CHECKBOX_UNCHECKED)
+                : ($selected ? self::CHECKBOX_CHECKED_ASCII : self::CHECKBOX_UNCHECKED_ASCII),
+            'radio' => $unicode
+                ? ($selected ? self::RADIO_SELECTED : self::RADIO_UNSELECTED)
+                : ($selected ? self::RADIO_SELECTED_ASCII : self::RADIO_UNSELECTED_ASCII),
+            default => throw new \InvalidArgumentException("Invalid selection character type: $type"),
+        };
+    }
+
+    public static function menuNumber(int $number, bool $selected = false, ?bool $unicode = null): string
+    {
+        if ($number < 0 || $number > 20) {
+            throw new \InvalidArgumentException('Menu number must be between 0 and 20.');
+        }
+
+        $unicode ??= self::supportsUnicode();
+        if (!$unicode) {
+            return ($selected ? '> ' : '') . $number . '.';
+        }
+
+        return $selected
+            ? self::MENU_NUMBERS_SELECTED[$number]
+            : self::MENU_NUMBERS[$number];
     }
 
     public static function frames(): array
     {
-        if (!self::supportsUnicode()) {
-            return self::SPINNER_ASCII;
-        }
-
-        return self::SPINNER;
+        return self::supportsUnicode() ? self::SPINNER : self::SPINNER_ASCII;
     }
 
     public static function spinner(int $index): string
     {
-        if (!self::supportsUnicode()) {
-            return self::SPINNER_ASCII[$index % Arr::size(self::SPINNER_ASCII)];
-        }
-
-        return self::SPINNER[$index % Arr::size(self::SPINNER)];
+        $frames = self::frames();
+        return $frames[$index % Arr::size($frames)];
     }
 
-    /**
-     * Returns the battery meter character set.
-     */
     public static function battery(): array
     {
         return [
