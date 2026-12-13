@@ -3,7 +3,7 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Cli\Components\Checkbox;
-use BlueFission\Cli\Components\MenuOption;
+use BlueFission\Cli\Components\Option;
 use BlueFission\Cli\Components\Radio;
 use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Obj;
@@ -57,7 +57,7 @@ class SelectionComponentsTest extends TestCase
 
     public function testMenuOptionRendersNumberAndRetainsItsValue(): void
     {
-        $option = new MenuOption(2, 'Open settings', 'settings', false, ['unicode' => true]);
+        $option = new Option(2, 'Open settings', 'settings', false, ['unicode' => true]);
 
         $this->assertInstanceOf(Obj::class, $option);
         $this->assertSame(2, $option->number());
@@ -74,7 +74,7 @@ class SelectionComponentsTest extends TestCase
 
     public function testMenuOptionSupportsAsciiRenderingAndConfigurableSpacing(): void
     {
-        $option = new MenuOption(3, 'Quit', 'quit', true, [
+        $option = new Option(3, 'Quit', 'quit', true, [
             'unicode' => false,
             'spacing' => ' ',
         ]);
@@ -88,6 +88,6 @@ class SelectionComponentsTest extends TestCase
     public function testMenuOptionRejectsNumbersOutsideGlyphRange(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new MenuOption(21, 'Unsupported');
+        new Option(21, 'Unsupported');
     }
 }

@@ -16,10 +16,10 @@ use BlueFission\DevElation as Dev;
 /**
  * A numbered, render-first menu option.
  *
- * MenuOption renders one choice. It does not own a menu collection, selection
+ * Option renders one choice. It does not own a menu collection, selection
  * policy, or terminal input loop.
  */
-class MenuOption extends Obj implements IConfigurable
+class Option extends Obj implements IConfigurable
 {
     use Configurable {
         Configurable::__construct as private __configConstruct;
@@ -50,9 +50,9 @@ class MenuOption extends Obj implements IConfigurable
         string $label,
         mixed $value = null,
         bool $selected = false,
-        array $options = []
+        array $config = []
     ) {
-        $this->__configConstruct($options);
+        $this->__configConstruct($config);
         parent::__construct();
 
         $this->setNumber($number);

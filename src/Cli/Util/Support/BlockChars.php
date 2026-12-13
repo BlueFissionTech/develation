@@ -26,8 +26,8 @@ final class BlockChars
     public const EXPANDED     = "\u{25B2}"; // ▲
 
     // Selection controls
-    public const CHECKBOX_CHECKED   = "\u{2611}"; // ☑
-    public const CHECKBOX_UNCHECKED = "\u{2610}"; // ☐
+    public const CHECKBOX_CHECKED   = "\u{25FC}"; // ◼
+    public const CHECKBOX_UNCHECKED = "\u{25FB}"; // ◻
     public const RADIO_SELECTED     = "\u{25C9}"; // ◉
     public const RADIO_UNSELECTED   = "\u{25EF}"; // ◯
 
