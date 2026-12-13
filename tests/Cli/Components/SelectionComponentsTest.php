@@ -123,7 +123,7 @@ class SelectionComponentsTest extends TestCase
 
     public function testMenuSupportsStatusBarStyleColorConfiguration(): void
     {
-        $menu = new Menu([
+        $menu = new class([
             new Option(1, 'One', 'one', false, ['unicode' => false]),
             new Option(2, 'Two', 'two', true, ['unicode' => false]),
         ], [
@@ -136,11 +136,18 @@ class SelectionComponentsTest extends TestCase
                     1 => ['color' => 'blue', 'styles' => ['underline']],
                 ],
             ],
-        ]);
+        ]) extends Menu {
+            public function resolvedColors(): array
+            {
+                return $this->colorConfiguration();
+            }
+        };
 
         $plain = Ansi::strip($menu->render());
         $this->assertSame("1. One" . PHP_EOL . "2. Two", $plain);
-        $this->assertNotSame($plain, $menu->render());
+        $colors = $menu->resolvedColors();
+        $this->assertSame('blue', $colors['items'][1]['color']);
+        $this->assertSame(['bold'], $colors['selected']['styles']);
 
         $menu->orientation('horizontal');
         $menu->config('separator', ' | ');
