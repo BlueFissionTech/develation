@@ -26,8 +26,8 @@ class BlockCharsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('(x)', BlockChars::selection('radio', true, false));
         $this->assertSame('( )', BlockChars::selection('radio', false, false));
 
-        $this->assertSame('☑', BlockChars::selection('checkbox', true, true));
-        $this->assertSame('☐', BlockChars::selection('checkbox', false, true));
+        $this->assertSame('◼', BlockChars::selection('checkbox', true, true));
+        $this->assertSame('◻', BlockChars::selection('checkbox', false, true));
         $this->assertSame('◉', BlockChars::selection('radio', true, true));
         $this->assertSame('◯', BlockChars::selection('radio', false, true));
     }

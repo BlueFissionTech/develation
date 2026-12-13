@@ -7,8 +7,6 @@ use BlueFission\DataTypes;
 use BlueFission\Obj;
 use BlueFission\Str;
 use BlueFission\Behavioral\Configurable;
-use BlueFission\Behavioral\Dispatches;
-use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\DevElation as Dev;
 
@@ -19,13 +17,10 @@ use BlueFission\DevElation as Dev;
  * leaves input handling, navigation policy, permissions, and presentation
  * backends to consuming applications.
  */
-class Menu extends Obj implements IConfigurable, IDispatcher
+class Menu extends Obj implements IConfigurable
 {
-    use Configurable, Dispatches {
+    use Configurable {
         Configurable::__construct as private __configConstruct;
-        Dispatches::__construct as private __dispatchesConstruct;
-        Dispatches::behavior insteadof Configurable;
-        Configurable::behavior as private configBehavior;
     }
 
     protected $_config = [
@@ -45,7 +40,6 @@ class Menu extends Obj implements IConfigurable, IDispatcher
     {
         $this->__configConstruct($config);
         parent::__construct();
-        $this->__dispatchesConstruct();
 
         foreach ($items as $item) {
             $this->addItem($item);

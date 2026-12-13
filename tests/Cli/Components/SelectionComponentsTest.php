@@ -37,11 +37,11 @@ class SelectionComponentsTest extends TestCase
             'selected_color' => 'green',
         ]);
 
-        $this->assertSame('☑  Enabled', Ansi::strip($checkbox->render()));
+        $this->assertSame('◼  Enabled', Ansi::strip($checkbox->render()));
         $this->assertSame('Enabled', $checkbox->label());
 
         $checkbox->config('spacing', ': ');
-        $this->assertSame('☑: Enabled', Ansi::strip($checkbox->render()));
+        $this->assertSame('◼: Enabled', Ansi::strip($checkbox->render()));
     }
 
     public function testRadioRendersAnIndividualOptionWithoutGroupBehavior(): void
