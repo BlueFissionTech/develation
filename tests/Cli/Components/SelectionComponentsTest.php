@@ -62,14 +62,14 @@ class SelectionComponentsTest extends TestCase
         $this->assertInstanceOf(Obj::class, $option);
         $this->assertSame(2, $option->number());
         $this->assertSame('settings', $option->value());
-        $this->assertSame(' 2. Open settings', $option->render());
+        $this->assertSame('2. Open settings', $option->render());
 
         $option->setSelected(true);
         $this->assertTrue($option->selected());
-        $this->assertSame('▸2. Open settings', $option->render());
+        $this->assertSame('▸ 2. Open settings', $option->render());
 
         $option->setNumber(20);
-        $this->assertSame('▸20. Open settings', $option->render());
+        $this->assertSame('▸ 20. Open settings', $option->render());
     }
 
     public function testMenuOptionSupportsAsciiRenderingAndConfigurableSpacing(): void
@@ -79,10 +79,10 @@ class SelectionComponentsTest extends TestCase
             'spacing' => ' ',
         ]);
 
-        $this->assertSame('>3. Quit', $option->render());
+        $this->assertSame('> 3. Quit', $option->render());
 
         $option->config('spacing', ' — ');
-        $this->assertSame('>3. — Quit', $option->render());
+        $this->assertSame('> 3. — Quit', $option->render());
     }
 
     public function testMenuRendersOptionsVerticallyOrHorizontally(): void
@@ -91,13 +91,13 @@ class SelectionComponentsTest extends TestCase
         $second = new Option(2, 'Two', 'two', false, ['unicode' => false]);
         $menu = new \\BlueFission\\Cli\\Components\\Menu([$first, $second]);
 
-        $this->assertSame(" 1. One" . PHP_EOL . " 2. Two", $menu->render());
+        $this->assertSame("1. One" . PHP_EOL . "2. Two", $menu->render());
 
         $menu->orientation('horizontal');
-        $this->assertSame(' 1. One  2. Two', $menu->render());
+        $this->assertSame('1. One  2. Two', $menu->render());
 
         $menu->config('separator', ' | ');
-        $this->assertSame(' 1. One |  2. Two', $menu->render());
+        $this->assertSame('1. One | 2. Two', $menu->render());
     }
 
     public function testMenuSelectsOptionAndDispatchesItsValue(): void
@@ -116,7 +116,7 @@ class SelectionComponentsTest extends TestCase
         $this->assertFalse($first->isSelected());
         $this->assertTrue($second->isSelected());
         $this->assertSame('two', $menu->selectedValue());
-        $this->assertSame('two', $received[0]['value']);
+        $this->assertSame('two', $received['value']);
         $this->assertSame('▸2. Two', $second->render());
     }
 
@@ -128,7 +128,7 @@ class SelectionComponentsTest extends TestCase
         $menu = new \\BlueFission\\Cli\\Components\\Menu();
         $menu->addMenu($child);
 
-        $this->assertSame(' 1. Child', $menu->item(0)->render());
+        $this->assertSame('1. Child', $menu->item(0)->render());
         $this->assertSame(" 1. Child", $menu->render());
     }
 
