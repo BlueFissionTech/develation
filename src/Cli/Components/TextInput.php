@@ -4,6 +4,7 @@ namespace BlueFission\Cli\Components;
 
 use BlueFission\Arr;
 use BlueFission\DataTypes;
+use BlueFission\Flag;
 use BlueFission\Num;
 use BlueFission\Obj;
 use BlueFission\Str;
@@ -195,7 +196,7 @@ class TextInput extends Obj implements IConfigurable
     public function render(?int $width = null): string
     {
         $width = Dev::apply('_in', $width);
-        $outline = (bool)$this->config('outline');
+        $outline = $this->optionEnabled('outline');
         $border = $outline ? 2 : 0;
         $contentWidth = $width !== null
             ? (int)Num::max(0, $width - $border)
@@ -239,8 +240,8 @@ class TextInput extends Obj implements IConfigurable
 
     protected function formatLines(string $text, ?int $width, bool $placeholder): array
     {
-        $multiline = (bool)$this->config('multiline');
-        $wrap = (bool)$this->config('wrap');
+        $multiline = $this->optionEnabled('multiline');
+        $wrap = $this->optionEnabled('wrap');
         $overflow = (string)$this->config('overflow');
         $rawLines = $multiline
             ? Str::make($text)->replace("\r\n", "\n")->replace("\r", "\n")->split("\n")->val()
@@ -389,6 +390,12 @@ class TextInput extends Obj implements IConfigurable
         preg_match_all('/\X/u', $value, $matches);
 
         return Arr::make($matches[0] ?? str_split($value))->toArray();
+    }
+
+
+    protected function optionEnabled(string $option): bool
+    {
+        return Flag::make($this->config($option))->toBool();
     }
 
     protected function countCharacters(string $value): int
