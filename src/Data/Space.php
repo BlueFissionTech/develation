@@ -57,10 +57,11 @@ class Space extends Data
      */
     public function spaceSnapshot(): array
     {
-        return Arr::merge($this->snapshot(), [
-            'mount' => $this->mount(),
-            'context' => $this->context(),
-            'conditions' => $this->conditions(),
-        ]);
+        $snapshot = $this->snapshot();
+        $snapshot['mount'] = $this->mount();
+        $snapshot['context'] = $this->context();
+        $snapshot['conditions'] = $this->conditions();
+
+        return $snapshot;
     }
 }
