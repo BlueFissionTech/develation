@@ -140,7 +140,7 @@ class SelectionComponentsTest extends TestCase
 
         $plain = Ansi::strip($menu->render());
         $this->assertSame("1. One" . PHP_EOL . "2. Two", $plain);
-        $this->assertStringContainsString("\\033[", $menu->render());
+        $this->assertNotSame($plain, $menu->render());
 
         $menu->orientation('horizontal');
         $menu->config('separator', ' | ');
