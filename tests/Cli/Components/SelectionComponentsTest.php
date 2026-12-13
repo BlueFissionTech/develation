@@ -4,6 +4,7 @@ namespace BlueFission\Tests;
 
 use BlueFission\Cli\Components\Checkbox;
 use BlueFission\Cli\Components\Option;
+use BlueFission\Cli\Components\Menu;
 use BlueFission\Cli\Components\Radio;
 use BlueFission\Cli\Util\Support\Ansi;
 use BlueFission\Obj;
@@ -89,7 +90,7 @@ class SelectionComponentsTest extends TestCase
     {
         $first = new Option(1, 'One', 'one', false, ['unicode' => false]);
         $second = new Option(2, 'Two', 'two', false, ['unicode' => false]);
-        $menu = new \\BlueFission\\Cli\\Components\\Menu([$first, $second]);
+        $menu = new Menu([$first, $second]);
 
         $this->assertSame("1. One" . PHP_EOL . "2. Two", $menu->render());
 
@@ -104,7 +105,7 @@ class SelectionComponentsTest extends TestCase
     {
         $first = new Option(1, 'One', 'one', false, ['unicode' => false]);
         $second = new Option(2, 'Two', 'two', false, ['unicode' => true]);
-        $menu = new \\BlueFission\\Cli\\Components\\Menu([$first, $second]);
+        $menu = new Menu([$first, $second]);
         $received = null;
 
         $menu->when('OnSelect', function ($behavior, $args) use (&$received): void {
@@ -122,10 +123,10 @@ class SelectionComponentsTest extends TestCase
 
     public function testMenuCanContainNestedMenus(): void
     {
-        $child = new \\BlueFission\\Cli\\Components\\Menu([
+        $child = new Menu([
             new Option(1, 'Child', 'child', false, ['unicode' => false]),
         ]);
-        $menu = new \\BlueFission\\Cli\\Components\\Menu();
+        $menu = new Menu();
         $menu->addMenu($child);
 
         $this->assertSame('1. Child', $menu->item(0)->render());
