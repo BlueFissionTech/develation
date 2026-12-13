@@ -132,9 +132,10 @@ class SelectionComponentsTest extends TestCase
         $this->assertSame(" 1. Child", $menu->render());
     }
 
-    public function testMenuOptionRejectsNumbersOutsideGlyphRange(): void
+    public function testMenuOptionSupportsNumbersBeyondTheFormerGlyphRange(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new Option(21, 'Unsupported');
+        $option = new Option(21, 'More options', 'more', false, ['unicode' => true]);
+
+        $this->assertSame('21. More options', $option->render());
     }
 }
