@@ -398,7 +398,7 @@ class PanelTest extends TestCase
         }
         $this->assertStringEndsWith($topCap, $lines[1]);
         if (BorderChars::supportsUnicode()) {
-            $this->assertStringEndsWith('║═╗', $lines[1]);
+            $this->assertStringEndsWith('║╗', $lines[1]);
         }
         $this->assertStringEndsWith($vertical, $lines[2]);
         $this->assertStringEndsWith($vertical, $lines[count($lines) - 2]);
@@ -425,6 +425,9 @@ class PanelTest extends TestCase
         $lines = explode(PHP_EOL, $panel->render());
 
         $shadowWidth = TerminalText::visibleWidth($lines[0]) + 2;
+        if (BorderChars::supportsUnicode()) {
+            $this->assertStringEndsWith('║═╗', $lines[1]);
+        }
 
         $this->assertSame(
             $shadowWidth,
