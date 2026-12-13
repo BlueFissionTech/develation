@@ -52,7 +52,7 @@ class TextInput extends Obj implements IConfigurable
         parent::__construct();
 
         $overflow = Str::make((string)$this->config('overflow'))->lower()->val();
-        if (!in_array($overflow, ['clip', 'scroll'], true)) {
+        if (!Arr::make(['clip', 'scroll'])->has($overflow)) {
             throw new \InvalidArgumentException('TextInput overflow must be clip or scroll.');
         }
 
@@ -77,7 +77,7 @@ class TextInput extends Obj implements IConfigurable
 
     public function setValue(string $value): self
     {
-        $value = $this->normalizeValue(Dev::apply('_in', $value));
+        $value = $this->normalizeValue((string)Dev::apply('_in', $value));
         $this->field('value', $value);
         $this->setCaretPosition((int)Num::min(
             $this->caretPosition(),
@@ -134,7 +134,7 @@ class TextInput extends Obj implements IConfigurable
 
     public function insert(string $text): self
     {
-        $text = $this->normalizeValue(Dev::apply('_in', $text));
+        $text = $this->normalizeValue((string)Dev::apply('_in', $text));
         $characters = Arr::make($this->characters($this->getValue()));
         $insert = Arr::make($this->characters($text));
 
@@ -196,6 +196,7 @@ class TextInput extends Obj implements IConfigurable
     public function render(?int $width = null): string
     {
         $width = Dev::apply('_in', $width);
+        $width = $width === null ? null : (int)$width;
         $outline = $this->optionEnabled('outline');
         $border = $outline ? 2 : 0;
         $contentWidth = $width !== null
@@ -369,7 +370,7 @@ class TextInput extends Obj implements IConfigurable
             ->replace("\r", "\n")
             ->val();
 
-        if (!(bool)$this->config('multiline')) {
+        if (!$this->optionEnabled('multiline')) {
             $value = Str::make($value)->replace("\n", ' ')->val();
         }
 
