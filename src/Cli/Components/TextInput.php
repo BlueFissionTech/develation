@@ -24,12 +24,12 @@ class TextInput
 
     public function __construct(string $value = '', array $options = [])
     {
-        $this->value = $value;
-        $this->caret = $this->countCharacters($value);
+        $this->multiline = (bool)($options['multiline'] ?? false);
+        $this->value = $this->normalizeValue($value);
+        $this->caret = $this->countCharacters($this->value);
         $this->placeholder = (string)($options['placeholder'] ?? '');
         $this->outline = (bool)($options['outline'] ?? false);
         $this->color = isset($options['color']) ? (string)$options['color'] : null;
-        $this->multiline = (bool)($options['multiline'] ?? false);
         $this->wrap = (bool)($options['wrap'] ?? false);
         $this->overflow = (string)($options['overflow'] ?? 'clip');
 
@@ -235,7 +235,7 @@ class TextInput
     protected function scrollWindow(string $line, int $width): string
     {
         $clusters = $this->characters($line);
-        $start = max(0, $this->caret - $width + 1);
+        $start = max(0, $this->caret - $width);
         $start = min($start, max(0, count($clusters) - 1));
         $output = '';
         $used = 0;
