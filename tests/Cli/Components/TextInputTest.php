@@ -3,11 +3,35 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Cli\Components\TextInput;
+use BlueFission\Obj;
 use BlueFission\Cli\Util\Support\Ansi;
 use PHPUnit\Framework\TestCase;
 
 class TextInputTest extends TestCase
 {
+
+    public function testTextInputUsesObjStateAndConfigurableOptions(): void
+    {
+        $input = new TextInput('seed', [
+            'placeholder' => 'Search',
+            'outline' => true,
+            'multiline' => false,
+        ]);
+
+        $this->assertInstanceOf(Obj::class, $input);
+        $this->assertSame('seed', $input->field('value'));
+        $this->assertSame(4, $input->field('caret'));
+        $this->assertSame('Search', $input->config('placeholder'));
+        $this->assertTrue($input->config('outline'));
+
+        $input->config('placeholder', 'Filter');
+        $this->assertSame('Filter', $input->placeholder());
+
+        $input->setValue('changed');
+        $this->assertSame('changed', $input->getValue());
+        $this->assertSame('changed', $input->value());
+    }
+
     public function testTextInputMaintainsValueAndLogicalCaret(): void
     {
         $input = new TextInput('abcd');
