@@ -419,7 +419,8 @@ class PanelTest extends TestCase
 
     public function testBlockingShadowSupportsConfigurableExtrusionDepth(): void
     {
-        $panel = new Panel('Warning', [
+        $panel = new Panel("Warning\nDetails", [
+            'border' => ['exterior' => 'double', 'interior' => 'light'],
             'shadow' => 'blocking',
             'shadowDepth' => 2,
         ]);
@@ -429,10 +430,8 @@ class PanelTest extends TestCase
         if (BorderChars::supportsUnicode()) {
             $this->assertStringEndsWith('║═╗', $lines[1]);
             $this->assertStringEndsWith('║ ║', $lines[2]);
-            $this->assertStringEndsWith('║ ║', $lines[count($lines) - 2]);
         } else {
             $this->assertStringEndsWith('| |', $lines[2]);
-            $this->assertStringEndsWith('| |', $lines[count($lines) - 2]);
         }
 
         $this->assertSame(

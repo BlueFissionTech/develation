@@ -144,7 +144,7 @@ class SelectionComponentsTest extends TestCase
         };
 
         $plain = Ansi::strip($menu->render());
-        $this->assertSame("1. One" . PHP_EOL . "2. Two", $plain);
+        $this->assertSame("1. One" . PHP_EOL . "> 2. Two", $plain);
         $colors = $menu->resolvedColors();
         $this->assertSame('blue', $colors['items'][1]['color']);
         $this->assertSame(['bold'], $colors['selected']['styles']);
