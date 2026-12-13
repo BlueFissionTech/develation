@@ -136,7 +136,7 @@ final class BlockChars
     public static function menuIndicator(bool $selected = false, ?bool $unicode = null): string
     {
         if (!$selected) {
-            return ' ';
+            return '';
         }
 
         $unicode ??= self::supportsUnicode();
