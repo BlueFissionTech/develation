@@ -77,7 +77,7 @@ class MenuOption extends Obj implements IConfigurable
         return $this;
     }
 
-    public function label(?string $label = null): string|static
+    public function label(?string $label = null): string|self
     {
         if (func_num_args() > 0) {
             return $this->setLabel($label ?? '');
@@ -109,7 +109,7 @@ class MenuOption extends Obj implements IConfigurable
         return $this;
     }
 
-    public function selected(?bool $selected = null): bool|static
+    public function selected(?bool $selected = null): bool|self
     {
         if (func_num_args() > 0) {
             return $this->setSelected($selected ?? false);
