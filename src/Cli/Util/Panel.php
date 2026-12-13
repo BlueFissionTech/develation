@@ -302,9 +302,7 @@ class Panel extends Obj implements IConfigurable
             : [];
         $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
         $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
-        $colors = Arr::is($config['colors']['border'] ?? null)
-            ? $config['colors']['border']
-            : (Str::is($config['colors']['border']) ? $config['colors']['border'] : []);
+        $colors = Arr::getPath($config, 'colors.border', Arr::getPath($this->_defaults, 'colors.border', []));
 
         $border = new Border($colors);
 

@@ -27,8 +27,8 @@ class StatusBar extends Obj implements IConfigurable
             'section' => null,
             'label' => null,
             'value' => null,
-            'colon' => null,
-            'pipes' => [
+            'spacer' => null,
+            'separator' => [
                 'color' => 'gray',
                 'styles' => ['dim'],
             ],
@@ -120,12 +120,12 @@ class StatusBar extends Obj implements IConfigurable
                 $valueColor = $section ?? $colors['value'] ?? $colors['text'];
             }
             $parts[] = $this->colorizeComponent((string)$label, $labelColor)
-                . $this->colorizeComponent($spacer, $colors['colon'] ?? $colors['text'])
+                . $this->colorizeComponent($spacer, $colors['spacer'] ?? $colors['text'])
                 . $this->colorizeComponent((string)$value, $valueColor);
         });
 
         $separator = (string)$this->field('separator');
-        $pipeColor = $colors['pipes'];
+        $pipeColor = $colors['separator'];
         // $separator = Str::replace($separator, '|', $this->colorizeComponent('|', $pipeColor));
         $separator = $this->colorizeComponent($separator, $pipeColor);
         $line = Arr::join($parts, $separator);

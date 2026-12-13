@@ -30,7 +30,7 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
         $status = new StatusBar([
             'colors' => [
                 'text' => 'gray',
-                'pipes' => ['color' => 'gray', 'styles' => ['dim']],
+                'separator' => ['color' => 'gray', 'styles' => ['dim']],
                 'items' => [
                     'tick' => ['label' => 'cyan', 'value' => 'green'],
                 ],
@@ -64,7 +64,7 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('blue', $colors['items']['tick']['label']);
         $this->assertSame('green', $colors['items']['tick']['value']);
         $this->assertSame('magenta', $colors['items']['mode']);
-        $this->assertSame(['color' => 'gray', 'styles' => ['dim']], $colors['pipes']);
+        $this->assertSame(['color' => 'gray', 'styles' => ['dim']], $colors['separator']);
 
         $truncated = $status->fit("\033[31mabcdef\033[0m", 5);
         $this->assertSame('ab...', Ansi::strip($truncated));
@@ -72,8 +72,8 @@ class StatusBarTest extends \PHPUnit\Framework\TestCase
         $this->assertStringEndsWith('...', $truncated);
         $this->assertSame('界...', $status->fit('界abcd', 5));
 
-        $status->config(['colors' => ['pipes' => ['styles' => []]]]);
-        $this->assertSame([], $status->resolvedColors()['pipes']['styles']);
+        $status->config(['colors' => ['separator' => ['styles' => []]]]);
+        $this->assertSame([], $status->resolvedColors()['separator']['styles']);
     }
 
 }
