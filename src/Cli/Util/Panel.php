@@ -367,8 +367,8 @@ class Panel extends Obj implements IConfigurable
      *
      * The active preset uses a solid block extrusion. The blocking preset uses
      * an outlined L-shaped shadow with explicit caps and a joined corner.
-     * Custom texture rows select the shade density, but never introduce gaps
-     * into the shadow geometry.
+     * Custom texture rows preserve consumer-defined glyphs, including spaces,
+     * while known block shades adapt to the active terminal character set.
      */
     protected function applyShadow(
         array $lines,
