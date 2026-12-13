@@ -57,8 +57,11 @@ class Menu extends Obj implements IConfigurable, IDispatcher
     public function addItem(Option|Menu $item, int|string|null $key = null): static
     {
         $items = $this->items();
-        $key ??= count($items);
-        $items[$key] = $item;
+        if ($key === null) {
+            $items[] = $item;
+        } else {
+            $items[$key] = $item;
+        }
         $this->field('items', $items);
 
         return $this;
