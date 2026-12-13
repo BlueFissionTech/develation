@@ -39,7 +39,7 @@ class TextInputTest extends TestCase
         $input = new TextInput('', ['placeholder' => 'Search', 'outline' => true]);
 
         $this->assertSame(
-            implode(PHP_EOL, ['+--------+', '|Search  |', '+--------+']),
+            implode(PHP_EOL, ['+------+','|Search|','+------+']),
             Ansi::strip($input->render())
         );
     }
