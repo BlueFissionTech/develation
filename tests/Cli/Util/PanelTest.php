@@ -397,6 +397,9 @@ class PanelTest extends TestCase
             $this->assertStringNotContainsString('╗', $lines[0]);
         }
         $this->assertStringEndsWith($topCap, $lines[1]);
+        if (BorderChars::supportsUnicode()) {
+            $this->assertStringEndsWith('║═╗', $lines[1]);
+        }
         $this->assertStringEndsWith($vertical, $lines[2]);
         $this->assertStringEndsWith($vertical, $lines[count($lines) - 2]);
         $this->assertStringStartsWith(' ' . $leftCap, end($lines));
@@ -433,21 +436,18 @@ class PanelTest extends TestCase
         );
     }
 
-    public function testCustomShadowTextureProducesContinuousFilledShadow(): void
+    public function testCustomShadowTexturePreservesConsumerDefinedCharacters(): void
     {
         $panel = new Panel('Custom', [
-            'shadow' => ['##', '# '],
+            'shadow' => ['....++++', '++....++', '########'],
         ]);
         $lines = explode(PHP_EOL, $panel->render());
-        $expectedGlyph = BorderChars::supportsUnicode() ? BlockChars::char('full') : '#';
+        $shadow = implode(PHP_EOL, array_slice($lines, 1));
 
-        $this->assertStringContainsString($expectedGlyph, $lines[1]);
-        $this->assertStringContainsString($expectedGlyph, end($lines));
-        if (BorderChars::supportsUnicode()) {
-            $this->assertStringNotContainsString('#', implode(PHP_EOL, $lines));
-        } else {
-            $this->assertStringContainsString('#', implode(PHP_EOL, $lines));
-        }
+        $this->assertStringContainsString('.', $shadow);
+        $this->assertStringContainsString('+', $shadow);
+        $this->assertStringContainsString('#', $shadow);
+        $this->assertStringNotContainsString(BlockChars::FULL, $shadow);
     }
 
     public function testShadowCanBeDisabledAndRejectsUnknownStyles(): void
