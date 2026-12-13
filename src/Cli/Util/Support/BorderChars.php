@@ -178,7 +178,7 @@ final class BorderChars
         ];
 
         if (!isset($types[$type])) {
-            throw new \\InvalidArgumentException("Invalid shadow border character type: {$type}");
+            throw new \InvalidArgumentException("Invalid shadow border character type: {$type}");
         }
 
         return self::styled($types[$type], 'double');
