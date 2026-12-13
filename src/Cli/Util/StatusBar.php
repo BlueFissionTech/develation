@@ -28,7 +28,7 @@ class StatusBar extends Obj implements IConfigurable
             'label' => null,
             'value' => null,
             'colon' => null,
-            'pipes' => [
+            'separator' => [
                 'color' => 'gray',
                 'styles' => ['dim'],
             ],
@@ -45,6 +45,7 @@ class StatusBar extends Obj implements IConfigurable
     protected $_data = [
         'items' => [],
         'separator' => ' | ',
+        'spacer' => ': ',
         'width' => 0,
     ];
 
@@ -105,9 +106,10 @@ class StatusBar extends Obj implements IConfigurable
         $items = Arr::make($this->arrayValue($this->field('items')));
         $colors = $this->colorConfiguration();
         $itemColors = is_array($colors['items'] ?? null) ? $colors['items'] : [];
+        $spacer = (string)$this->field('spacer');
         $parts = [];
 
-        $items->each(function ($value, $label) use (&$parts, $colors, $itemColors) {
+        $items->each(function ($value, $label) use (&$parts, $spacer, $colors, $itemColors) {
             $section = $itemColors[$label] ?? $colors['section'];
             if (is_array($section)) {
                 $sectionColor = $section['color'] ?? $section['text'] ?? $colors['text'];
@@ -118,12 +120,12 @@ class StatusBar extends Obj implements IConfigurable
                 $valueColor = $section ?? $colors['value'] ?? $colors['text'];
             }
             $parts[] = $this->colorizeComponent((string)$label, $labelColor)
-                . $this->colorizeComponent(': ', $colors['colon'] ?? $colors['text'])
+                . $this->colorizeComponent($spacer, $colors['colon'] ?? $colors['text'])
                 . $this->colorizeComponent((string)$value, $valueColor);
         });
 
         $separator = (string)$this->field('separator');
-        $pipeColor = $colors['pipes'];
+        $pipeColor = $colors['separator'];
         // $separator = Str::replace($separator, '|', $this->colorizeComponent('|', $pipeColor));
         $separator = $this->colorizeComponent($separator, $pipeColor);
         $line = Arr::join($parts, $separator);
