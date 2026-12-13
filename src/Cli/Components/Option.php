@@ -142,10 +142,15 @@ class Option extends Obj implements IConfigurable
             $unicode = Flag::make($unicode)->toBool();
         }
 
-        $glyph = BlockChars::menuNumber($this->number(), $this->isSelected(), $unicode);
+        $indicator = BlockChars::menuIndicator($this->isSelected(), $unicode);
+        $number = (string)$this->number() . '.';
         $label = (string)$this->field('label');
         $spacing = $label === '' ? '' : (string)$this->config('spacing');
-        $output = Str::make($glyph)->append($spacing)->append($label)->val();
+        $output = Str::make($indicator)
+            ->append($number)
+            ->append($spacing)
+            ->append($label)
+            ->val();
 
         $color = $this->isSelected()
             ? ($this->config('selected_color') ?? $this->config('color'))
