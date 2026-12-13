@@ -68,11 +68,11 @@ class Option extends Obj implements IConfigurable
 
     public function setNumber(int $number): static
     {
-        if ($number < 0 || $number > 20) {
-            throw new \InvalidArgumentException('Menu option number must be between 0 and 20.');
+        if ($number < 0) {
+            throw new \InvalidArgumentException('Menu option number cannot be negative.');
         }
 
-        $this->field('number', (int)Num::max(0, Num::min(20, $number)));
+        $this->field('number', (int)Num::max(0, $number));
 
         return $this;
     }
