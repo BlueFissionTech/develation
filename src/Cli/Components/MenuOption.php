@@ -1,17 +1,17 @@
 <?php
 
-namespace BlueFission\\Cli\\Components;
+namespace BlueFission\Cli\Components;
 
-use BlueFission\\DataTypes;
-use BlueFission\\Flag;
-use BlueFission\\Num;
-use BlueFission\\Obj;
-use BlueFission\\Str;
-use BlueFission\\Behavioral\\Configurable;
-use BlueFission\\Behavioral\\IConfigurable;
-use BlueFission\\Cli\\Util\\Support\\Ansi;
-use BlueFission\\Cli\\Util\\Support\\BlockChars;
-use BlueFission\\DevElation as Dev;
+use BlueFission\DataTypes;
+use BlueFission\Flag;
+use BlueFission\Num;
+use BlueFission\Obj;
+use BlueFission\Str;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Util\Support\BlockChars;
+use BlueFission\DevElation as Dev;
 
 /**
  * A numbered, render-first menu option.
@@ -69,7 +69,7 @@ class MenuOption extends Obj implements IConfigurable
     public function setNumber(int $number): static
     {
         if ($number < 0 || $number > 20) {
-            throw new \\InvalidArgumentException('Menu option number must be between 0 and 20.');
+            throw new \InvalidArgumentException('Menu option number must be between 0 and 20.');
         }
 
         $this->field('number', (int)Num::max(0, Num::min(20, $number)));
