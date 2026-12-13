@@ -168,8 +168,13 @@ class TextInput
         $lines = [];
 
         foreach ($rawLines as $line) {
-            if ($width === null || $width <= 0) {
+            if ($width === null) {
                 $lines[] = $this->style($line, $placeholder);
+                continue;
+            }
+
+            if ($width <= 0) {
+                $lines[] = '';
                 continue;
             }
 
