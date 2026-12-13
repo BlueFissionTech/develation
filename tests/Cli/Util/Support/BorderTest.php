@@ -7,6 +7,22 @@ use BlueFission\Cli\Util\Support\BorderChars;
 
 class BorderTest extends \PHPUnit\Framework\TestCase
 {
+    public function testShadowGlyphsResolveToDoubleLineCharacters(): void
+    {
+        $this->assertSame(
+            BorderChars::supportsUnicode() ? '╗' : '+',
+            BorderChars::shadow('cap')
+        );
+        $this->assertSame(
+            BorderChars::supportsUnicode() ? '║' : '|',
+            BorderChars::shadow('vertical')
+        );
+        $this->assertSame(
+            BorderChars::supportsUnicode() ? '═' : '-',
+            BorderChars::shadow('horizontal')
+        );
+    }
+
     public function testMixedDoubleExteriorAndLightInteriorTopJunction(): void
     {
         if (!BorderChars::supportsUnicode()) {
