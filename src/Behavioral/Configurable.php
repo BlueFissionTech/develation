@@ -34,6 +34,7 @@ trait Configurable
      * @var array $_config The configuration for the object.
      */
     // protected $_config;
+    protected $_defaults;
 
     /**
      * @var array $_status The current status of the object.
@@ -50,6 +51,8 @@ trait Configurable
         $this->__behavesConstruct();
         if (!Val::is($this->_config)) {
             $this->_config = [];
+        } else {
+            $this->_defaults = $this->_config;
         }
 
         if (!Val::is($this->_status)) {
@@ -78,7 +81,9 @@ trait Configurable
             return $this->_config;
         } elseif (Str::is($config)) {
             if (Val::isNull($value)) {
-                return $this->_config[$config] ?? null;
+                // return $this->_config[$config] ?? null;
+                $defaults = Arr::getPath($this->_defaults, $config, null);
+                return Arr::getPath($this->_config, $config, $defaults);
             }
 
             $this->perform(State::CONFIGURING);

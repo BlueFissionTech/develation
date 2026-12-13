@@ -146,15 +146,15 @@ class Panel extends Obj implements IConfigurable
     {
         $config = array_replace_recursive($this->config(), $options);
         $allLines = $this->_content;
-        $isCollapsed = (bool)($config['collapsed'] ?? false);
-        $isCollapsible = (bool)($config['collapsible'] ?? false);
-        $footer = $this->optionalLines($config['footer'] ?? null);
-        $status = $this->optionalText($config['status'] ?? null);
-        $padding = (int)Num::max(0, (int)($config['padding'] ?? 1));
-        $configuredWidth = (int)Num::max(0, (int)($config['width'] ?? 0));
-        $configuredHeight = (int)Num::max(0, (int)($config['height'] ?? 0));
+        $isCollapsed = (bool)Arr::getPath($config, 'collapsed', Arr::getPath($this->_defaults, 'collapsed', false));
+        $isCollapsible = (bool)Arr::getPath($config, 'collapsible', Arr::getPath($this->_defaults, 'collapsible', false));
+        $footer = $this->optionalLines(Arr::getPath($config, 'footer', Arr::getPath($this->_defaults, 'footer', null)));
+        $status = $this->optionalText(Arr::getPath($config, 'status', Arr::getPath($this->_defaults, 'status', null)));
+        $padding = (int)Num::max(0, (int)Arr::getPath($config, 'padding', Arr::getPath($this->_defaults, 'padding', 1)));
+        $configuredWidth = (int)Num::max(0, (int)Arr::getPath($config, 'width', Arr::getPath($this->_defaults, 'width', 0)));
+        $configuredHeight = (int)Num::max(0, (int)Arr::getPath($config, 'height', Arr::getPath($this->_defaults, 'height', 0)));
 
-        $scrollMode = $config['scroll'] ?? false;
+        $scrollMode = Arr::getPath($config, 'scroll', Arr::getPath($this->_defaults, 'scroll', false));
         if (!Arr::has([false, true, 'auto'], $scrollMode, true)) {
             throw new \InvalidArgumentException(
                 'Panel scroll must be false, true, or "auto".'
@@ -172,7 +172,7 @@ class Panel extends Obj implements IConfigurable
                 0,
                 Num::min(
                     Num::max(0, $totalLines - $configuredHeight),
-                    (int)($config['scrollOffset'] ?? 0)
+                    (int)Arr::getPath($config, 'scrollOffset', Arr::getPath($this->_defaults, 'scrollOffset', 0))
                 )
             )
             : 0;
@@ -240,10 +240,10 @@ class Panel extends Obj implements IConfigurable
         foreach ($contentLines as $index => $line) {
             if ($isCollapsed) {
                 $collapsedAlignment = $footer
-                    ? (string)($config['footerAlign'] ?? 'left')
+                    ? (string)Arr::getPath($config, 'footerAlign', Arr::getPath($this->_defaults, 'footerAlign', 'left'))
                     : $alignment;
                 $collapsedColor = $footer
-                    ? ($config['colors']['footer'] ?? null)
+                    ? Arr::getPath($config, 'colors.footer', Arr::getPath($this->_defaults, 'colors.footer', null))
                     : null;
 
                 if ($collapsedColor !== null) {
@@ -265,18 +265,14 @@ class Panel extends Obj implements IConfigurable
         }
 
         if ($footer && !$isCollapsed) {
-            $borderStyles = Arr::is($config['border'] ?? null)
-                ? $config['border']
-                : [];
+            $borderStyles = Arr::getPath($config, 'border', Arr::getPath($this->_defaults, 'border', []));
             $exteriorStyle = (string)($borderStyles['exterior'] ?? 'light');
             $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
             $footerBorderStyle = (string)(
                 $config['footerBorder'] ?? $interiorStyle
             );
 
-            $colors = Arr::is($config['colors']['border'] ?? null)
-                ? $config['colors']['border']
-                : [];
+            $colors = Arr::getPath($config, 'colors.border', Arr::getPath($this->_defaults, 'colors.border', null));
             $border = new Border($colors);
             // The top border is prepended below, so account for that row now.
             $dividerIndexes[] = Arr::size($output) + 1;
@@ -288,8 +284,8 @@ class Panel extends Obj implements IConfigurable
                 $footerBorderStyle
             );
 
-            $footerAlignment = (string)($config['footerAlign'] ?? 'left');
-            $footerColor = $config['colors']['footer'] ?? null;
+            $footerAlignment = (string)Arr::getPath($config, 'footerAlign', Arr::getPath($this->_defaults, 'footerAlign', 'left'));
+            $footerColor = Arr::getPath($config, 'colors.footer', Arr::getPath($this->_defaults, 'colors.footer', null));
 
             $this->appendContentLines(
                 $output,
