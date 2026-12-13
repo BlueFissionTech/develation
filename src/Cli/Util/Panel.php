@@ -385,8 +385,8 @@ class Panel extends Obj implements IConfigurable
         }
 
         $textures = [
-            'active' => ['█'],
-            'blocking' => ['▓'],
+            'active' => [BlockChars::FULL],
+            'blocking' => [BlockChars::DARK_SHADE],
         ];
 
         $isOutline = $style === 'blocking';
@@ -438,9 +438,13 @@ class Panel extends Obj implements IConfigurable
         $panelHeight = Arr::size($lines);
         $unicode = BorderChars::supportsUnicode();
 
-        $outlineChars = $unicode
-            ? ['top' => '╗', 'vertical' => '║', 'left' => '╚', 'horizontal' => '═', 'corner' => '╝']
-            : ['top' => '+', 'vertical' => '|', 'left' => '+', 'horizontal' => '-', 'corner' => '+'];
+        $outlineChars = [
+            'top' => BorderChars::shadow('cap'),
+            'vertical' => BorderChars::shadow('vertical'),
+            'left' => BorderChars::shadow('left'),
+            'horizontal' => BorderChars::shadow('horizontal'),
+            'corner' => BorderChars::shadow('corner'),
+        ];
 
         $sample = static function (int $x, int $y) use (
             $textureChars,
@@ -450,25 +454,7 @@ class Panel extends Obj implements IConfigurable
         ): string {
             $source = $textureChars[$y % $textureHeight][$x % $textureWidth] ?? ' ';
 
-            if ($source === ' ' || $source === "\\t") {
-                $source = '█';
-            }
-
-            if (!$unicode) {
-                return match ($source) {
-                    '░' => '-',
-                    '▒' => '=',
-                    '▓' => '>',
-                    default => '#',
-                };
-            }
-
-            return match ($source) {
-                '░' => BlockChars::char('light'),
-                '▒' => BlockChars::char('medium'),
-                '▓' => BlockChars::char('dark'),
-                default => BlockChars::char('full'),
-            };
+            return BlockChars::shadowGlyph($source, $unicode);
         };
 
         $paint = function (string $glyph) use ($color): string {
@@ -486,11 +472,9 @@ class Panel extends Obj implements IConfigurable
                 // Begin with a double-line upper-right cap, then continue
                 // the right edge as a double vertical rule.
                 $glyph = $index === 1
-                    ? $outlineChars['top']
+                    ? Str::repeat($outlineChars['horizontal'], $depth - 1) . $outlineChars['top']
                     : $outlineChars['vertical'];
-                $lines[$index] = $line
-                    . Str::repeat(' ', $depth - 1)
-                    . $paint($glyph);
+                $lines[$index] = $line . $paint($glyph);
                 continue;
             }
 
