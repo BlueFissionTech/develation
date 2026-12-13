@@ -323,7 +323,7 @@ class Panel extends Obj implements IConfigurable
                 $config['colors']['title'] ?? null,
                 0,
                 $isCollapsible
-                    ? '[' . ($isCollapsed ? BlockChars::char('collapsed') : BlockChars::chars('expanded') ) . ']'
+                    ? '[' . ($isCollapsed ? BlockChars::char('collapsed') : BlockChars::char('expanded') ) . ']'
                     : ''
             )
         );
@@ -389,7 +389,7 @@ class Panel extends Obj implements IConfigurable
         ];
 
         $isOutline = $style === 'blocking';
-        if (is_string($style)) {
+        if (Str::is($style)) {
             if (!isset($textures[$style])) {
                 throw new \InvalidArgumentException(
                     'Panel shadow must be false, "active", "blocking", or a custom array of texture rows.'
@@ -404,10 +404,9 @@ class Panel extends Obj implements IConfigurable
             );
         }
 
-        $texture = array_values(array_filter(
-            $texture,
-            static fn ($row) => is_string($row)
-        ));
+        $texture = Arr::make($texture)->filter(
+            static fn ($row) => Str::is($row)
+        )->values()->val();
         if (!$texture) {
             throw new \InvalidArgumentException('Panel shadow texture must contain at least one string row.');
         }
@@ -421,7 +420,7 @@ class Panel extends Obj implements IConfigurable
             $textureChars[] = $chars;
         }
 
-        $textureHeight = count($textureChars);
+        $textureHeight = Arr::size($textureChars);
         $textureWidth = max(array_map('count', $textureChars));
         if ($textureWidth === 0) {
             throw new \InvalidArgumentException('Panel shadow texture rows cannot all be empty.');
@@ -431,12 +430,11 @@ class Panel extends Obj implements IConfigurable
             $textureChars[$index] = array_pad($row, $textureWidth, ' ');
         }
 
-        $depth = max(1, min(8, $depth));
-        $panelWidth = max(array_map(
-            static fn (string $line) => TerminalText::visibleWidth($line),
-            $lines
+        $depth = Num::max(1, Num::min(8, $depth));
+        $panelWidth = max(Arr::map($lines,
+            static fn (string $line) => TerminalText::visibleWidth($line)
         ));
-        $panelHeight = count($lines);
+        $panelHeight = Arr::size($lines);
         $unicode = BorderChars::supportsUnicode();
 
         $outlineChars = $unicode
@@ -511,7 +509,7 @@ class Panel extends Obj implements IConfigurable
             // Shift the lower edge one cell right; its corner meets the
             // vertical edge at the same column.
             $bottom = $outlineChars['left']
-                . Str::repeat($outlineChars['horizontal'], max(0, $panelWidth - 2))
+                . Str::repeat($outlineChars['horizontal'], Num::max(0, $panelWidth - 2))
                 . $outlineChars['corner'];
             $lines[] = Str::repeat(' ', $depth) . $paint($bottom);
         } else {
@@ -650,7 +648,7 @@ class Panel extends Obj implements IConfigurable
         if (Arr::is($setting)) {
             return Ansi::colorize(
                 $text,
-                is_string($setting['color'] ?? null)
+                Str::is($setting['color'] ?? null)
                     ? $setting['color']
                     : null,
                 Arr::is($setting['styles'] ?? null)
@@ -659,7 +657,7 @@ class Panel extends Obj implements IConfigurable
             );
         }
 
-        return Ansi::colorize($text, is_string($setting) ? $setting : null);
+        return Ansi::colorize($text, Str::is($setting) ? $setting : null);
     }
 
     protected function normalizeContent(mixed $content): array
@@ -676,7 +674,7 @@ class Panel extends Obj implements IConfigurable
             }
         }
 
-        if (is_string($content)) {
+        if (Str::is($content)) {
             return preg_split('/\r\n|\r|\n/', $content) ?: [''];
         }
 
