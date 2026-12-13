@@ -1,13 +1,13 @@
 <?php
 
-namespace BlueFission\\Tests;
+namespace BlueFission\Tests;
 
-use BlueFission\\Cli\\Components\\Checkbox;
-use BlueFission\\Cli\\Components\\MenuOption;
-use BlueFission\\Cli\\Components\\Radio;
-use BlueFission\\Cli\\Util\\Support\\Ansi;
-use BlueFission\\Obj;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Cli\Components\Checkbox;
+use BlueFission\Cli\Components\MenuOption;
+use BlueFission\Cli\Components\Radio;
+use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Obj;
+use PHPUnit\Framework\TestCase;
 
 class SelectionComponentsTest extends TestCase
 {
@@ -87,7 +87,7 @@ class SelectionComponentsTest extends TestCase
 
     public function testMenuOptionRejectsNumbersOutsideGlyphRange(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         new MenuOption(21, 'Unsupported');
     }
 }
