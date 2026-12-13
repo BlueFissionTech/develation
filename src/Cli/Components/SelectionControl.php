@@ -9,6 +9,7 @@ use BlueFission\\Str;
 use BlueFission\\Behavioral\\Configurable;
 use BlueFission\\Behavioral\\IConfigurable;
 use BlueFission\\Cli\\Util\\Support\\Ansi;
+use BlueFission\\Cli\\Util\\Support\\BlockChars;
 use BlueFission\\DevElation as Dev;
 
 /**
@@ -51,7 +52,7 @@ abstract class SelectionControl extends Obj implements IConfigurable
 
     abstract protected function selectionType(): string;
 
-    public function label(?string $label = null): string|static
+    public function label(?string $label = null): string|self
     {
         if (func_num_args() > 0) {
             return $this->setLabel($label ?? '');
@@ -72,7 +73,7 @@ abstract class SelectionControl extends Obj implements IConfigurable
         return $this;
     }
 
-    public function selected(?bool $selected = null): bool|static
+    public function selected(?bool $selected = null): bool|self
     {
         if (func_num_args() > 0) {
             return $this->setSelected($selected ?? false);
@@ -105,7 +106,7 @@ abstract class SelectionControl extends Obj implements IConfigurable
             $unicode = Flag::make($unicode)->toBool();
         }
 
-        $glyph = \\BlueFission\\Cli\\Util\\Support\\BlockChars::selection(
+        $glyph = BlockChars::selection(
             $this->selectionType(),
             $this->isSelected(),
             $unicode
