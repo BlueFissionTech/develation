@@ -1,16 +1,16 @@
 <?php
 
-namespace BlueFission\\Cli\\Components;
+namespace BlueFission\Cli\Components;
 
-use BlueFission\\DataTypes;
-use BlueFission\\Flag;
-use BlueFission\\Obj;
-use BlueFission\\Str;
-use BlueFission\\Behavioral\\Configurable;
-use BlueFission\\Behavioral\\IConfigurable;
-use BlueFission\\Cli\\Util\\Support\\Ansi;
-use BlueFission\\Cli\\Util\\Support\\BlockChars;
-use BlueFission\\DevElation as Dev;
+use BlueFission\DataTypes;
+use BlueFission\Flag;
+use BlueFission\Obj;
+use BlueFission\Str;
+use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Util\Support\BlockChars;
+use BlueFission\DevElation as Dev;
 
 /**
  * Shared state and rendering behavior for individual selection controls.
