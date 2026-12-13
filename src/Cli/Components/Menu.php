@@ -19,6 +19,8 @@ use BlueFission\DevElation as Dev;
  */
 class Menu extends Obj implements IConfigurable
 {
+    use UsesAnsiColors, Configurable;
+
     use Configurable {
         Configurable::__construct as private __configConstruct;
     }
@@ -26,6 +28,14 @@ class Menu extends Obj implements IConfigurable
     protected $_config = [
         'orientation' => 'vertical',
         'separator' => '  ',
+        'colors' => [
+            'text' => null,
+            'option' => null,
+            'selected' => null,
+            'menu' => null,
+            'separator' => null,
+            'items' => [],
+        ],
     ];
 
     protected $_data = [
@@ -39,6 +49,7 @@ class Menu extends Obj implements IConfigurable
     public function __construct(array $items = [], array $config = [])
     {
         $this->__configConstruct($config);
+        $this->initializeAnsiColors();
         parent::__construct();
 
         foreach ($items as $item) {
@@ -172,14 +183,39 @@ class Menu extends Obj implements IConfigurable
 
     public function render(): string
     {
+        $colors = $this->colorConfiguration();
+        $itemColors = Arr::is($colors['items'] ?? null) ? $colors['items'] : [];
         $rendered = [];
-        foreach ($this->items() as $item) {
-            $rendered[] = $item->render();
+
+        foreach ($this->items() as $key => $item) {
+            $line = $item->render();
+
+            if ($item instanceof Option) {
+                $setting = $itemColors[$key]
+                    ?? $itemColors[(string)$item->number()]
+                    ?? $itemColors[$item->label()]
+                    ?? (
+                        $item->isSelected()
+                            ? ($colors['selected'] ?? $colors['option'] ?? $colors['text'])
+                            : ($colors['option'] ?? $colors['text'])
+                    );
+            } else {
+                $setting = $colors['menu'] ?? $colors['text'];
+            }
+
+            if ($setting !== null) {
+                $line = $this->colorizeComponent(Ansi::strip($line), $setting);
+            }
+
+            $rendered[] = $line;
         }
 
         $separator = $this->orientation() === 'horizontal'
             ? (string)$this->config('separator')
             : PHP_EOL;
+        if ($this->orientation() === 'horizontal' && ($colors['separator'] ?? null) !== null) {
+            $separator = $this->colorizeComponent($separator, $colors['separator']);
+        }
 
         return (string)Dev::apply('_out', Arr::make($rendered)->join($separator)->val());
     }
