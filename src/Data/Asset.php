@@ -2,7 +2,6 @@
 
 namespace BlueFission\Data;
 
-use BlueFission\Arr;
 use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Artifact;
 use BlueFission\Prototypes\Position;
@@ -37,10 +36,22 @@ class Asset extends Data
     }
 
     /**
-     * Get or assign the asset's polymorphic payload.
+     * Keep the carrier's kind as artifact while retaining collective semantics.
      *
-     * The payload may be text, structured data, a media descriptor, or another
-     * application-defined value. Storage and interpretation remain external.
+     * @param string|null $kind
+     * @return mixed
+     */
+    public function collectiveKind(?string $kind = null): mixed
+    {
+        if ($kind === null) {
+            return (string) $this->prototypeGet('collective_kind', 'collective');
+        }
+
+        return $this->prototypeSet('collective_kind', trim($kind), 'prototypes.collective.kind_set');
+    }
+
+    /**
+     * Get or assign the asset's polymorphic payload.
      *
      * @param mixed $payload
      * @return mixed
@@ -61,9 +72,10 @@ class Asset extends Data
      */
     public function assetSnapshot(): array
     {
-        return Arr::merge($this->snapshot(), [
-            'asset_type' => $this->assetType(),
-            'payload' => $this->prototypeSnapshotValue($this->payload()),
-        ]);
+        $snapshot = $this->snapshot();
+        $snapshot['asset_type'] = $this->assetType();
+        $snapshot['payload'] = $this->prototypeSnapshotValue($this->payload());
+
+        return $snapshot;
     }
 }
