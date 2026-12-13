@@ -32,20 +32,12 @@ class BlockCharsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('◯', BlockChars::selection('radio', false, true));
     }
 
-    public function testMenuNumberGlyphsSupportAsciiAndUnicode(): void
+    public function testMenuIndicatorSupportsAsciiAndUnicode(): void
     {
-        $this->assertSame('①', BlockChars::menuNumber(1, false, true));
-        $this->assertSame('❶', BlockChars::menuNumber(1, true, true));
-        $this->assertSame('1.', BlockChars::menuNumber(1, false, false));
-        $this->assertSame('> 1.', BlockChars::menuNumber(1, true, false));
-        $this->assertSame('⓿', BlockChars::menuNumber(0, true, true));
-        $this->assertSame('⓴', BlockChars::menuNumber(20, true, true));
-    }
-
-    public function testMenuNumberRejectsUnsupportedValues(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        BlockChars::menuNumber(21, false, true);
+        $this->assertSame('', BlockChars::menuIndicator(false, true));
+        $this->assertSame('', BlockChars::menuIndicator(false, false));
+        $this->assertSame("▸ ", BlockChars::menuIndicator(true, true));
+        $this->assertSame("> ", BlockChars::menuIndicator(true, false));
     }
 
     public function testSelectionRejectsUnsupportedTypes(): void
