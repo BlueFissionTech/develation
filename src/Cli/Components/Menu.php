@@ -8,6 +8,8 @@ use BlueFission\Obj;
 use BlueFission\Str;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Util\Support\UsesAnsiColors;
 use BlueFission\DevElation as Dev;
 
 /**
@@ -48,9 +50,12 @@ class Menu extends Obj implements IConfigurable
 
     public function __construct(array $items = [], array $config = [])
     {
-        $this->__configConstruct($config);
+        $this->__configConstruct();
         $this->initializeAnsiColors();
         parent::__construct();
+        if ($config) {
+            $this->config($config);
+        }
 
         foreach ($items as $item) {
             $this->addItem($item);
