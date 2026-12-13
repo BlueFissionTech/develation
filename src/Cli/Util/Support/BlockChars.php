@@ -24,6 +24,7 @@ final class BlockChars
 
     public const COLLAPSED    = "\u{25BC}"; // ▼
     public const EXPANDED     = "\u{25B2}"; // ▲
+    public const MENU_INDICATOR = "\u{25B8}"; // ▸
 
     // Selection controls
     public const CHECKBOX_CHECKED   = "\u{25FC}"; // ◼
@@ -77,6 +78,7 @@ final class BlockChars
 
     public const COLLAPSED_ASCII    = 'v';
     public const EXPANDED_ASCII     = '^';
+    public const MENU_INDICATOR_ASCII = '>';
 
     public const SPINNER_ASCII = ['|', '/', '-', '\\'];
 
@@ -129,6 +131,17 @@ final class BlockChars
                 : ($selected ? self::RADIO_SELECTED_ASCII : self::RADIO_UNSELECTED_ASCII),
             default => throw new \InvalidArgumentException("Invalid selection character type: $type"),
         };
+    }
+
+    public static function menuIndicator(bool $selected = false, ?bool $unicode = null): string
+    {
+        if (!$selected) {
+            return ' ';
+        }
+
+        $unicode ??= self::supportsUnicode();
+
+        return $unicode ? self::MENU_INDICATOR : self::MENU_INDICATOR_ASCII;
     }
 
     public static function menuNumber(int $number, bool $selected = false, ?bool $unicode = null): string
