@@ -37,24 +37,6 @@ final class BlockChars
     public const RADIO_SELECTED_ASCII     = '(x)';
     public const RADIO_UNSELECTED_ASCII   = '( )';
 
-    public const MENU_NUMBERS = [
-        0 => "\u{24EA}", 1 => "\u{2460}", 2 => "\u{2461}", 3 => "\u{2462}",
-        4 => "\u{2463}", 5 => "\u{2464}", 6 => "\u{2465}", 7 => "\u{2466}",
-        8 => "\u{2467}", 9 => "\u{2468}", 10 => "\u{2469}", 11 => "\u{246A}",
-        12 => "\u{246B}", 13 => "\u{246C}", 14 => "\u{246D}", 15 => "\u{246E}",
-        16 => "\u{246F}", 17 => "\u{2470}", 18 => "\u{2471}", 19 => "\u{2472}",
-        20 => "\u{2473}",
-    ];
-
-    public const MENU_NUMBERS_SELECTED = [
-        0 => "\u{24FF}", 1 => "\u{2776}", 2 => "\u{2777}", 3 => "\u{2778}",
-        4 => "\u{2779}", 5 => "\u{277A}", 6 => "\u{277B}", 7 => "\u{277C}",
-        8 => "\u{277D}", 9 => "\u{277E}", 10 => "\u{277F}", 11 => "\u{24EB}",
-        12 => "\u{24EC}", 13 => "\u{24ED}", 14 => "\u{24EE}", 15 => "\u{24EF}",
-        16 => "\u{24F0}", 17 => "\u{24F1}", 18 => "\u{24F2}", 19 => "\u{24F3}",
-        20 => "\u{24F4}",
-    ];
-
     // Quadrant blocks for spinners
     public const SPINNER = [
         "\u{2598}", // ▘
@@ -141,23 +123,7 @@ final class BlockChars
 
         $unicode ??= self::supportsUnicode();
 
-        return $unicode ? self::MENU_INDICATOR : self::MENU_INDICATOR_ASCII;
-    }
-
-    public static function menuNumber(int $number, bool $selected = false, ?bool $unicode = null): string
-    {
-        if ($number < 0 || $number > 20) {
-            throw new \InvalidArgumentException('Menu number must be between 0 and 20.');
-        }
-
-        $unicode ??= self::supportsUnicode();
-        if (!$unicode) {
-            return ($selected ? '> ' : '') . $number . '.';
-        }
-
-        return $selected
-            ? self::MENU_NUMBERS_SELECTED[$number]
-            : self::MENU_NUMBERS[$number];
+        return ($unicode ? self::MENU_INDICATOR : self::MENU_INDICATOR_ASCII) . ' ';
     }
 
     public static function frames(): array
