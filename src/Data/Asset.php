@@ -21,6 +21,15 @@ class Asset extends Data
     use Collective;
 
     /**
+     * @param mixed $config
+     */
+    public function __construct($config = null)
+    {
+        parent::__construct($config);
+        $this->kind('artifact');
+    }
+
+    /**
      * Get or assign the asset's semantic content type.
      *
      * @param string|null $type
