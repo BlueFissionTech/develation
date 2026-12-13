@@ -321,7 +321,7 @@ $console->writeln((new Panel(
         'border' => ['exterior' => 'double', 'interior' => 'double'],
         'shadow' => 'blocking',
         'shadowDepth' => 2,
-        'colors' => ['shadow' => ['styles' => ['bold', 'dim']]],
+        'colors' => ['title' => 'yellow', 'status' => 'white', 'border' => 'bright_magenta', 'shadow' => ['color' => 'cyan', 'styles' => ['bold', 'dim']]],
     ]
 ))->render());
 

@@ -308,7 +308,8 @@ class Panel extends Obj implements IConfigurable
         $interiorStyle = (string)($borderStyles['interior'] ?? 'light');
         $colors = Arr::is($config['colors']['border'] ?? null)
             ? $config['colors']['border']
-            : [];
+            : (Str::is($config['colors']['border']) ? $config['colors']['border'] : []);
+
         $border = new Border($colors);
 
         array_unshift(
