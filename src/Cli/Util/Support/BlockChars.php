@@ -115,6 +115,29 @@ final class BlockChars
         };
     }
 
+    /**
+     * Resolve a shadow texture glyph for the active terminal character set.
+     *
+     * Custom texture characters pass through unchanged. Known block shades
+     * are translated to practical ASCII equivalents when Unicode is absent.
+     */
+    public static function shadowGlyph(string $glyph, ?bool $unicode = null): string
+    {
+        $unicode ??= self::supportsUnicode();
+
+        if ($unicode) {
+            return $glyph;
+        }
+
+        return match ($glyph) {
+            self::FULL => self::FULL_ASCII,
+            self::DARK_SHADE => self::DARK_SHADE_ASCII,
+            self::MEDIUM_SHADE => self::MEDIUM_SHADE_ASCII,
+            self::LIGHT_SHADE => self::LIGHT_SHADE_ASCII,
+            default => $glyph,
+        };
+    }
+
     public static function menuIndicator(bool $selected = false, ?bool $unicode = null): string
     {
         if (!$selected) {
