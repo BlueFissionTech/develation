@@ -473,7 +473,7 @@ class Panel extends Obj implements IConfigurable
                 // the right edge as a double vertical rule.
                 $glyph = $index === 1
                     ? Str::repeat($outlineChars['horizontal'], $depth - 1) . $outlineChars['top']
-                    : $outlineChars['vertical'];
+                    : Str::repeat(' ', $depth - 1) . $outlineChars['vertical'];
                 $lines[$index] = $line . $paint($glyph);
                 continue;
             }

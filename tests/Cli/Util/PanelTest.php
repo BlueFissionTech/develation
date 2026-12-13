@@ -428,6 +428,11 @@ class PanelTest extends TestCase
         $shadowWidth = TerminalText::visibleWidth($lines[0]) + 2;
         if (BorderChars::supportsUnicode()) {
             $this->assertStringEndsWith('║═╗', $lines[1]);
+            $this->assertStringEndsWith('║ ║', $lines[2]);
+            $this->assertStringEndsWith('║ ║', $lines[count($lines) - 2]);
+        } else {
+            $this->assertStringEndsWith('| |', $lines[2]);
+            $this->assertStringEndsWith('| |', $lines[count($lines) - 2]);
         }
 
         $this->assertSame(
