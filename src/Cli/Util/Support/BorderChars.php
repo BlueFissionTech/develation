@@ -165,6 +165,26 @@ final class BorderChars
     }
 
     /**
+     * Resolve the connected double-line glyphs used by an outlined shadow.
+     */
+    public static function shadow(string $type): string
+    {
+        $types = [
+            'cap' => 'top_right',
+            'vertical' => 'vertical',
+            'left' => 'bottom_left',
+            'horizontal' => 'horizontal',
+            'corner' => 'bottom_right',
+        ];
+
+        if (!isset($types[$type])) {
+            throw new \\InvalidArgumentException("Invalid shadow border character type: {$type}");
+        }
+
+        return self::styled($types[$type], 'double');
+    }
+
+    /**
      * Returns the complete character set.
      */
     public static function all(): array
