@@ -1,13 +1,15 @@
 <?php
 
-namespace BlueFission\Tests\Behavioral;
+namespace BlueFission\Tests\Prototypes;
 
 use BlueFission\Behavioral\Behaves;
 use BlueFission\Behavioral\IBehavioral;
+use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Behaviors\Behavior;
 use BlueFission\Behavioral\Behaviors\State;
 use BlueFission\Data\Activity;
 use BlueFission\Prototypes\Phase;
+use BlueFission\Prototypes\RunsRoutines;
 use PHPUnit\Framework\TestCase;
 
 final class RunsRoutinesTest extends TestCase
@@ -153,9 +155,9 @@ final class RunsRoutinesTest extends TestCase
     }
 }
 
-class RoutineRunner implements IBehavioral
+class RoutineRunner implements IBehavioral, IDispatcher
 {
-    use Behaves;
+    use Behaves, RunsRoutines;
 }
 
 

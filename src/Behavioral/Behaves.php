@@ -29,8 +29,6 @@ use InvalidArgumentException;
  */
 trait Behaves
 {
-    use RunsRoutines;
-
     use Dispatches {
         Dispatches::__construct as private __dispatchesConstruct;
     }

@@ -7,6 +7,7 @@ use BlueFission\Str;
 use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Domain;
 use BlueFission\Prototypes\HasConditions;
+use BlueFission\Prototypes\RunsRoutines;
 use BlueFission\Data\Graph\Graph;
 use BlueFission\Data\Graph\Node;
 use BlueFission\Collections\Group;
@@ -24,6 +25,7 @@ class Space extends Data
     use Proto;
     use Domain;
     use HasConditions;
+    use RunsRoutines;
 
     /** @var array<string, array{source: IData&IMountable, options: array}> */
     protected array $_mountedSources = [];
