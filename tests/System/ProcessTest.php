@@ -4,6 +4,7 @@ namespace BlueFission\System\Tests;
 
 use PHPUnit\Framework\TestCase;
 use BlueFission\System\Process;
+use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 
@@ -72,6 +73,105 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(7, $process->close());
     }
 
+    public function testCloseReleasesResourcesWhenDisconnectObserverThrows(): void
+    {
+        $process = new Process($this->command('exit(0);'));
+        $process->start();
+        $this->waitForProcess($process);
+        $process->when(Action::DISCONNECT, static function (): void {
+            throw new \RuntimeException('synthetic disconnect observer');
+        });
+
+        try {
+            $process->close();
+            $this->fail('The observer failure must remain visible.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('synthetic disconnect observer', $exception->getMessage());
+        }
+
+        $this->assertFalse(is_resource($process->process));
+        foreach ([0, 1, 2] as $index) {
+            $this->assertFalse(is_resource($process->pipes($index)));
+        }
+        $this->assertSame(0, $process->close());
+    }
+
+    public function testFailedStartReleasesPipesAllocatedByOpen(): void
+    {
+        $process = new class($this->command()) extends Process {
+            protected function open(array $descriptorSpec)
+            {
+                $this->_pipes = [fopen('php://temp', 'r+'), fopen('php://temp', 'r+')];
+                return false;
+            }
+        };
+
+        $logFile = tempnam(sys_get_temp_dir(), 'bf_proc_log_');
+        $originalLog = ini_get('error_log');
+        try {
+            ini_set('error_log', $logFile);
+            $process->start();
+            $this->assertSame('Error starting process', $process->status());
+            $this->assertFalse(is_resource($process->pipes(0)));
+            $this->assertFalse(is_resource($process->pipes(1)));
+        } finally {
+            ini_set('error_log', $originalLog);
+            @unlink($logFile);
+            foreach ([0, 1] as $index) {
+                $pipe = $process->pipes($index);
+                if (is_resource($pipe)) {
+                    fclose($pipe);
+                }
+            }
+        }
+    }
+
+    public function testStopReleasesResourcesWhenStopObserverThrows(): void
+    {
+        $process = new Process($this->command('exit(0);'));
+        $process->start();
+        $this->waitForProcess($process);
+        $process->when(Action::STOP, static function (): void {
+            throw new \RuntimeException('synthetic stop observer');
+        });
+
+        try {
+            $process->stop();
+            $this->fail('The observer failure must remain visible.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('synthetic stop observer', $exception->getMessage());
+        }
+
+        $this->assertFalse(is_resource($process->process));
+        foreach ([0, 1, 2] as $index) {
+            $this->assertFalse(is_resource($process->pipes($index)));
+        }
+        $this->assertSame(0, $process->close());
+    }
+
+    public function testStopContinuesCleanupWhenPipeDisconnectObserverThrows(): void
+    {
+        $process = new Process($this->command('exit(0);'));
+        $process->start();
+        $this->waitForProcess($process);
+        $process->when(Event::DISCONNECTED, static function (): void {
+            throw new \RuntimeException('synthetic pipe observer');
+        });
+
+        try {
+            $process->stop();
+            $this->fail('The observer failure must remain visible.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('synthetic pipe observer', $exception->getMessage());
+        }
+
+        $this->assertFalse(is_resource($process->process));
+        foreach ([0, 1, 2] as $index) {
+            $this->assertFalse(is_resource($process->pipes($index)));
+        }
+        $this->assertSame(0, $process->close());
+    }
+
     public function testStartFailureDoesNotDiscloseCommandInLogOrErrorEvent(): void
     {
         $secret = 'synthetic-secret-argument-123';
@@ -127,6 +227,49 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testFailedStartRemovesOwnedCaptureFiles(): void
+    {
+        $process = new class($this->command(), null, null, null, ['windows_safe' => true]) extends Process {
+            public array $createdCapturePaths = [];
+
+            protected function isWindows(): bool
+            {
+                return true;
+            }
+
+            protected function prepareWindowsSafeCapture(): void
+            {
+                parent::prepareWindowsSafeCapture();
+                $this->createdCapturePaths = [$this->_stdoutFile, $this->_stderrFile];
+            }
+
+            protected function open(array $descriptorSpec)
+            {
+                return false;
+            }
+        };
+
+        $logFile = tempnam(sys_get_temp_dir(), 'bf_proc_log_');
+        $originalLog = ini_get('error_log');
+        try {
+            ini_set('error_log', $logFile);
+            $process->start();
+
+            $this->assertCount(2, $process->createdCapturePaths);
+            foreach ($process->createdCapturePaths as $path) {
+                $this->assertFileDoesNotExist($path);
+            }
+            $this->assertSame('Error starting process', $process->status());
+            $this->assertSame(-1, $process->close());
+        } finally {
+            ini_set('error_log', $originalLog);
+            @unlink($logFile);
+            foreach ($process->createdCapturePaths as $path) {
+                @unlink($path);
+            }
+        }
+    }
+
     public function testThrowingStartRemainsObservableWithoutAnExitCode(): void
     {
         $process = new class($this->command()) extends Process {
@@ -145,6 +288,67 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('Error starting process', $process->status());
         $this->assertSame(-1, $process->close());
+    }
+
+    public function testStartExceptionSurvivesThrowingErrorListener(): void
+    {
+        $process = new class($this->command()) extends Process {
+            protected function open(array $descriptorSpec)
+            {
+                throw new \RuntimeException('original start failure');
+            }
+        };
+        $process->when(Event::ERROR, function (): void {
+            throw new \RuntimeException('observer failure');
+        });
+
+        try {
+            $process->start();
+            $this->fail('The original start failure must remain visible.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('original start failure', $exception->getMessage());
+        }
+
+        $this->assertSame('Error starting process', $process->status());
+        $this->assertSame(-1, $process->close());
+    }
+
+    public function testThrowingStartObserverBoundsAbortAndClosesOwnedPipes(): void
+    {
+        foreach ([Action::CONNECT, Event::STARTED, Event::CONNECTED] as $event) {
+            $process = new class($this->command('sleep(3);')) extends Process {
+                public function abortOutcomeForTest(): ?string
+                {
+                    return $this->_terminationOutcome;
+                }
+            };
+            $process->when($event, static function (): void {
+                throw new \RuntimeException('original start observer failure');
+            });
+
+            $startedAt = microtime(true);
+            try {
+                $process->start();
+                $this->fail('The observer failure must remain visible.');
+            } catch (\RuntimeException $exception) {
+                $this->assertSame('original start observer failure', $exception->getMessage());
+                $this->assertLessThan(1.0, microtime(true) - $startedAt, 'Abort must not wait for the child sleep.');
+                $this->assertSame('Error starting process', $process->status());
+                if (is_resource($process->process)) {
+                    $this->assertContains($process->abortOutcomeForTest(), ['requested', 'request_failed']);
+                } else {
+                    $this->assertSame('confirmed', $process->abortOutcomeForTest());
+                }
+                $this->assertFalse(is_resource($process->pipes(0)));
+                $this->assertFalse(is_resource($process->pipes(1)));
+            } finally {
+                $child = $process->process;
+                if (is_resource($child)) {
+                    @proc_terminate($child);
+                    @proc_close($child);
+                }
+            }
+        }
     }
 
     private function waitForProcess(Process $process): void

@@ -8,12 +8,17 @@ use BlueFission\IObj;
 use BlueFission\Net\HTTP;
 use BlueFission\Data\IData;
 use BlueFission\Data\FileSystem;
+use BlueFission\Data\IsMountable;
+use BlueFission\Data\IMountable;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Action;
+use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class Disk extends Storage implements IData
+class Disk extends Storage implements IData, IMountable
 {
+    use IsMountable;
+
 	/**
 	 * Holds the configuration data for the disk storage object.
 	 * 
@@ -26,6 +31,12 @@ class Disk extends Storage implements IData
 
 	/** Whether the cached contents came from a JSON object read. */
 	protected bool $_contentsFromRead = false;
+
+	/** A FileSystem save event, not the fluent write return, confirms a write. */
+	private ?object $_observedWriteSource = null;
+	private bool $_sourceWriteConfirmed = false;
+	private ?object $_observedReadSource = null;
+	private bool $_sourceReadConfirmed = false;
 		
 	/**
 	 * Constructor method for the disk storage object.
@@ -52,6 +63,11 @@ class Disk extends Storage implements IData
 	 */
 	public function activate( ): IObj
 	{
+		// A repeated activation owns the previous source and must release its handle.
+		if ($this->_source !== null) {
+			$this->deactivate();
+		}
+
 		$path = Str::make((string)($this->config('location') ?? sys_get_temp_dir()));
 		$name = Str::make((string)($this->config('name') ?? ''));
 
@@ -105,17 +121,48 @@ class Disk extends Storage implements IData
 			return;
 		}
 
-		$data = $this->_contentsFromRead
-			? HTTP::jsonEncode((object)$this->_data->val())
-			: (Val::isEmpty($this->_contents) ? HTTP::jsonEncode($this->_data->val()) : $this->_contents);
+		$unsupportedExplicitContents = !$this->_contentsFromRead
+			&& (is_array($this->_contents)
+				|| (is_object($this->_contents) && !($this->_contents instanceof \Stringable)));
+		if ($this->_contentsFromRead) {
+			$data = HTTP::jsonEncode((object)$this->_data->val());
+		} elseif ($this->_contents === '' || !Val::isEmpty($this->_contents)) {
+			// An explicitly supplied empty string replaces the file with empty bytes.
+			$data = $this->_contents;
+		} else {
+			$data = HTTP::jsonEncode($this->_data->val());
+		}
 
 		$data = Dev::apply(null, $data);
+		if ($unsupportedExplicitContents || is_array($data)
+			|| (is_object($data) && !($data instanceof \Stringable))) {
+			$this->status(self::STATUS_FAILED);
+			$this->perform(
+				[Event::ACTION_FAILED, Event::FAILURE],
+				new Meta(when: Action::SAVE, info: 'Disk cannot write array or non-stringable object contents; use fields for JSON objects.')
+			);
+			return;
+		}
 
-		$source->flush()->contents( $data )->write();
-		
-		$status = self::STATUS_SUCCESS;
-		
-		$this->status( $status );
+		if ($this->_observedWriteSource !== $source) {
+			$source->when(Event::SAVED, function (): void {
+				$this->_sourceWriteConfirmed = true;
+			});
+			$this->_observedWriteSource = $source;
+		}
+
+		$this->_sourceWriteConfirmed = false;
+		$source->flush()->contents($data)->write();
+		if (!$this->_sourceWriteConfirmed) {
+			$this->status(self::STATUS_FAILED);
+			$this->perform(
+				[Event::ACTION_FAILED, Event::FAILURE],
+				new Meta(when: Action::SAVE, info: 'Disk source did not confirm the write.')
+			);
+			return;
+		}
+
+		$this->status(self::STATUS_SUCCESS);
 	}
 	
 	/**
@@ -132,7 +179,23 @@ class Disk extends Storage implements IData
 
 			return;
 		}
+		if ($this->_observedReadSource !== $source) {
+			$source->when(Event::READ, function (): void {
+				$this->_sourceReadConfirmed = true;
+			});
+			$this->_observedReadSource = $source;
+		}
+
+		$this->_sourceReadConfirmed = false;
 		$source->read();
+		if (!$this->_sourceReadConfirmed) {
+			$this->status(self::STATUS_FAILED);
+			$this->perform(
+				[Event::ACTION_FAILED, Event::FAILURE],
+				new Meta(when: Action::READ, info: 'Disk source did not confirm the read.')
+			);
+			return;
+		}
 
 		$value = $source->contents();
 
@@ -150,6 +213,7 @@ class Disk extends Storage implements IData
 		} else {
 			$this->contents($value);
 		}
+		$this->status(self::STATUS_SUCCESS);
 	}
 	
 	/**
@@ -169,7 +233,89 @@ class Disk extends Storage implements IData
 		$source->delete();
 	}
 
-	private function _disconnect() {
+		/**
+	 * List the directory files
+	 * 
+	 * @param boolean $table (if true, return the files in a table format)
+	 * @param mixed $href (base URL for the files)
+	 * @param mixed $query_r (query string for the URL)
+	 * @return mixed (string or array of file names)
+	 */
+	/**
+	 * Expose the current directory as mountable filesystem entries.
+	 * Traversal is read-only, non-recursive, and excludes symbolic links.
+	 *
+	 * @return iterable
+	 */
+	protected function mountItems(?string $path, array $options): iterable
+	{
+		$base = realpath($this->_source->path());
+		$root = realpath($this->_source->config('root') ?: $this->_source->path());
+		if ($base === false || $root === false) {
+			return [];
+		}
+
+		$target = $base;
+		if ($path !== null && $path !== '') {
+			$isAbsolute = str_starts_with($path, DIRECTORY_SEPARATOR)
+				|| preg_match('~^[A-Z]:[\\\\/]~i', $path) === 1;
+			$target = realpath($isAbsolute ? $path : $base . DIRECTORY_SEPARATOR . $path);
+		}
+		if ($target === false || !is_dir($target) || !is_readable($target)) {
+			return [];
+		}
+
+		$rootPrefix = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+		if ($target !== $root && !str_starts_with($target . DIRECTORY_SEPARATOR, $rootPrefix)) {
+			return [];
+		}
+
+		$includeFiles = (bool)($options['include_files'] ?? true);
+		$includeDirectories = (bool)($options['include_directories'] ?? true);
+		$includeHidden = (bool)($options['include_hidden'] ?? false);
+		$pattern = $options['pattern'] ?? '*';
+		$entries = @scandir($target, SCANDIR_SORT_NONE);
+		if ($entries === false) {
+			return [];
+		}
+
+		$items = [];
+		foreach ($entries as $entry) {
+			if ($entry === '.' || $entry === '..' || (!$includeHidden && str_starts_with($entry, '.'))) {
+				continue;
+			}
+			if (!is_string($pattern) || !fnmatch($pattern, $entry)) {
+				continue;
+			}
+
+			$entryPath = $target . DIRECTORY_SEPARATOR . $entry;
+			if (is_link($entryPath)) {
+				continue;
+			}
+			$isDirectory = is_dir($entryPath);
+			if (($isDirectory && !$includeDirectories) || (!$isDirectory && (!$includeFiles || !is_file($entryPath)))) {
+				continue;
+			}
+
+			$relativePath = ltrim(substr($entryPath, strlen(rtrim($root, DIRECTORY_SEPARATOR))), DIRECTORY_SEPARATOR);
+			$items[$entry] = [
+				'id' => $relativePath,
+				'name' => $entry,
+				'type' => $isDirectory ? 'filesystem/directory' : 'filesystem/file',
+				'path' => $relativePath,
+				'payload' => [
+					'path' => $entryPath,
+					'size' => $isDirectory ? null : filesize($entryPath),
+					'modified' => filemtime($entryPath),
+				],
+			];
+		}
+		ksort($items, SORT_STRING);
+
+		return $items;
+	}
+
+	protected function _disconnect() {
         if (Val::is($this->_source)) {
             $this->_source->close();
         }
