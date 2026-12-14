@@ -40,15 +40,65 @@ trait RunsRoutines
             return $this;
         }
 
-        foreach ($routine->routine() as $member) {
+        $members = $routine->routine();
+        foreach ($members as $member) {
             if (!$member instanceof Behavior) {
                 throw new InvalidArgumentException('Routine members must be Behavior instances.');
             }
+        }
 
+        if ($routine->compositionMode() === HasRoutines::CONCURRENT_MODE) {
+            $dispatchable = [];
+            $nested = [];
+
+            foreach ($members as $member) {
+                if ($member instanceof Phase) {
+                    if ($this->phaseIsActive($member)) {
+                        $this->runRoutines($member, ...$args);
+                    }
+                    continue;
+                }
+
+                $dispatchable[] = $member;
+                if (method_exists($member, 'routine') && method_exists($member, 'compositionMode')) {
+                    $nested[] = $member;
+                }
+            }
+
+            // Submit the group as one batch. The default Behavioral
+            // implementation may process it synchronously; an async-aware
+            // implementation can override dispatchRoutineBatch().
+            $this->dispatchRoutineBatch($dispatchable, $args);
+
+            foreach ($nested as $childRoutine) {
+                $this->runRoutines($childRoutine, ...$args);
+            }
+
+            return $this;
+        }
+
+        foreach ($members as $member) {
             $this->runRoutineMember($member, $args);
         }
 
         return $this;
+    }
+
+    /**
+     * Submit a group of Behaviors to the dispatcher without imposing
+     * completion ordering. Override to route batches through an async channel.
+     *
+     * @param array<int, Behavior> $behaviors
+     * @param array<int, mixed> $args
+     */
+    protected function dispatchRoutineBatch(array $behaviors, array $args = []): void
+    {
+        if ($behaviors === []) {
+            return;
+        }
+
+        $invocations = array_map(static fn (Behavior $behavior): Behavior => clone $behavior, $behaviors);
+        $this->perform($invocations, ...$args);
     }
 
     /**
