@@ -1,13 +1,13 @@
 <?php
 
-namespace BlueFission\Data;
+namespace BlueFission\\Data;
 
-use BlueFission\Behavioral\Behaviors\Behavior;
-use BlueFission\Collections\Collection;
-use BlueFission\Prototypes\Pulse;
-use BlueFission\Prototypes\Exchange;
-use BlueFission\Str;
-use BlueFission\Arr;
+use BlueFission\\Behavioral\\Behaviors\\Behavior;
+use BlueFission\\Collections\\Collection;
+use BlueFission\\Prototypes\\Pulse;
+use BlueFission\\Prototypes\\Exchange;
+use BlueFission\\Str;
+use BlueFission\\Arr;
 use DateTimeImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
@@ -16,9 +16,8 @@ use InvalidArgumentException;
  * Activity
  *
  * A composable Behavior definition. It can contain individual Behaviors and
- * nested Activities, arranged as a sequential or concurrent group. Composition
- * is descriptive; execution remains the responsibility of a behavioral carrier
- * and its existing dispatcher.
+ * nested Activities, arranged as a sequential or concurrent group. Phases
+ * describe its lifecycle structure; neither composition nor phases execute.
  */
 class Activity extends Behavior
 {
@@ -27,6 +26,9 @@ class Activity extends Behavior
 
     /** @var Collection<Behavior> */
     protected Collection $_behaviors;
+
+    /** @var Collection<Phase> */
+    protected Collection $_phases;
 
     public const SEQUENCE_MODE = 'sequence';
     public const CONCURRENT_MODE = 'concurrent';
@@ -48,6 +50,7 @@ class Activity extends Behavior
     ) {
         parent::__construct($name, $priority, $passive, $persistent);
         $this->_behaviors = new Collection();
+        $this->_phases = new Collection();
         $this->compositionMode($compositionMode);
         $this->pulse($pulse);
         $this->exchange($exchange);
@@ -174,6 +177,95 @@ class Activity extends Behavior
     }
 
     /**
+     * Add a lifecycle phase. Phase order is determined by its position, not
+     * by insertion order. Equal positions retain their insertion order.
+     */
+    public function addPhase(Phase $phase, ?string $key = null): static
+    {
+        $key = $key ?? $phase->name();
+        if ($key === '') {
+            throw new InvalidArgumentException('A phase key cannot be empty.');
+        }
+
+        if ($this->_phases->has($key)) {
+            throw new InvalidArgumentException("An Activity phase already exists with key '{$key}'.");
+        }
+
+        if ($this->_phases->contains($phase)) {
+            throw new InvalidArgumentException('A Phase instance cannot be added to the same Activity twice.');
+        }
+
+        $this->_phases->add($phase, $key);
+
+        return $this;
+    }
+
+    /** Remove a lifecycle phase by its key. */
+    public function removePhase(string $key): static
+    {
+        $this->_phases->remove($key);
+
+        return $this;
+    }
+
+    /** Retrieve a direct lifecycle phase by key or phase name. */
+    public function phase(string $key): ?Phase
+    {
+        $phase = $this->_phases->get($key);
+        if ($phase instanceof Phase) {
+            return $phase;
+        }
+
+        foreach ($this->_phases->toArray() as $candidate) {
+            if ($candidate instanceof Phase && $candidate->name() === $key) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Return phases ordered by their declared position.
+     *
+     * @return array<string|int, Phase>
+     */
+    public function phases(): array
+    {
+        $phases = $this->_phases->toArray();
+        uasort($phases, static fn (Phase $a, Phase $b): int => $a->position() <=> $b->position());
+
+        return $phases;
+    }
+
+    /** Return the number of direct lifecycle phases. */
+    public function phaseCount(): int
+    {
+        return $this->_phases->count();
+    }
+
+    /**
+     * Describe the phase following the supplied phase. This is structural
+     * navigation only; it does not advance lifecycle state.
+     */
+    public function nextPhase(Phase|string $phase): ?Phase
+    {
+        $current = $phase instanceof Phase ? $phase : $this->phase($phase);
+        if (!$current) {
+            return null;
+        }
+
+        $phases = array_values($this->phases());
+        foreach ($phases as $index => $candidate) {
+            if ($candidate === $current) {
+                return $phases[$index + 1] ?? null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Return or replace the recorded lifecycle entries.
      */
     public function lifecycle(?array $lifecycle = null): array|static
@@ -221,6 +313,11 @@ class Activity extends Behavior
                 ];
         }
 
+        $phases = [];
+        foreach ($this->phases() as $key => $phase) {
+            $phases[$key] = $phase->activitySnapshot();
+        }
+
         return [
             'name' => $this->name(),
             'priority' => $this->priority(),
@@ -228,6 +325,7 @@ class Activity extends Behavior
             'persistent' => $this->is_persistent(),
             'composition_mode' => $this->compositionMode(),
             'behaviors' => $children,
+            'phases' => $phases,
             'pulse' => $this->pulseSnapshot(),
             'exchange' => $this->exchangeSnapshot(),
             'lifecycle' => $this->lifecycle(),
