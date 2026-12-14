@@ -103,7 +103,7 @@ class Activity extends Behavior
             throw new InvalidArgumentException("An Activity child already exists with key '{$key}'.");
         }
 
-        if ($this->_behaviors->contains($behavior)) {
+        if (in_array($behavior, $this->_behaviors->toArray(), true)) {
             throw new InvalidArgumentException('A Behavior instance cannot be added to the same Activity twice.');
         }
 
@@ -191,7 +191,7 @@ class Activity extends Behavior
             throw new InvalidArgumentException("An Activity phase already exists with key '{$key}'.");
         }
 
-        if ($this->_phases->contains($phase)) {
+        if (in_array($phase, $this->_phases->toArray(), true)) {
             throw new InvalidArgumentException('A Phase instance cannot be added to the same Activity twice.');
         }
 

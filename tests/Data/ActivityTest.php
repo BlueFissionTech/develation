@@ -108,6 +108,16 @@ final class ActivityTest extends TestCase
         $this->assertSame('concurrent', $snapshot['behaviors']['parallel']['composition_mode']);
     }
 
+    public function testDistinctBehaviorInstancesCanBeAddedUnderDifferentKeys(): void
+    {
+        $activity = new Activity('composed');
+        $activity->addBehavior(new Behavior('notify'), 'before')
+            ->addBehavior(new Behavior('notify'), 'after');
+
+        $this->assertSame(2, $activity->behaviorCount());
+        $this->assertNotSame($activity->child('before'), $activity->child('after'));
+    }
+
     public function testActivityRejectsCyclesAndDuplicateChildKeys(): void
     {
         $first = new Activity('first');
