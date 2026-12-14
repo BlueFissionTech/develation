@@ -4,6 +4,8 @@ namespace BlueFission\Prototypes;
 
 use BlueFission\Behavioral\Behaviors\Behavior;
 use BlueFission\Collections\Collection;
+use BlueFission\Str;
+use BlueFission\Arr;
 use InvalidArgumentException;
 
 /**
