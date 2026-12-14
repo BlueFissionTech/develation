@@ -16,8 +16,13 @@ use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
+use BlueFission\Exceptions\NotImplementedException;
+use BlueFission\Data\Exceptions\InvalidFileTargetException;
+use BlueFission\Data\Exceptions\FileWriteDeniedException;
+use BlueFission\Data\Exceptions\PartialFileWriteException;
+use BlueFission\Data\Exceptions\FileReadException;
 
-class FileSystem extends Data implements IData {
+class FileSystem extends Data implements IGlob {
 	/**
 	 * The file handle for the file being processed
 	 *
@@ -25,105 +30,86 @@ class FileSystem extends Data implements IData {
 	 */
 	private ?Ref $_handle = null;
 
-	/**
-	 * The contents of the file being processed
-	 *
-	 * @var string $_contents
-	 */
+	/** The contents of the file being processed. */
 	private $_contents;
 
-	/**
-	 * Indicates whether the file is locked or not
-	 *
-	 * @var bool $_isLocked
-	 */
+	/** Indicates whether the current file handle holds an exclusive lock. */
 	private $_isLocked = false;
 
-	/**
-	 * The configuration options for the FileSystem class
-	 *
-	 * @var array $_config
-	 */
+	/** Process-local diagnostics only; this does not provide cross-process locking. */
+	private static array $_lockRegistry = [];
+
+	/** Configuration options for this filesystem instance. */
 	protected $_config = [
-		'mode'=>'r', 
-		'filter'=>['..','.htm','.html','.pl','.txt'], 
-		'root'=>'', 
-		'doNotConfirm'=>'false', 
-		'lock'=>false 
+		'mode' => 'r',
+		'filter' => ['..', '.htm', '.html', '.pl', '.txt'],
+		'root' => '',
+		'doNotConfirm' => 'false',
+		'lock' => false,
+		'stripSlashes' => false,
+		'atomicReplace' => false,
 	];
 
-	/**
-	 * The data stored for the file being processed
-	 *
-	 * @var array $_data
-	 */
+	/** Data stored for the file being processed. */
 	protected $_data = [
-		'filename'=>'',
-		'basename'=>'',
-		'extension'=>'',
-		'dirname'=>'',
+		'filename' => '',
+		'basename' => '',
+		'extension' => '',
+		'dirname' => '',
+	];
+
+	/** Datatypes for local properties. */
+	protected $_types = [
+		'filename' => DataTypes::STRING,
+		'basename' => DataTypes::STRING,
+		'extension' => DataTypes::STRING,
+		'dirname' => DataTypes::STRING,
 	];
 
 	/**
-	 * They datatypes for local properties
+	 * Constructor for the FileSystem class.
 	 *
-	 * @var array $_types
+	 * @param mixed $config
 	 */
-	protected $_types = [
-		'filename'=>DataTypes::STRING,
-		'basename'=>DataTypes::STRING,
-		'extension'=>DataTypes::STRING,
-		'dirname'=>DataTypes::STRING,
-	];
-	
-	/**
-	 * Constructor for the FileSystem class
-	 *
-	 * @param mixed $config 
-	 */
-	public function __construct( $config = null ) {	
+	public function __construct($config = null)
+	{
 		parent::__construct();
-		
-		// Set the root directory to the current working directory
-		if ( Val::isNotNull($config) ) {
-			if ( Arr::isAssoc($config) ) {
+
+		if (Val::isNotNull($config)) {
+			if (Arr::isAssoc($config)) {
 				$this->config($config);
-			} elseif ( Str::is($config) ) {
+			} elseif (Str::is($config)) {
 				$this->loadInfo($config);
 			}
 		}
 
-		$this->behavior(new Action( Action::CONNECT ), function($behavior) {
-            $this->open();
-        });
-        $this->behavior(new Action( Action::DISCONNECT ), function($behavior) {
-            $this->close();
-        });
+		$this->behavior(new Action(Action::CONNECT), function ($behavior) {
+			$this->open();
+		});
+		$this->behavior(new Action(Action::DISCONNECT), function ($behavior) {
+			$this->close();
+		});
 	}
 
-	/**
-	 * Returns the lock status of the file being processed
-	 *
-	 * @return bool
-	 */
+	/** Returns the lock status of the current file handle. */
 	public function isLocked(): bool
 	{
 		return $this->_isLocked;
 	}
 
 	/**
-	 * Opens a file and sets up the file handle and lock status
+	 * Opens a file and sets up the file handle and lock status.
 	 *
-	 * @param string $file
+	 * @param string|null $file
 	 * @return IObj
 	 */
-	public function open( $file = null ): IObj
+	public function open($file = null): IObj
 	{
 		$this->close();
 
-		$this->perform( new State(State::CONNECTING) );
-		if ( $file ) {
-			$this->loadInfo( $file );
+		$this->perform(new State(State::CONNECTING));
+		if ($file) {
+			$this->loadInfo($file);
 		}
 		$success = false;
 		$path = $this->path();
@@ -305,56 +291,58 @@ class FileSystem extends Data implements IData {
 	 * Read a file
 	 * @return void
 	 */
+
 	protected function _read(): void
 	{
 		$file = $this->file();
-		$path = $this->path();
-		$filepath = $path.DIRECTORY_SEPARATOR.$file;
 
-		if (!$file) {
-			$this->status("No file specified");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
+		try {
+			$filepath = $this->persistenceTarget();
+		} catch (InvalidFileTargetException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $exception->getMessage()));
+			throw $exception;
 		}
 
 		if (!$this->allowedDir($path)) {
-			$this->status( "Location is outside of allowed path.");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
+			$message = "Location is outside of allowed path.";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message));
 			return;
 		}
-		
-		if ( $this->exists($filepath) && !$this->config('lock'))
-		{
-			$this->contents(file_get_contents($filepath));
-			
-			$this->status("File $file read successfully");
 
-			$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status()));
+		if (!$this->exists($filepath) || !is_readable($filepath)) {
+			$message = "File $file does not exist or is not readable";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message, data: $filepath));
 			return;
 		}
-		elseif ( $this->_handle )
-		{
-			$size = filesize($filepath);
-			// fread() rejects a zero length on PHP 8.2+, but an empty file is a valid read.
-			$this->contents($size === 0 ? '' : $this->_handle->read($size));
-			if ( $this->contents() === false )
-			{
-				$this->status( "File $file could not be read" );
-				$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			}
-			
+
+		if (!$this->config('lock')) {
+			$contents = @file_get_contents($filepath);
+		} elseif ($this->_handle) {
+			$size = @filesize($filepath);
+			$contents = $size === false
+				? false
+				: ($size === 0 ? '' : $this->_handle->read($size));
+		} else {
+			$contents = false;
+		}
+
+		if (!is_string($contents)) {
+			$message = "File $file could not be read";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message, data: $filepath));
 			return;
 		}
-		else	
-		{
-			$this->status( "No such file. File does not exist" );
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
-		}
+
+		$this->contents($contents);
+		$this->status("File $file read successfully");
+		$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status(), data: $filepath));
 	}
 
 	/**
-	 * Write contents to file
+	 * Write contents to file.
 	 * @return void
 	 */
 	protected function _write(): void
@@ -377,17 +365,15 @@ class FileSystem extends Data implements IData {
 		}
 
 		$finfo = finfo_open(FILEINFO_MIME);
-
 		$filepath = $path.DIRECTORY_SEPARATOR.$file;
-
 		$content = $this->contents();
 
 		$mimeType = null;
 		if ($filepath && file_exists($filepath) && is_readable($filepath)) {
 			$mimeType = @finfo_file($finfo, $filepath);
 		}
-		$content = (is_string($content) && $mimeType && Str::sub($mimeType, 0, 4) == 'text')
-			? stripslashes($content) : $content;
+
+		$content = ($this->config('stripSlashes') && $mimeType && Str::sub($mimeType, 0, 4) == 'text') ? stripslashes($content) : $content;
 
 		$status = '';
 		$isNewFile = false;
@@ -464,7 +450,7 @@ class FileSystem extends Data implements IData {
 
 		$filepath = $path.DIRECTORY_SEPARATOR.$file;
 
-		$content = (Val::isNotEmpty($this->contents()) && Str::is($this->contents()) ) ? stripslashes($this->contents()) : $this->contents();
+		$content = ($this->config('stripSlashes') && Val::isNotEmpty($this->contents()) && Str::is($this->contents()) ) ? stripslashes($this->contents()) : $this->contents();
 		$status = '';
 
 		if ($this->_handle) {
@@ -848,13 +834,188 @@ class FileSystem extends Data implements IData {
 		return $this;
 	}
 
+
+	/**
+	 * Resolve the configured target. Parent directories must already exist.
+	 */
+	private function persistenceTarget(): string
+	{
+		$file = $this->file();
+		$directory = $this->path();
+		if (!$file || !$directory || !is_dir($directory)) {
+			throw new InvalidFileTargetException('A file name and existing parent directory are required.');
+		}
+		if (str_contains($file, "\0") || basename($file) !== $file || $file === '.' || $file === '..') {
+			throw new InvalidFileTargetException('The file name must be a single safe path segment.');
+		}
+		$root = realpath($this->config('root') ?: $directory);
+		$parent = realpath($directory);
+		if ($root === false || $parent === false || !($parent === $root || str_starts_with($parent, rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR))) {
+			throw new InvalidFileTargetException('The parent directory is outside the configured root.');
+		}
+		$target = $parent.DIRECTORY_SEPARATOR.$file;
+		if (is_link($target) || (file_exists($target) && !is_file($target))) {
+			throw new InvalidFileTargetException('The target must be a regular file and must not be a symbolic link.');
+		}
+		return $target;
+	}
+
+	private function writeAll($handle, string $contents, string $target): void
+	{
+		$length = strlen($contents);
+		$written = 0;
+		while ($written < $length) {
+			$count = @fwrite($handle, substr($contents, $written));
+			if ($count === false || $count === 0) {
+				throw new PartialFileWriteException("Write did not complete for {$target}.");
+			}
+			$written += $count;
+		}
+		if (!fflush($handle)) {
+			throw new PartialFileWriteException("Could not flush the completed write for {$target}.");
+		}
+	}
+
+	/**
+	 * Replace the target with exactly the supplied bytes. Atomic replacement
+	 * is opt-in and limited to the host filesystem's rename semantics.
+	 */
+	public function replace(string $contents): IObj
+	{
+		$target = null;
+		$temporary = null;
+		try {
+			$target = $this->persistenceTarget();
+			$directory = dirname($target);
+			if (!is_writable($directory) || (file_exists($target) && !is_writable($target))) {
+				throw new FileWriteDeniedException("The target is not writable: {$target}");
+			}
+			$destination = $target;
+			if ($this->config('atomicReplace')) {
+				$temporary = @tempnam($directory, '.bf-replace-');
+				if ($temporary === false) {
+					throw new FileWriteDeniedException("Could not create a temporary replacement in {$directory}.");
+				}
+				$destination = $temporary;
+			}
+			$handle = @fopen($destination, 'wb');
+			if ($handle === false) {
+				throw new FileWriteDeniedException("Could not open target for replacement: {$destination}");
+			}
+			try {
+				$this->writeAll($handle, $contents, $destination);
+			} finally {
+				fclose($handle);
+			}
+			$written = @file_get_contents($destination);
+			if ($written === false || $written !== $contents) {
+				throw new PartialFileWriteException("Byte verification failed for {$destination}.");
+			}
+			if ($temporary !== null) {
+				if (file_exists($target)) {
+					$permissions = @fileperms($target);
+					if ($permissions !== false) {
+						@chmod($temporary, $permissions & 0777);
+					}
+				} else {
+					@chmod($temporary, 0666 & ~umask());
+				}
+				if (!@rename($temporary, $target)) {
+					throw new PartialFileWriteException("Could not move the completed temporary file into place: {$target}");
+				}
+			}
+			$verified = @file_get_contents($target);
+			if ($verified === false || $verified !== $contents) {
+				throw new PartialFileWriteException("Final target byte verification failed for {$target}.");
+			}
+			$this->contents($contents);
+			$status = "Successfully replaced file '" . basename($target) . "'";
+			$this->status($status);
+			$this->trigger([Event::SUCCESS, Event::SAVED, Event::UPDATED], new Meta(when: Action::UPDATE, info: $status, data: $target));
+			return $this;
+		} catch (InvalidFileTargetException|FileWriteDeniedException|PartialFileWriteException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE, Event::ACTION_FAILED], new Meta(when: Action::UPDATE, info: $exception->getMessage(), data: $target));
+			throw $exception;
+		} finally {
+			if ($temporary !== null && file_exists($temporary)) {
+				@unlink($temporary);
+			}
+		}
+	}
+
+	/** Append bytes to the configured target without transforming them. */
+	public function append(string $contents): IObj
+	{
+		$target = null;
+		try {
+			$target = $this->persistenceTarget();
+			if (!is_writable(dirname($target)) || (file_exists($target) && !is_writable($target))) {
+				throw new FileWriteDeniedException("The target is not writable: {$target}");
+			}
+			$handle = @fopen($target, 'ab');
+			if ($handle === false) {
+				throw new FileWriteDeniedException("Could not open target for append: {$target}");
+			}
+			try {
+				$this->writeAll($handle, $contents, $target);
+			} finally {
+				fclose($handle);
+			}
+			$status = "Successfully appended to file '" . basename($target) . "'";
+			$this->status($status);
+			$this->trigger([Event::SUCCESS, Event::SAVED], new Meta(when: Action::SAVE, info: $status, data: $target));
+			return $this;
+		} catch (InvalidFileTargetException|FileWriteDeniedException|PartialFileWriteException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE, Event::ACTION_FAILED], new Meta(when: Action::SAVE, info: $exception->getMessage(), data: $target));
+			throw $exception;
+		}
+	}
+
+	/** NOT IMPLEMENTED: record boundaries and idempotency semantics need review. */
+	public function appendOnce(string $contents): IObj
+	{
+		throw new NotImplementedException('FileSystem::appendOnce() is NOT IMPLEMENTED.');
+	}
+
+	/** NOT IMPLEMENTED: shared cross-process coordination is not yet implemented or tested. */
+	public function lock(): IObj
+	{
+		$target = $this->persistenceTarget();
+		self::$_lockRegistry[$target] = [
+			'state' => 'not_implemented',
+			'pid' => getmypid(),
+			'requested_at' => microtime(true),
+		];
+		throw new NotImplementedException('FileSystem::lock() is NOT IMPLEMENTED; the request was recorded for diagnostics only.');
+	}
+
+	/** NOT IMPLEMENTED: shared cross-process coordination is not yet implemented or tested. */
+	public function unlock(): IObj
+	{
+		$target = $this->persistenceTarget();
+		self::$_lockRegistry[$target] = [
+			'state' => 'unlock_not_implemented',
+			'pid' => getmypid(),
+			'requested_at' => microtime(true),
+		];
+		throw new NotImplementedException('FileSystem::unlock() is NOT IMPLEMENTED; no lock state was changed.');
+	}
+
+	/** Process-local diagnostics only; this registry does not provide locking. */
+	public static function lockRegistry(): array
+	{
+		return self::$_lockRegistry;
+	}
+
 	/**
 	 * Filter the files based on the specified type
 	 * 
 	 * @param mixed $type (null, 'image', 'document', 'file', 'web', or an array)
 	 * @return IObj|string|array
 	 */
-	public function filter($type = null): Obj|string|array
+	public function filter($type = null): IObj|string|array
 	{
 		if ( Val::isNull($type) ) {
 			return $this->config('filter');

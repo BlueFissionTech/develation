@@ -172,7 +172,7 @@ class Date extends Val implements IVal
 
         $interval = new DateInterval('P' . ltrim((string)$days, '-') . 'D');
         $interval->invert = $days < 0 ? 1 : 0;
-        $next = DateTimeImmutable::createFromMutable($this->_datetime)->add($interval);
+        $next = (($this->_datetime instanceof DateTime) ? DateTimeImmutable::createFromMutable($this->_datetime) : $this->_datetime)->add($interval);
         $this->_value = $this->_valueIsReference
             ? $next->format($this->_format)
             : DateTime::createFromInterface($next);
