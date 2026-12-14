@@ -22,6 +22,13 @@ use BlueFission\Str;
  */
 class Process implements IDispatcher
 {
+    public const STATUS_NOT_STARTED = 'Process has not started.';
+    public const STATUS_RUNNING = 'Process is running.';
+    public const STATUS_EXITED = 'Process has exited.';
+    public const STATUS_START_FAILED = 'Process failed to start.';
+    public const STATUS_CLOSED = 'Process is closed.';
+    public const STATUS_UNKNOWN = 'Process status unavailable.';
+
     use Dispatches {
         Dispatches::__construct as private __dConstruct;
     }
@@ -283,14 +290,38 @@ class Process implements IDispatcher
      * @return bool|string True while running, false after an observed exit, or
      *                     a diagnostic for an unavailable process resource.
      */
-    public function status()
+    public function status(): string
     {
-        if ($this->_startFailed) {
-            return 'Error starting process';
+        if (!Ref::is($this->_process)) {
+            if ($this->_startFailed) {
+                return self::STATUS_START_FAILED;
+            }
+
+            return $this->_closed ? self::STATUS_CLOSED : self::STATUS_NOT_STARTED;
         }
 
+        $result = $this->result();
+        if ($result === true) {
+            return self::STATUS_RUNNING;
+        }
+        if ($result === false) {
+            return self::STATUS_EXITED;
+        }
+
+        return self::STATUS_UNKNOWN;
+    }
+
+    /**
+     * Returns the legacy low-level process observation.
+     *
+     * @return bool|string True while running, false after an observed exit, or
+     *                     a diagnostic for an unavailable process resource.
+     */
+    public function result()
+    {
         if (!Ref::is($this->_process)) {
-            return $this->_closed ? 'Process is closed' : 'Process has not started';
+            return $this->_startFailed ? 'Error starting process'
+                : ($this->_closed ? 'Process is closed' : 'Process has not started');
         }
 
         $this->_status = proc_get_status($this->_process);

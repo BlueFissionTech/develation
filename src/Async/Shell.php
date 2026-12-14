@@ -35,7 +35,8 @@ class Shell extends Async
         $failure = null;
         try {
             $process->start();
-            while (($status = $process->status()) === true) {
+
+            while (($status = $process->result()) === true) {
                 yield $process->output();
             }
             if ($status !== false) {
