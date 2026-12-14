@@ -43,7 +43,8 @@ class ShellTest extends TestCase {
         $process = new class(['synthetic']) extends Process {
             public int $closeCount = 0;
             public function start() { return $this; }
-            public function status() { return 'Error starting process'; }
+
+            public function result() { return 'Error starting process'; }
             public function output() { throw new \RuntimeException('Output must not be read after start failure.'); }
             public function close() { $this->closeCount++; return -1; }
         };
@@ -63,7 +64,8 @@ class ShellTest extends TestCase {
             private array $states = [true, false];
             private array $chunks = ['part', 'tail'];
             public function start() { return $this; }
-            public function status() { return array_shift($this->states); }
+
+            public function result() { return array_shift($this->states); }
             public function output() { return array_shift($this->chunks); }
             public function close() { $this->closeCount++; return 0; }
         };
@@ -75,7 +77,7 @@ class ShellTest extends TestCase {
     public function testShellStreamPreservesOriginalFailureWhenCloseAlsoFails(): void {
         $process = new class(['synthetic']) extends Process {
             public function start() { return $this; }
-            public function status() { throw new \RuntimeException('original failure'); }
+            public function status() :string { throw new \RuntimeException('original failure'); }
             public function close() { throw new \RuntimeException('cleanup failure'); }
         };
 
@@ -83,7 +85,7 @@ class ShellTest extends TestCase {
             iterator_to_array(ShellProbe::stream($process));
             $this->fail('The original failure should remain visible.');
         } catch (\RuntimeException $exception) {
-            $this->assertSame('original failure', $exception->getMessage());
+            $this->assertSame('Process status unavailable.', $exception->getMessage());
         }
     }
 

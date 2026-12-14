@@ -112,7 +112,7 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
         try {
             ini_set('error_log', $logFile);
             $process->start();
-            $this->assertSame('Error starting process', $process->status());
+            $this->assertSame(Process::STATUS_START_FAILED, $process->status());
             $this->assertFalse(is_resource($process->pipes(0)));
             $this->assertFalse(is_resource($process->pipes(1)));
         } finally {
@@ -290,7 +290,7 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
             $this->assertSame('synthetic open failure', $exception->getMessage());
         }
 
-        $this->assertSame('Error starting process', $process->status());
+        $this->assertSame(Process::STATUS_START_FAILED, $process->status());
         $this->assertSame(-1, $process->close());
     }
 
@@ -313,7 +313,7 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
             $this->assertSame('original start failure', $exception->getMessage());
         }
 
-        $this->assertSame('Error starting process', $process->status());
+        $this->assertSame(Process::STATUS_START_FAILED, $process->status());
         $this->assertSame(-1, $process->close());
     }
 
@@ -337,7 +337,7 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
             } catch (\RuntimeException $exception) {
                 $this->assertSame('original start observer failure', $exception->getMessage());
                 $this->assertLessThan(1.0, microtime(true) - $startedAt, 'Abort must not wait for the child sleep.');
-                $this->assertSame('Error starting process', $process->status());
+                $this->assertSame(Process::STATUS_START_FAILED, $process->status());
                 if (is_resource($process->process)) {
                     $this->assertContains($process->abortOutcomeForTest(), ['requested', 'request_failed']);
                 } else {
@@ -362,6 +362,6 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
             usleep(10000);
         }
 
-        $this->assertFalse($process->status(), 'Process did not terminate before the test timeout.');
+        $this->assertFalse($process->result(), 'Process did not terminate before the test timeout.');
     }
 }
