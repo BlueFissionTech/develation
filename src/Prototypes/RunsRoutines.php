@@ -47,7 +47,7 @@ trait RunsRoutines
             }
         }
 
-        if ($routine->compositionMode() === HasRoutines::CONCURRENT_MODE) {
+        if ($routine->compositionMode() === 'concurrent') {
             $dispatchable = [];
             $nested = [];
 
