@@ -50,6 +50,18 @@ final class RunsRoutinesTest extends TestCase
         $this->assertEqualsCanonicalizing(['fetch', 'index'], $observed);
     }
 
+    public function testConcurrentRoutineUsesTheBatchDispatchExtensionPoint(): void
+    {
+        $runner = new BatchRoutineRunner();
+        $activity = new Activity('parallel', compositionMode: Activity::CONCURRENT_MODE);
+        $activity->addBehavior(new Behavior('fetch'))
+            ->addBehavior(new Behavior('index'));
+
+        $runner->runRoutines($activity);
+
+        $this->assertSame([['fetch', 'index']], $runner->batches);
+    }
+
     public function testNestedActivitiesAreExpandedByTheExecutingObject(): void
     {
         $runner = new RoutineRunner();
@@ -144,4 +156,22 @@ final class RunsRoutinesTest extends TestCase
 final class RoutineRunner implements IBehavioral
 {
     use Behaves;
+}
+
+
+final class BatchRoutineRunner implements IBehavioral
+{
+    use Behaves;
+
+    public array $batches = [];
+
+    protected function dispatchRoutineBatch(array $behaviors, array $args = []): void
+    {
+        $this->batches[] = array_map(
+            static fn (Behavior $behavior): string => $behavior->name(),
+            $behaviors
+        );
+
+        parent::dispatchRoutineBatch($behaviors, $args);
+    }
 }
