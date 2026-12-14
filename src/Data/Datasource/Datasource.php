@@ -7,6 +7,7 @@ use BlueFission\Arr;
 use BlueFission\IObj;
 use BlueFission\Data\Data;
 use BlueFission\Data\IData;
+use BlueFission\Data\IsMountable;
 
 /**
  * Class Datasource
@@ -19,6 +20,7 @@ use BlueFission\Data\IData;
  */
 class Datasource extends Data implements IData
 {
+    use IsMountable;
     /**
      * The current index in the collection of data.
      *
@@ -50,6 +52,26 @@ class Datasource extends Data implements IData
      *
      * @return IObj
      */
+    /**
+     * Expose the in-memory collection through the mountable source contract.
+     * A supplied path addresses one collection key; otherwise original keys are preserved.
+     *
+     * @return iterable
+     */
+    protected function mountItems(?string $path, array $options): iterable
+    {
+        $items = $this->_collection;
+
+        if ($path !== null && $path !== '') {
+            return array_key_exists($path, $items) ? [$path => $items[$path]] : [];
+        }
+
+        $offset = max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
+
+        return array_slice($items, $offset, $limit, true);
+    }
+
     public function read(): IObj
     {
         $this->assign($this->_collection[ $this->_index ]);

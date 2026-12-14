@@ -36,6 +36,42 @@ class FileSystemTest extends \PHPUnit\Framework\TestCase {
 		TestEnvironment::removeDir($this->testdirectory);
 	}
 
+	public function testFilesystemCanExposeDirectoryEntriesAsMountableAssets(): void
+	{
+		$nested = $this->testdirectory . DIRECTORY_SEPARATOR . 'nested';
+		mkdir($nested);
+		file_put_contents($this->testdirectory . DIRECTORY_SEPARATOR . 'readme.txt', 'hello');
+		file_put_contents($nested . DIRECTORY_SEPARATOR . 'inside.txt', 'inside');
+		file_put_contents($this->testdirectory . DIRECTORY_SEPARATOR . '.hidden', 'hidden');
+
+		$items = $this->object->mountContents();
+
+		$this->assertArrayHasKey('readme.txt', $items);
+		$this->assertArrayHasKey('nested', $items);
+		$this->assertArrayNotHasKey('.hidden', $items);
+		$this->assertSame('filesystem/file', $items['readme.txt']['type']);
+		$this->assertSame('filesystem/directory', $items['nested']['type']);
+		$this->assertSame('readme.txt', $items['readme.txt']['path']);
+	}
+
+	public function testFilesystemMountTraversalCanFilterAndStayWithinRoot(): void
+	{
+		file_put_contents($this->testdirectory . DIRECTORY_SEPARATOR . 'keep.txt', 'keep');
+		file_put_contents($this->testdirectory . DIRECTORY_SEPARATOR . 'skip.log', 'skip');
+		$outside = dirname($this->testdirectory) . DIRECTORY_SEPARATOR . basename($this->testdirectory) . '-outside';
+		mkdir($outside);
+
+		try {
+			$this->assertSame(['keep.txt'], array_keys($this->object->mountContents(null, [
+				'include_directories' => false,
+				'pattern' => '*.txt',
+			])));
+			$this->assertSame([], $this->object->mountContents('../' . basename($outside)));
+		} finally {
+			rmdir($outside);
+		}
+	}
+
 	public function testCanViewFolder()
 	{
 		touch($this->testdirectory.DIRECTORY_SEPARATOR.'testfile.txt');

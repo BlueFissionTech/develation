@@ -18,6 +18,7 @@ use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
 class FileSystem extends Data implements IData {
+	use IsMountable;
 	/**
 	 * The file handle for the file being processed
 	 *
@@ -912,6 +913,80 @@ class FileSystem extends Data implements IData {
 	 * @param mixed $query_r (query string for the URL)
 	 * @return mixed (string or array of file names)
 	 */
+	/**
+	 * Expose the current directory as mountable filesystem entries.
+	 * Traversal is read-only, non-recursive, and excludes symbolic links.
+	 *
+	 * @return iterable
+	 */
+	protected function mountItems(?string $path, array $options): iterable
+	{
+		$base = realpath($this->path());
+		$root = realpath($this->config('root') ?: $this->path());
+		if ($base === false || $root === false) {
+			return [];
+		}
+
+		$target = $base;
+		if ($path !== null && $path !== '') {
+			$isAbsolute = str_starts_with($path, DIRECTORY_SEPARATOR)
+				|| preg_match('~^[A-Z]:[\\\\/]~i', $path) === 1;
+			$target = realpath($isAbsolute ? $path : $base . DIRECTORY_SEPARATOR . $path);
+		}
+		if ($target === false || !is_dir($target) || !is_readable($target)) {
+			return [];
+		}
+
+		$rootPrefix = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+		if ($target !== $root && !str_starts_with($target . DIRECTORY_SEPARATOR, $rootPrefix)) {
+			return [];
+		}
+
+		$includeFiles = (bool)($options['include_files'] ?? true);
+		$includeDirectories = (bool)($options['include_directories'] ?? true);
+		$includeHidden = (bool)($options['include_hidden'] ?? false);
+		$pattern = $options['pattern'] ?? '*';
+		$entries = @scandir($target, SCANDIR_SORT_NONE);
+		if ($entries === false) {
+			return [];
+		}
+
+		$items = [];
+		foreach ($entries as $entry) {
+			if ($entry === '.' || $entry === '..' || (!$includeHidden && str_starts_with($entry, '.'))) {
+				continue;
+			}
+			if (!is_string($pattern) || !fnmatch($pattern, $entry)) {
+				continue;
+			}
+
+			$entryPath = $target . DIRECTORY_SEPARATOR . $entry;
+			if (is_link($entryPath)) {
+				continue;
+			}
+			$isDirectory = is_dir($entryPath);
+			if (($isDirectory && !$includeDirectories) || (!$isDirectory && (!$includeFiles || !is_file($entryPath)))) {
+				continue;
+			}
+
+			$relativePath = ltrim(substr($entryPath, strlen(rtrim($root, DIRECTORY_SEPARATOR))), DIRECTORY_SEPARATOR);
+			$items[$entry] = [
+				'id' => $relativePath,
+				'name' => $entry,
+				'type' => $isDirectory ? 'filesystem/directory' : 'filesystem/file',
+				'path' => $relativePath,
+				'payload' => [
+					'path' => $entryPath,
+					'size' => $isDirectory ? null : filesize($entryPath),
+					'modified' => filemtime($entryPath),
+				],
+			];
+		}
+		ksort($items, SORT_STRING);
+
+		return $items;
+	}
+
 	public function listDir($table = false, $href = null, $query_r = null) {
 		$output = '';
 		$href = HTML::href($href, false);
