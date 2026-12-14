@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\\Tests\\Data;
+namespace BlueFission\Tests\Data;
 
-use BlueFission\\Data\\Activity;
-use BlueFission\\Data\\Phase;
+use BlueFission\Data\Activity;
+use BlueFission\Data\Phase;
 use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
+use PHPUnit\Framework\TestCase;
 
 final class PhaseTest extends TestCase
 {
@@ -60,7 +60,7 @@ final class PhaseTest extends TestCase
     public function testPhaseCanContainBehaviorsWithoutExecutingThem(): void
     {
         $phase = new Phase('execute', 1);
-        $phase->addBehavior(new \\BlueFission\\Behavioral\\Behaviors\\Behavior('transform'));
+        $phase->addBehavior(new \BlueFission\Behavioral\Behaviors\Behavior('transform'));
 
         $this->assertTrue($phase->hasBehavior('transform'));
         $this->assertSame('execute', $phase->activitySnapshot()['name']);

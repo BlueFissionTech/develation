@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Data;
+namespace BlueFission\Data;
 
 use InvalidArgumentException;
 

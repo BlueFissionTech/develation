@@ -1,13 +1,13 @@
 <?php
 
-namespace BlueFission\\Data;
+namespace BlueFission\Data;
 
-use BlueFission\\Behavioral\\Behaviors\\Behavior;
-use BlueFission\\Collections\\Collection;
-use BlueFission\\Prototypes\\Pulse;
-use BlueFission\\Prototypes\\Exchange;
-use BlueFission\\Str;
-use BlueFission\\Arr;
+use BlueFission\Behavioral\Behaviors\Behavior;
+use BlueFission\Collections\Collection;
+use BlueFission\Prototypes\Pulse;
+use BlueFission\Prototypes\Exchange;
+use BlueFission\Str;
+use BlueFission\Arr;
 use DateTimeImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
