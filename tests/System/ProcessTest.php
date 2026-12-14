@@ -36,7 +36,8 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
         $process = new Process($this->command());
         $process->start();
 
-        $this->assertTrue(is_bool($process->status()));
+        $this->assertTrue(is_string($process->status()));
+        $this->assertTrue(is_bool($process->result()));
     }
 
     public function testWindowsSafeModeOptionDoesNotBreakOutput()
@@ -218,7 +219,8 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
             ini_set('error_log', $logFile);
             $process->start();
 
-            $this->assertSame('Error starting process', $process->status());
+            $this->assertSame(Process::STATUS_START_FAILED, $process->status());
+            $this->assertSame('Error starting process', $process->result());
             $this->assertSame(-1, $process->close());
             $this->assertSame(-1, $process->close());
         } finally {
@@ -259,7 +261,9 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
             foreach ($process->createdCapturePaths as $path) {
                 $this->assertFileDoesNotExist($path);
             }
-            $this->assertSame('Error starting process', $process->status());
+
+            $this->assertSame(Process::STATUS_START_FAILED, $process->status());
+            $this->assertSame('Error starting process', $process->result());
             $this->assertSame(-1, $process->close());
         } finally {
             ini_set('error_log', $originalLog);
