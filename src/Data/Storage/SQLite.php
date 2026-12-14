@@ -5,6 +5,7 @@ namespace BlueFission\Data\Storage;
 use BlueFission\Val;
 use BlueFission\Arr;
 use BlueFission\Str;
+use BlueFission\Num;
 use BlueFission\Date;
 use BlueFission\IObj;
 use BlueFission\Data\IData;
