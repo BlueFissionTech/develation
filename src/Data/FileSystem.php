@@ -20,6 +20,7 @@ use BlueFission\Exceptions\NotImplementedException;
 use BlueFission\Data\Exceptions\InvalidFileTargetException;
 use BlueFission\Data\Exceptions\FileWriteDeniedException;
 use BlueFission\Data\Exceptions\PartialFileWriteException;
+use BlueFission\Data\Exceptions\FileReadException;
 
 class FileSystem extends Data implements IGlob {
 	/**
