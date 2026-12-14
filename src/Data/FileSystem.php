@@ -29,108 +29,86 @@ class FileSystem extends Data implements IGlob {
 	 */
 	private ?Ref $_handle = null;
 
-	/**
-	 * The contents of the file being processed
-	 *
-	 * @var string $_contents
-	 */
+	/** The contents of the file being processed. */
 	private $_contents;
 
-	/**
-	 * Indicates whether the file is locked or not
-	 *
-	 * @var bool $_isLocked
-	 */
+	/** Indicates whether the current file handle holds an exclusive lock. */
 	private $_isLocked = false;
 
-	/** Trackable lock coordination registry; locking remains intentionally unimplemented. */
+	/** Process-local diagnostics only; this does not provide cross-process locking. */
 	private static array $_lockRegistry = [];
 
-	/**
-	 * The configuration options for the FileSystem class
-	 *
-	 * @var array $_config
-	 */
+	/** Configuration options for this filesystem instance. */
 	protected $_config = [
-		'mode'=>'r', 
-		'filter'=>['..','.htm','.html','.pl','.txt'], 
-		'root'=>'', 
-		'doNotConfirm'=>'false', 
-		'lock'=>false 
+		'mode' => 'r',
+		'filter' => ['..', '.htm', '.html', '.pl', '.txt'],
+		'root' => '',
+		'doNotConfirm' => 'false',
+		'lock' => false,
+		'stripSlashes' => false,
+		'atomicReplace' => false,
 	];
 
-	/**
-	 * The data stored for the file being processed
-	 *
-	 * @var array $_data
-	 */
+	/** Data stored for the file being processed. */
 	protected $_data = [
-		'filename'=>'',
-		'basename'=>'',
-		'extension'=>'',
-		'dirname'=>'',
+		'filename' => '',
+		'basename' => '',
+		'extension' => '',
+		'dirname' => '',
+	];
+
+	/** Datatypes for local properties. */
+	protected $_types = [
+		'filename' => DataTypes::STRING,
+		'basename' => DataTypes::STRING,
+		'extension' => DataTypes::STRING,
+		'dirname' => DataTypes::STRING,
 	];
 
 	/**
-	 * They datatypes for local properties
+	 * Constructor for the FileSystem class.
 	 *
-	 * @var array $_types
+	 * @param mixed $config
 	 */
-	protected $_types = [
-		'filename'=>DataTypes::STRING,
-		'basename'=>DataTypes::STRING,
-		'extension'=>DataTypes::STRING,
-		'dirname'=>DataTypes::STRING,
-	];
-	
-	/**
-	 * Constructor for the FileSystem class
-	 *
-	 * @param mixed $config 
-	 */
-	public function __construct( $config = null ) {	
+	public function __construct($config = null)
+	{
 		parent::__construct();
-		
-		// Set the root directory to the current working directory
-		if ( Val::isNotNull($config) ) {
-			if ( Arr::isAssoc($config) ) {
+
+		if (Val::isNotNull($config)) {
+			if (Arr::isAssoc($config)) {
 				$this->config($config);
-			} elseif ( Str::is($config) ) {
+			} elseif (Str::is($config)) {
 				$this->loadInfo($config);
 			}
 		}
 
-		$this->behavior(new Action( Action::CONNECT ), function($behavior) {
-            $this->open();
-        });
-        $this->behavior(new Action( Action::DISCONNECT ), function($behavior) {
-            $this->close();
-        });
+		$this->behavior(new Action(Action::CONNECT), function ($behavior) {
+			$this->open();
+		});
+		$this->behavior(new Action(Action::DISCONNECT), function ($behavior) {
+			$this->close();
+		});
 	}
 
-	/**
-	 * Returns the lock status of the file being processed
-	 *
-	 * @return bool
-	 */
+	/** Returns the lock status of the current file handle. */
 	public function isLocked(): bool
 	{
 		return $this->_isLocked;
 	}
 
 	/**
-	 * Opens a file and sets up the file handle and lock status
+	 * Opens a file and sets up the file handle and lock status.
 	 *
-	 * @param string $file
+	 * @param string|null $file
 	 * @return IObj
 	 */
-	public function open( $file = null ): IObj
+	public function open($file = null): IObj
 	{
 		$this->close();
 
-		$this->perform( new State(State::CONNECTING) );
-		if ( $file ) {
-			$this->loadInfo( $file );
+		$this->perform(new State(State::CONNECTING));
+		if ($file) {
+			$this->loadInfo($file);
 		}
 		$success = false;
 		$path = $this->path();
@@ -304,7 +282,6 @@ class FileSystem extends Data implements IGlob {
 
 		$path = Arr::join($pathParts, DIRECTORY_SEPARATOR);
 		$realpath = realpath($path);
-<<<<<<< HEAD
 
 		return $realpath ? $realpath : $path;
 	}
@@ -313,6 +290,7 @@ class FileSystem extends Data implements IGlob {
 	 * Read a file
 	 * @return void
 	 */
+
 	protected function _read(): void
 	{
 		$file = $this->file();
@@ -320,49 +298,51 @@ class FileSystem extends Data implements IGlob {
 		$filepath = $path.DIRECTORY_SEPARATOR.$file;
 
 		if (!$file) {
-			$this->status("No file specified");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
+			$message = "No file specified";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message));
 			return;
 		}
 
 		if (!$this->allowedDir($path)) {
-			$this->status( "Location is outside of allowed path.");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
+			$message = "Location is outside of allowed path.";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message));
 			return;
 		}
-		
-		if ( $this->exists($filepath) && !$this->config('lock'))
-		{
-			$this->contents(file_get_contents($filepath));
-			
-			$this->status("File $file read successfully");
 
-			$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status()));
+		if (!$this->exists($filepath) || !is_readable($filepath)) {
+			$message = "File $file does not exist or is not readable";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message, data: $filepath));
 			return;
 		}
-		elseif ( $this->_handle )
-		{
-			$size = filesize($filepath);
-			// fread() rejects a zero length on PHP 8.2+, but an empty file is a valid read.
-			$this->contents($size === 0 ? '' : $this->_handle->read($size));
-			if ( $this->contents() === false )
-			{
-				$this->status( "File $file could not be read" );
-				$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			}
-			
+
+		if (!$this->config('lock')) {
+			$contents = @file_get_contents($filepath);
+		} elseif ($this->_handle) {
+			$size = @filesize($filepath);
+			$contents = $size === false
+				? false
+				: ($size === 0 ? '' : $this->_handle->read($size));
+		} else {
+			$contents = false;
+		}
+
+		if (!is_string($contents)) {
+			$message = "File $file could not be read";
+			$this->status($message);
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message, data: $filepath));
 			return;
 		}
-		else	
-		{
-			$this->status( "No such file. File does not exist" );
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
-		}
+
+		$this->contents($contents);
+		$this->status("File $file read successfully");
+		$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status(), data: $filepath));
 	}
 
 	/**
-	 * Write contents to file
+	 * Write contents to file.
 	 * @return void
 	 */
 	protected function _write(): void
@@ -385,96 +365,9 @@ class FileSystem extends Data implements IGlob {
 		}
 
 		$finfo = finfo_open(FILEINFO_MIME);
-
 		$filepath = $path.DIRECTORY_SEPARATOR.$file;
-
 		$content = $this->contents();
 
-=======
-
-		return $realpath ? $realpath : $path;
-	}
-
-	/**
-	 * Read a file
-	 * @return void
-	 */
-	protected function _read(): void
-	{
-		$file = $this->file();
-		$path = $this->path();
-		$filepath = $path.DIRECTORY_SEPARATOR.$file;
-
-		if (!$file) {
-			$this->status("No file specified");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
-		}
-
-		if (!$this->allowedDir($path)) {
-			$this->status( "Location is outside of allowed path.");
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
-		}
-		
-		if ( $this->exists($filepath) && !$this->config('lock'))
-		{
-			$this->contents(file_get_contents($filepath));
-			
-			$this->status("File $file read successfully");
-
-			$this->trigger([Event::SUCCESS, Event::READ], new Meta(when: Action::READ, info: $this->status()));
-			return;
-		}
-		elseif ( $this->_handle )
-		{
-			$this->contents($this->_handle->read(filesize($filepath)));
-			if ( $this->contents() === false )
-			{
-				$this->status( "File $file could not be read" );
-				$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			}
-			
-			return;
-		}
-		else	
-		{
-			$this->status( "No such file. File does not exist" );
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $this->status()));
-			return;
-		}
-	}
-
-	/**
-	 * Write contents to file
-	 * @return void
-	 */
-	protected function _write(): void
-	{
-		$path = $this->path();
-		$file = $this->file();
-
-		if (!$file) {
-			$status = "No file specified";
-			$this->status($status);
-			$this->trigger([Event::ACTION_FAILED, Event::FAILURE], new Meta(when: Action::SAVE, info: $status));
-			return;
-		}
-
-		if (!$this->allowedDir($path)) {
-			$status = "Location is outside of allowed path.";
-			$this->status($status);
-			$this->trigger([Event::ACTION_FAILED, Event::FAILURE], new Meta(when: Action::SAVE, info: $status));
-			return;
-		}
-
-		$finfo = finfo_open(FILEINFO_MIME);
-
-		$filepath = $path.DIRECTORY_SEPARATOR.$file;
-
-		$content = $this->contents();
-
->>>>>>> 8e85f02 (Preserve source line endings in IGlob implementation)
 		$mimeType = null;
 		if ($filepath && file_exists($filepath) && is_readable($filepath)) {
 			$mimeType = @finfo_file($finfo, $filepath);
@@ -1122,7 +1015,7 @@ class FileSystem extends Data implements IGlob {
 	 * @param mixed $type (null, 'image', 'document', 'file', 'web', or an array)
 	 * @return IObj|string|array
 	 */
-	public function filter($type = null): Obj|string|array
+	public function filter($type = null): IObj|string|array
 	{
 		if ( Val::isNull($type) ) {
 			return $this->config('filter');
