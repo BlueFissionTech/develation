@@ -295,14 +295,13 @@ class FileSystem extends Data implements IGlob {
 	protected function _read(): void
 	{
 		$file = $this->file();
-		$path = $this->path();
-		$filepath = $path.DIRECTORY_SEPARATOR.$file;
 
-		if (!$file) {
-			$message = "No file specified";
-			$this->status($message);
-			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $message));
-			return;
+		try {
+			$filepath = $this->persistenceTarget();
+		} catch (InvalidFileTargetException $exception) {
+			$this->status($exception->getMessage());
+			$this->trigger([Event::FAILURE], new Meta(when: Action::READ, info: $exception->getMessage()));
+			throw $exception;
 		}
 
 		if (!$this->allowedDir($path)) {
