@@ -6,26 +6,28 @@ use BlueFission\Arr;
 use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Domain;
 use BlueFission\Prototypes\HasConditions;
+use BlueFission\Prototypes\Collective;
+use BlueFission\Data\Graph\Graph;
+use BlueFission\Data\Graph\Node;
+use InvalidArgumentException;
 
 /**
  * Space
  *
- * A contextual domain in which assets, collections, streams, and other spaces
- * can be organized. A mount describes an information source; it does not
- * implement that source's storage or transport.
+ * A contextual domain in which assets, sources, and other spaces can be
+ * organized. Mount descriptors remain declarative; mounted IData providers
+ * expose their own contents through IMountable.
  */
 class Space extends Data
 {
     use Proto;
     use Domain;
     use HasConditions;
+    use Collective;
 
-    /**
-     * Get or assign the mount descriptor for this space.
-     *
-     * @param array<string, mixed>|null $mount
-     * @return mixed
-     */
+    /** @var array<string, array{source: IData&IMountable, options: array}> */
+    protected array $_mountedSources = [];
+
     public function mount(?array $mount = null): mixed
     {
         if ($mount === null) {
@@ -35,13 +37,6 @@ class Space extends Data
         return $this->prototypeSet('mount', $mount, 'data.space.mount_set');
     }
 
-    /**
-     * Assign a named mount capability or configuration value.
-     *
-     * @param string $name
-     * @param mixed $value
-     * @return static
-     */
     public function mountOption(string $name, mixed $value): static
     {
         $mount = $this->mount();
@@ -50,17 +45,155 @@ class Space extends Data
         return $this->mount($mount);
     }
 
+    public function mountSource(string $name, IData&IMountable $source, array $options = []): static
+    {
+        $name = trim($name);
+        if ($name === '') {
+            throw new InvalidArgumentException('A mounted source requires a non-empty name.');
+        }
+
+        if (!$source->isMountable()) {
+            throw new InvalidArgumentException(sprintf('%s does not permit mounting.', get_class($source)));
+        }
+
+        $this->_mountedSources[$name] = ['source' => $source, 'options' => $options];
+
+        return $this;
+    }
+
+    public function unmountSource(string $name): static
+    {
+        unset($this->_mountedSources[$name]);
+
+        return $this;
+    }
+
+    /** @return array<string, IData&IMountable> */
+    public function mountedSources(): array
+    {
+        $sources = [];
+        foreach ($this->_mountedSources as $name => $mount) {
+            $sources[$name] = $mount['source'];
+        }
+
+        return $sources;
+    }
+
+    public function source(string $name): ?IMountable
+    {
+        return $this->_mountedSources[$name]['source'] ?? null;
+    }
+
     /**
-     * Return a normalized descriptor of this space and its domain context.
+     * Traverse mounted providers without assuming their physical storage model.
      *
-     * @return array<string, mixed>
+     * @return array<string, array>
      */
+    public function traverse(?string $path = null, array $options = []): array
+    {
+        $contents = [];
+
+        foreach ($this->_mountedSources as $name => $mount) {
+            $source = $mount['source'];
+            $sourceOptions = array_replace($source->mountOptions(), $mount['options'], $options);
+            $items = $source->mountContents($path, $sourceOptions);
+            $contents[$name] = is_array($items) ? $items : iterator_to_array($items);
+        }
+
+        return $contents;
+    }
+
+    /**
+     * Convert traversed records into Assets and retain them through Collective.
+     *
+     * @return array<string, Asset>
+     */
+    public function traverseAssets(?string $path = null, array $options = []): array
+    {
+        $assets = [];
+
+        foreach ($this->traverse($path, $options) as $sourceName => $items) {
+            foreach ($items as $key => $item) {
+                if ($item instanceof Asset) {
+                    $asset = $item;
+                } else {
+                    $record = is_array($item) ? $item : [];
+                    $identity = (string) ($record['id'] ?? $sourceName . '.' . $key);
+
+                    $asset = new Asset();
+                    $asset->protoId($identity);
+                    $asset->name((string) ($record['name'] ?? $key));
+                    $asset->assetType((string) ($record['type'] ?? 'generic'));
+                    $asset->payload(array_key_exists('payload', $record) ? $record['payload'] : $item);
+                    $asset->property('source', $sourceName);
+                    $asset->property('source_key', $key);
+
+                    if (array_key_exists('path', $record)) {
+                        $asset->property('path', $record['path']);
+                    } elseif ($path !== null) {
+                        $asset->property('path', $path);
+                    }
+
+                    if (array_key_exists('parent', $record)) {
+                        $asset->property('parent', $record['parent']);
+                    }
+                }
+
+                $memberKey = $asset->protoId() ?: $sourceName . '.' . $key;
+                $this->addMember($asset, $memberKey);
+                $assets[$memberKey] = $asset;
+            }
+        }
+
+        return $assets;
+    }
+
+    /** @return array<string, Asset> */
+    public function assets(): array
+    {
+        return $this->collectiveRegistry()->toArray();
+    }
+
+    /**
+     * Build a graph view of the currently accumulated Assets.
+     * Parent links are interpreted only when the referenced Asset is present.
+     */
+    public function assetGraph(): Graph
+    {
+        $graph = new Graph();
+        $assets = $this->assets();
+
+        foreach ($assets as $id => $asset) {
+            $graph->addNode(new Node((string) $id, $asset, [], [
+                'kind' => 'asset',
+                'asset_type' => $asset->assetType(),
+            ]));
+        }
+
+        foreach ($assets as $id => $asset) {
+            $parent = $asset->property('parent');
+            if ($parent !== null && isset($assets[(string) $parent])) {
+                $graph->connect((string) $parent, (string) $id, ['type' => 'contains']);
+            }
+        }
+
+        return $graph;
+    }
+
     public function spaceSnapshot(): array
     {
         $snapshot = $this->snapshot();
         $snapshot['mount'] = $this->mount();
         $snapshot['context'] = $this->context();
         $snapshot['conditions'] = $this->conditions();
+        $snapshot['sources'] = [];
+
+        foreach ($this->_mountedSources as $name => $mount) {
+            $snapshot['sources'][$name] = [
+                'class' => get_class($mount['source']),
+                'options' => $mount['options'],
+            ];
+        }
 
         return $snapshot;
     }
