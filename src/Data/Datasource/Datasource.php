@@ -8,6 +8,7 @@ use BlueFission\IObj;
 use BlueFission\Data\Data;
 use BlueFission\Data\IData;
 use BlueFission\Data\IsMountable;
+use BlueFission\Data\IMountable;
 
 /**
  * Class Datasource
@@ -18,7 +19,7 @@ use BlueFission\Data\IsMountable;
  * @package BlueFission\Data\Datasource
  *
  */
-class Datasource extends Data implements IData
+class Datasource extends Data implements IData, IMountable
 {
     use IsMountable;
     /**
@@ -63,11 +64,11 @@ class Datasource extends Data implements IData
         $items = $this->_collection;
 
         if ($path !== null && $path !== '') {
-            return array_key_exists($path, $items) ? [$path => $items[$path]] : [];
+            return Arr::hasKey($items, $path) ? [$path => $items[$path]] : [];
         }
 
-        $offset = max(0, (int)($options['offset'] ?? 0));
-        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
+        $offset = Num::max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? Num::max(0, (int)$options['limit']) : null;
 
         return array_slice($items, $offset, $limit, true);
     }

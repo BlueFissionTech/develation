@@ -17,7 +17,7 @@ use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class FileSystem extends Data implements IData {
+class FileSystem extends Data implements IData, IMountable {
 	use IsMountable;
 	/**
 	 * The file handle for the file being processed

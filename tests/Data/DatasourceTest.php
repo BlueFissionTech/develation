@@ -17,7 +17,7 @@ class DatasourceTest extends TestCase
     public function testDatasourceExposesItsCollectionAsMountableContents(): void
     {
         $source = new ConfiguredDatasourceProbe();
-        $collection = new \\ReflectionProperty(Datasource::class, '_collection');
+        $collection = new \ReflectionProperty(Datasource::class, '_collection');
         $collection->setValue($source, [
             'first' => ['name' => 'One'],
             'second' => ['name' => 'Two'],
