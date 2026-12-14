@@ -37,7 +37,7 @@ final class ProcessOutputBuffer
      */
     public function append(string $stream, string $chunk): void
     {
-        if (!Arr::in(['stdout', 'stderr'], $stream, true)) {
+        if (!Arr::has(['stdout', 'stderr'], $stream, true)) {
             throw new InvalidArgumentException('The output stream must be stdout or stderr.');
         }
 
