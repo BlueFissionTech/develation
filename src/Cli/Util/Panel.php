@@ -155,6 +155,7 @@ class Panel extends Obj implements IConfigurable
         $configuredHeight = (int)Num::max(0, (int)Arr::getPath($config, 'height', Arr::getPath($this->_defaults, 'height', 0)));
 
         $scrollMode = Arr::getPath($config, 'scroll', Arr::getPath($this->_defaults, 'scroll', false));
+
         if (!Arr::has([false, true, 'auto'], $scrollMode, true)) {
             throw new \InvalidArgumentException(
                 'Panel scroll must be false, true, or "auto".'
@@ -173,6 +174,7 @@ class Panel extends Obj implements IConfigurable
                 Num::min(
                     Num::max(0, $totalLines - $configuredHeight),
                     (int)Arr::getPath($config, 'scrollOffset', Arr::getPath($this->_defaults, 'scrollOffset', 0))
+
                 )
             )
             : 0;
@@ -244,6 +246,7 @@ class Panel extends Obj implements IConfigurable
                     : $alignment;
                 $collapsedColor = $footer
                     ? Arr::getPath($config, 'colors.footer', Arr::getPath($this->_defaults, 'colors.footer', null))
+
                     : null;
 
                 if ($collapsedColor !== null) {
@@ -468,6 +471,7 @@ class Panel extends Obj implements IConfigurable
                 $glyph = $index === 1
                     ? Str::repeat($outlineChars['horizontal'], $depth - 1) . $outlineChars['top']
                     : Str::repeat(' ', $depth - 1) . $outlineChars['vertical'];
+
                 $lines[$index] = $line . $paint($glyph);
                 continue;
             }

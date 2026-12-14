@@ -387,7 +387,10 @@ class PanelTest extends TestCase
         $panel = new Panel('Warning', [
             'shadow' => 'blocking',
         ]);
-        $lines = array_map([Ansi::class, 'strip'], explode(PHP_EOL, $panel->render()));
+        $lines = array_map(
+            [Ansi::class, 'strip'], 
+            explode(PHP_EOL, $panel->render())
+        );
 
         $topCap = BorderChars::supportsUnicode() ? '╗' : '+';
         $vertical = BorderChars::supportsUnicode() ? '║' : '|';
@@ -424,7 +427,10 @@ class PanelTest extends TestCase
             'shadow' => 'blocking',
             'shadowDepth' => 2,
         ]);
-        $lines = array_map([Ansi::class, 'strip'], explode(PHP_EOL, $panel->render()));
+        $lines = array_map(
+            [Ansi::class, 'strip'], 
+            explode(PHP_EOL, $panel->render())
+        );
 
         $shadowWidth = TerminalText::visibleWidth($lines[0]) + 2;
         if (BorderChars::supportsUnicode()) {
@@ -449,7 +455,12 @@ class PanelTest extends TestCase
         $panel = new Panel('Custom', [
             'shadow' => ['....++++', '++....++', '########'],
         ]);
-        $lines = array_map([Ansi::class, 'strip'], explode(PHP_EOL, $panel->render()));
+
+        $lines = array_map(
+            [Ansi::class, 'strip'], 
+            explode(PHP_EOL, $panel->render())
+        );
+
         $shadow = implode(PHP_EOL, array_slice($lines, 1));
 
         $this->assertStringContainsString('.', $shadow);

@@ -8,6 +8,9 @@ use BlueFission\Arr;
 use BlueFission\Behavioral\Behaviors\Event;
 use DateTime;
 use DateTimeZone;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateInterval;
 
 class Date extends Val implements IVal
 {
@@ -36,6 +39,9 @@ class Date extends Val implements IVal
      */
     protected $_value = null;
 
+    /** Whether _value is bound to an external variable through ref(). */
+    private bool $_valueIsReference = false;
+
     /**
      * Date constructor.
      *
@@ -43,6 +49,7 @@ class Date extends Val implements IVal
      */
     public function __construct($value = null, $timezone = null)
     {
+        $value = self::independentInput($value);
         parent::__construct($value);
 
         $this->_value = $this->_data;
@@ -50,7 +57,7 @@ class Date extends Val implements IVal
         $this->setValue($value, $timezone);
         // Register date Array changes as changes to Date object
         $this->_data->behavior(new Event(Event::CHANGE), function ($behavior) {
-            $this->_datetime = new DateTime($this->timestamp());
+            $this->_datetime = new DateTimeImmutable($this->timestamp());
             $this->_timezone = $this->_datetime->getTimezone()->getName();
             $this->_value = $this->val();
         });
@@ -65,20 +72,23 @@ class Date extends Val implements IVal
             $this->_explicitTimezone = new DateTimeZone($timezone);
         }
 
+        $value = self::independentInput($value);
+        
         if ($value instanceof DateTime) {
             $this->_datetime = $value;
-        } elseif (isset($value) && $this->isValidTimestamp($value) && $this->_explicitTimezone) {
+        } elseif (is_int($value)) {
             // An epoch is an instant, not a wall time in the process timezone.
-            $this->_datetime = new DateTime('@'.(int)$value);
-            $this->_datetime->setTimezone($this->_explicitTimezone);
+            $this->_datetime = new DateTime(date('Y-m-d H:i:s', (int)$this->timestamp($value)));
+        } elseif (isset($value) && $this->_explicitTimezone) {
+             $this->_datetime = new DateTimeImmutable($value, $this->_explicitTimezone);
         } else {
             if (isset($value) && $this->isValidTimestamp($value)) {
                 $value = date('Y-m-d H:i:s', (int)$value);
             }
-            $this->_datetime = new DateTime($value ?? 'now', $this->_explicitTimezone);
+            $this->_datetime = new DateTimeImmutable($value ?? 'now', $this->_explicitTimezone);
         }
-
-        $this->_timezone = $this->_datetime->getTimezone()->getName();
+        
+        $this->_timezone = $timezone ?? $this->_datetime->getTimezone()->getName();
 
         $this->_data = new Arr([
             'second' => $this->_datetime->format('s'),
@@ -90,6 +100,25 @@ class Date extends Val implements IVal
             'timezone' => $this->_datetime->format('e'),
             'offset' => $this->_datetime->format('Z')
         ]);
+    }
+
+    private static function independentInput($value)
+    {
+        if ($value instanceof DateTimeInterface) {
+            return DateTime::createFromInterface($value);
+        }
+        if ($value instanceof self) {
+            $value->val();
+            return DateTime::createFromInterface($value->datetime);
+        }
+        if ($value instanceof DateTime) {
+            return $value;
+        }
+        if (is_object($value)) {
+            throw new \InvalidArgumentException('Date value must be a date, timestamp, or parseable string.');
+        }
+
+        return $value;
     }
 
     /**
@@ -117,6 +146,8 @@ class Date extends Val implements IVal
     {
         if ($value) {
 
+            $value = self::independentInput($value);
+
             parent::val($value);
 
             $this->_value = $this->_data;
@@ -129,6 +160,26 @@ class Date extends Val implements IVal
         $this->setValue($this->_value);
 
         return $this->_datetime->format($this->_format);
+    }
+
+    /** Add whole local calendar days in the current named timezone. */
+    public function addCalendarDays(int $days): self
+    {
+        $this->val();
+        if ($days === 0) {
+            return $this;
+        }
+
+        $interval = new DateInterval('P' . ltrim((string)$days, '-') . 'D');
+        $interval->invert = $days < 0 ? 1 : 0;
+        $next = DateTimeImmutable::createFromMutable($this->_datetime)->add($interval);
+        $this->_value = $this->_valueIsReference
+            ? $next->format($this->_format)
+            : DateTime::createFromInterface($next);
+        $this->setValue($this->_value);
+        $this->trigger(Event::CHANGE);
+
+        return $this;
     }
 
     public function cast(): IVal
@@ -173,6 +224,7 @@ class Date extends Val implements IVal
 
         $this->_value = &$value;
         $this->_value = $this->val();
+        $this->_valueIsReference = true;
 
         $this->setValue($this->_value);
 
@@ -221,7 +273,7 @@ class Date extends Val implements IVal
      */
     public function _is(): bool
     {
-        return $this->_datetime instanceof DateTime
+        return ($this->_datetime instanceof DateTime || $this->_datetime instanceof DateTimeImmutable)
             && self::isValidTimestamp($this->timestamp());
     }
 
@@ -242,11 +294,11 @@ class Date extends Val implements IVal
     }
 
     /**
- * Returns the timestamp value of the date.
- *
- * @param mixed|null $data Optional date input
- * @return int|null
- */
+     * Returns the timestamp value of the date.
+     *
+     * @param mixed|null $data Optional date input
+     * @return int|null
+     */
 
     public function _timestamp($data = null): int|null
     {
@@ -254,11 +306,11 @@ class Date extends Val implements IVal
             $timestamp = $this->_datetime->getTimestamp();
         } elseif (Num::is($data)) {
             $timestamp = $this->isValidTimestamp($data) ? $data : null;
-        } elseif ($data instanceof DateTime) {
+        } elseif ($data instanceof DateTimeInterface) {
             $timestamp = $data->getTimestamp();
         } elseif ($this->_explicitTimezone && is_string($data)) {
             try {
-                $timestamp = (new DateTime($data, $this->_explicitTimezone))->getTimestamp();
+                $timestamp = (new DateTimeImmutable($data, $this->_explicitTimezone))->getTimestamp();
             } catch (\Exception) {
                 $timestamp = null;
             }
