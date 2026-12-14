@@ -291,6 +291,7 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
         }
 
         $this->assertSame(Process::STATUS_START_FAILED, $process->status());
+        $this->assertSame('Error starting process', $process->result());
         $this->assertSame(-1, $process->close());
     }
 
@@ -314,6 +315,7 @@ class ProcessTest extends \PHPUnit\Framework\TestCase
         }
 
         $this->assertSame(Process::STATUS_START_FAILED, $process->status());
+        $this->assertSame('Error starting process', $process->result());
         $this->assertSame(-1, $process->close());
     }
 
