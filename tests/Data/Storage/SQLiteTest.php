@@ -41,7 +41,7 @@ class SQLiteTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($storage->isMountable());
         $this->assertCount(3, $items);
-        $this->assertSame('1', array_key_first($items));
+        $this->assertSame('1', (string)array_key_first($items));
         $this->assertSame('database/row', $items['1']['type']);
         $this->assertSame('one', $items['1']['payload']['name']);
     }

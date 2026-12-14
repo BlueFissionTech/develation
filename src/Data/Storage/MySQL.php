@@ -8,6 +8,8 @@ use BlueFission\Str;
 use BlueFission\Date;
 use BlueFission\IObj;
 use BlueFission\Data\IData;
+use BlueFission\Data\IsMountable;
+use BlueFission\Data\IMountable;
 use BlueFission\Connections\Database\MySQLLink;
 use BlueFission\Data\Storage\Support\BuildsQueryFragments;
 use BlueFission\Behavioral\Behaviors\Event;
@@ -35,10 +37,10 @@ use BlueFission\Data\Storage\Behaviors\StorageAction;
  * @property int $_row_end The ending row for the database query result.
  *
  */
-class MySQL extends Storage implements IData
+class MySQL extends Storage implements IData, IMountable
 {
     use BuildsQueryFragments;
-    use \BlueFission\Data\IsMountable;
+    use IsMountable;
 
     protected $_config = [
         'location' => null,
@@ -281,14 +283,14 @@ class MySQL extends Storage implements IData
             $this->_row_end = $rowEnd;
         }
 
-        $offset = max(0, (int)($options['offset'] ?? 0));
-        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
-        $rows = array_slice($rows, $offset, $limit);
+        $offset = Num::max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? Num::max(0, (int)$options['limit']) : null;
+        $rows = Arr::slice($rows, $offset, $limit);
 
         $primary = $this->primary();
         $items = [];
         foreach ($rows as $index => $row) {
-            $key = ($primary && array_key_exists($primary, $row))
+            $key = ($primary && Arr::hasKey($row, $primary))
                 ? (string)$row[$primary]
                 : (string)($offset + $index);
 
