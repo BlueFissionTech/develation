@@ -153,15 +153,14 @@ final class RunsRoutinesTest extends TestCase
     }
 }
 
-final class RoutineRunner implements IBehavioral
+class RoutineRunner implements IBehavioral
 {
     use Behaves;
 }
 
 
-final class BatchRoutineRunner implements IBehavioral
+final class BatchRoutineRunner extends RoutineRunner
 {
-    use Behaves;
 
     public array $batches = [];
 
