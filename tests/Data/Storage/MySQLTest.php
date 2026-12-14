@@ -7,6 +7,14 @@ use PHPUnit\Framework\TestCase;
 
 class MySQLTest extends TestCase
 {
+    public function testMySQLStorageAdvertisesMountabilityWithoutOpeningAConnection(): void
+    {
+        $storage = new MySQL();
+
+        $this->assertTrue($storage->isMountable());
+        $this->assertSame([], $storage->mountContents());
+    }
+
     public function testIdReturnsNullWhenTableListIsEmpty(): void
     {
         $storage = new MySQL();

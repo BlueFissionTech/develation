@@ -30,6 +30,35 @@ class SQLiteTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testSQLiteStorageExposesAllMatchingRowsAsMountableAssets(): void
+    {
+        $storage = new SQLite([
+            'location' => $this->_database,
+            'name' => 'items',
+        ]);
+
+        $items = $storage->activate()->mountContents();
+
+        $this->assertTrue($storage->isMountable());
+        $this->assertCount(3, $items);
+        $this->assertSame('1', array_key_first($items));
+        $this->assertSame('database/row', $items['1']['type']);
+        $this->assertSame('one', $items['1']['payload']['name']);
+    }
+
+    public function testSQLiteMountTraversalSupportsOffsetAndLimit(): void
+    {
+        $storage = new SQLite([
+            'location' => $this->_database,
+            'name' => 'items',
+        ]);
+
+        $items = $storage->activate()->mountContents(null, ['offset' => 1, 'limit' => 1]);
+
+        $this->assertCount(1, $items);
+        $this->assertSame('two', array_values($items)[0]['payload']['name']);
+    }
+
     public function testDefaultReadMaintainsSingleRowBehavior()
     {
         $storage = new SQLite([

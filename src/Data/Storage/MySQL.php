@@ -38,6 +38,7 @@ use BlueFission\Data\Storage\Behaviors\StorageAction;
 class MySQL extends Storage implements IData
 {
     use BuildsQueryFragments;
+    use \BlueFission\Data\IsMountable;
 
     protected $_config = [
         'location' => null,
@@ -247,6 +248,62 @@ class MySQL extends Storage implements IData
      *
      * @return IObj
      */
+    /**
+     * Expose the active table query as mountable row assets.
+     * Reads all rows matching the current query conditions; pagination is
+     * applied to the returned row set.
+     *
+     * @return iterable
+     */
+    protected function mountItems(?string $path, array $options): iterable
+    {
+        if (($path !== null && $path !== '') || !$this->_source) {
+            return [];
+        }
+
+        $rowStart = $this->_row_start;
+        $rowEnd = $this->_row_end;
+        $rows = [];
+
+        try {
+            $this->_row_start = null;
+            $this->_row_end = null;
+            $this->read();
+            if ($this->_result && is_object($this->_result) && method_exists($this->_result, 'data_seek')) {
+                $this->_result->data_seek(0);
+                while ($row = $this->_result->fetch_assoc()) {
+                    $rows[] = $row;
+                }
+                $this->_result->data_seek(0);
+            }
+        } finally {
+            $this->_row_start = $rowStart;
+            $this->_row_end = $rowEnd;
+        }
+
+        $offset = max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
+        $rows = array_slice($rows, $offset, $limit);
+
+        $primary = $this->primary();
+        $items = [];
+        foreach ($rows as $index => $row) {
+            $key = ($primary && array_key_exists($primary, $row))
+                ? (string)$row[$primary]
+                : (string)($offset + $index);
+
+            $items[$key] = [
+                'id' => $key,
+                'name' => $key,
+                'type' => 'database/row',
+                'path' => $key,
+                'payload' => $row,
+            ];
+        }
+
+        return $items;
+    }
+
     public function read(): IObj
     {
         $tables = $this->tables();
