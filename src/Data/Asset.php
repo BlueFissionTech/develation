@@ -6,6 +6,7 @@ use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Artifact;
 use BlueFission\Prototypes\Position;
 use BlueFission\Prototypes\Collective;
+use BlueFission\Str;
 use DateTimeImmutable;
 use DateTimeInterface;
 
@@ -28,7 +29,7 @@ class Asset extends Data
             return (string) $this->prototypeGet('asset_type', 'generic');
         }
 
-        return $this->prototypeSet('asset_type', trim($type), 'data.asset.type_set');
+        return $this->prototypeSet('asset_type', Str::trim($type), 'data.asset.type_set');
     }
 
     public function collectiveKind(?string $kind = null): mixed
@@ -37,7 +38,7 @@ class Asset extends Data
             return (string) $this->prototypeGet('collective_kind', 'collective');
         }
 
-        return $this->prototypeSet('collective_kind', trim($kind), 'prototypes.collective.kind_set');
+        return $this->prototypeSet('collective_kind', Str::trim($kind), 'prototypes.collective.kind_set');
     }
 
     /**
@@ -112,7 +113,7 @@ class Asset extends Data
         $provenance = $this->provenance();
         $provenance['records'] = $provenance['records'] ?? [];
         $provenance['records'][] = [
-            'action' => trim($action),
+            'action' => Str::trim($action),
             'source' => $this->prototypeSnapshotValue($source),
             'at' => ($at ?? new DateTimeImmutable())->format(DateTimeInterface::ATOM),
             'meta' => $this->prototypeSnapshotValue($meta),

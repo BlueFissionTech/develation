@@ -6,6 +6,8 @@ use BlueFission\Behavioral\Behaviors\Behavior;
 use BlueFission\Collections\Collection;
 use BlueFission\Prototypes\Pulse;
 use BlueFission\Prototypes\Exchange;
+use BlueFission\Str;
+use BlueFission\Arr;
 use DateTimeImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
@@ -26,8 +28,11 @@ class Activity extends Behavior
     /** @var Collection<Behavior> */
     protected Collection $_behaviors;
 
+    public const SEQUENCE_MODE = 'sequence';
+    public const CONCURRENT_MODE = 'concurrent';
+
     /** @var string */
-    protected string $_compositionMode = 'sequence';
+    protected string $_compositionMode = self::SEQUENCE_MODE;
 
     /** @var array<int, array<string, mixed>> */
     protected array $_lifecycle = [];
@@ -39,7 +44,7 @@ class Activity extends Behavior
         bool $persistent = true,
         array $pulse = [],
         array $exchange = [],
-        string $compositionMode = 'sequence'
+        string $compositionMode = self::SEQUENCE_MODE
     ) {
         parent::__construct($name, $priority, $passive, $persistent);
         $this->_behaviors = new Collection();
@@ -60,8 +65,8 @@ class Activity extends Behavior
             return $this->_compositionMode;
         }
 
-        $mode = strtolower(trim($mode));
-        if (!in_array($mode, ['sequence', 'concurrent'], true)) {
+        $mode = Str::make($mode)->lower()->trim()->val();
+        if (!Arr::has([self::SEQUENCE_MODE, self::CONCURRENT_MODE], $mode, true)) {
             throw new InvalidArgumentException("Unsupported activity composition mode '{$mode}'.");
         }
 
