@@ -118,6 +118,7 @@ Helper API notes:
 - `BlueFission\Data\FileSystem::fileExists($path)` checks concrete file paths without initializing storage state. `BlueFission\Data\File::exists()` / `isReachable()` and `BlueFission\Data\Directory::exists()` / `isReachable()` can check explicit paths or hierarchy labels without creating missing paths.
 - `FileSystem::isWritable($path)` is a non-mutating advisory probe: existing files require file writability; missing file targets require an existing writable parent; directories, missing parents, and invalid paths return `false`. Permissions can change after the probe, so actual write results and errors remain authoritative.
 - Use `BlueFission\Data\FileSystem::lines($eol)` for read-only file line values and `FileSystem::entries()` for sorted directory entry values. Missing targets return empty arrays and are not created. Use `FileSystem::fileBasename($path)` and `FileSystem::pathDirectory($path)` for path components, `FileSystem::mkdir($dir, recursive: true, permissions: 0777)` for bounded nested directory creation, and `copy()` / `move()` for package-owned file transfer operations that preserve status and event metadata.
+- `Spreadsheet::firstCsvRecordBounded($path, $maxBytes, $delimiter = ',', $enclosure = '"', $escape = '', $stripBom = false)` reads one logical CSV record from an existing local regular file. It returns `null` for an empty file, otherwise an array of string fields (including `['']` for a blank record). The byte cap includes a leading UTF-8 BOM and the complete first record terminator; later records are not parsed. A bare CR requires at most one lookahead byte to distinguish it from CRLF. If CR occurs exactly at the cap and more file bytes remain, the ambiguous terminator raises `LengthException` rather than reading past the cap. The default preserves BOM bytes in the first field, even before an opening quote; opt in to stripping them with `$stripBom = true`. Quoted delimiters and CRLF/LF are preserved within fields, doubled enclosure characters are decoded, and an optional single-byte escape can be supplied. Invalid path/dialect/limit raises `InvalidArgumentException`, non-regular targets `UnexpectedValueException`, missing or unreadable files and read failures `RuntimeException`, an overlong or ambiguous first record `LengthException`, and malformed quoting or escapes `DomainException`. This explicit byte-bounded read does not apply content filters or change `FileSystem::lines()` or `Spreadsheet::activate()` behavior. Callers should validate untrusted paths separately; this helper does not sandbox them.
 - `FileSystem::matchingFiles($directory, $pattern = '*')` returns sorted **basenames** of regular files in one local directory. `*` matches zero or more Unicode characters and `?` one; other supported pattern characters are literal, and matching is case-sensitive even on case-insensitive filesystems. Hidden files can match; symlinks, directories and nested files cannot. Slash/backslash, `..` traversal, bracket classes, empty or invalid UTF-8 patterns are rejected rather than treated as paths. A valid no-match returns `[]`; invalid paths/patterns raise `InvalidArgumentException`, missing or unreadable directories `RuntimeException`, and non-directories `UnexpectedValueException`. The helper neither creates paths nor applies content filters. Callers remain responsible for authorizing the directory path; this is not a sandbox.
 - Use `BlueFission\Connections\Stdio::input()` or `Stdio::readInput()` to read request/body streams without interactive `stream_select()` polling. Empty or unreadable input returns an empty string.
 
@@ -301,6 +302,30 @@ $result = $console->working('Fetching', function () {
 $console->writeln('Result: ' . $result);
 ```
 
+For commands with approval or mutation flags, opt in to strict boolean input
+when constructing `Args`, or inject that parser with `Application::cliParser()`.
+Dispatch side effects only after `parse()` succeeds:
+
+```php
+$args = (new Args(['strictBooleans' => true, 'allowUnknown' => false]))
+    ->addOption(new OptionDefinition('apply', ['type' => 'bool', 'short' => 'a']))
+    ->parse($argv);
+$apply = $args->options()['apply'] ?? false;
+```
+
+Strict mode accepts bare `--apply`/`-a` as true and bare `--no-apply` as false.
+Explicit values (including a following space-separated value) accept `1`,
+`true`, `yes`, `on`, `y` and `0`, `false`, `no`, `off`, `n`, case-insensitively
+with surrounding whitespace ignored. Empty or unknown explicit values,
+valued negations, and repeated assignments to the same boolean (including
+aliases) throw `InvalidArgumentException`. A word directly after a bare
+boolean must be a recognized value; put `--` between a bare flag and the
+first positional argument. Environment fallbacks and non-null defaults are
+validated too; the existing default-before-environment precedence remains.
+Help flags obey the same rules. A failed strict parse clears previous options
+and does not emit the processed event. Existing parsers remain permissive by
+default, as does `Flag::parseBool()`; migrate command handlers individually,
+and do not rely on the old truthy coercion for write authorization.
 `BlueFission\Cli\ArgvTokenizer::tokenize($line, $allowedCommands)` converts one
 authored command line to argv for `Args::parse()` without invoking a shell.
 `$allowedCommands` is a required array of exact, case-sensitive command names;

@@ -342,14 +342,79 @@ class Obj implements IObj, IDispatcher, IBehavioral
         unset ( $this->_data[$field] );
     }
 
-    public function __sleep()
+    /**
+     * Serialize value state only; runtime behavior handlers are rebuilt on restore.
+     * Native unserialize must only be used with trusted payloads.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
     {
-		return ['_data', '_types', '_type', '_exposeValueObject', '_lockDataType', '_immutable'];
+        return [
+            'version' => 1,
+            'data' => $this->toArray(),
+            'types' => $this->_types,
+            'type' => $this->_type,
+            'exposeValueObject' => $this->_exposeValueObject,
+            'lockDataType' => $this->_lockDataType,
+            'immutable' => $this->_immutable,
+            'nullableFields' => $this->_nullableFields,
+        ];
     }
 
-    public function __wakeup()
+    /**
+     * Restore a trusted native serialization snapshot and rebuild runtime hooks.
+     * Legacy __sleep payloads are accepted when their stored data is serializable.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function __unserialize(array $data): void
     {
+        if (array_key_exists('version', $data)) {
+            if ($data['version'] !== 1 || !is_array($data['data'] ?? null)) {
+                throw new \UnexpectedValueException('Unsupported Obj serialization payload');
+            }
+
+            $values = $data['data'];
+            $this->_types = is_array($data['types'] ?? null) ? $data['types'] : $this->_types;
+            $this->_type = is_string($data['type'] ?? null) ? $data['type'] : $this->_type;
+            $this->_exposeValueObject = (bool)($data['exposeValueObject'] ?? false);
+            $this->_lockDataType = (bool)($data['lockDataType'] ?? false);
+            $immutable = (bool)($data['immutable'] ?? false);
+            $this->_nullableFields = is_array($data['nullableFields'] ?? null) ? $data['nullableFields'] : [];
+        } else {
+            $values = $data['_data'] ?? [];
+            if ($values instanceof Arr) {
+                $values = $values->toArray();
+                foreach ($values as $field => $value) {
+                    if ($value instanceof IVal) {
+                        $values[$field] = $value->val();
+                    }
+                }
+            }
+            if (!is_array($values)) {
+                throw new \UnexpectedValueException('Invalid legacy Obj serialization payload');
+            }
+
+            $this->_types = is_array($data['_types'] ?? null) ? $data['_types'] : $this->_types;
+            $this->_type = is_string($data['_type'] ?? null) ? $data['_type'] : $this->_type;
+            $this->_exposeValueObject = (bool)($data['_exposeValueObject'] ?? false);
+            $this->_lockDataType = (bool)($data['_lockDataType'] ?? false);
+            $immutable = (bool)($data['_immutable'] ?? false);
+            $this->_nullableFields = [];
+        }
+
+        // Rebuild internal event/behavior closures instead of serializing them.
+        $this->_immutable = false;
         $this->__construct();
+
+        try {
+            if ($values !== []) {
+                $this->assign($values);
+            }
+        } finally {
+            $this->_immutable = $immutable;
+        }
     }
 
     /**
