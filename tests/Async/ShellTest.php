@@ -77,7 +77,7 @@ class ShellTest extends TestCase {
     public function testShellStreamPreservesOriginalFailureWhenCloseAlsoFails(): void {
         $process = new class(['synthetic']) extends Process {
             public function start() { return $this; }
-            public function status() :string { throw new \RuntimeException('original failure'); }
+            public function result() { throw new \RuntimeException('original failure'); }
             public function close() { throw new \RuntimeException('cleanup failure'); }
         };
 
@@ -85,7 +85,7 @@ class ShellTest extends TestCase {
             iterator_to_array(ShellProbe::stream($process));
             $this->fail('The original failure should remain visible.');
         } catch (\RuntimeException $exception) {
-            $this->assertSame('Process status unavailable.', $exception->getMessage());
+            $this->assertSame('original failure', $exception->getMessage());
         }
     }
 
