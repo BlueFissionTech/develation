@@ -13,6 +13,7 @@ use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\State;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Prototypes\RunsRoutines;
 use InvalidArgumentException;
 
 /**
@@ -28,6 +29,8 @@ use InvalidArgumentException;
  */
 trait Behaves
 {
+    use RunsRoutines;
+
     use Dispatches {
         Dispatches::__construct as private __dispatchesConstruct;
     }
