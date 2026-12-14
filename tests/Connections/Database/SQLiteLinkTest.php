@@ -3,6 +3,7 @@
 namespace BlueFission\Tests\Connections\Database;
 
 use BlueFission\Connections\Database\SQLiteLink;
+use BlueFission\Connections\Database\SQLiteBlob;
 use BlueFission\Tests\Support\TestEnvironment;
 
 require_once __DIR__ . '/../../Support/TestEnvironment.php';
@@ -110,6 +111,73 @@ class SQLiteLinkTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(7, $row['count']);
         $this->assertSame(0, $row['enabled']);
         $this->assertNull($row['optional']);
+    }
+
+    public function testExplicitBlobBindingsPreserveBytesWithoutChangingStringBinding(): void
+    {
+        [$database] = $this->databasePair();
+        $link = $this->linkFor($database);
+        $link->query('CREATE TABLE fixture (payload BLOB, label TEXT)');
+
+        foreach (['', 'plain', "A\0B", "\x00\xff\x80", str_repeat("\x00\xff", 4096)] as $bytes) {
+            $link->query('INSERT INTO fixture (payload, label) VALUES (?, ?)', [new SQLiteBlob($bytes), $bytes]);
+            $this->assertSame(SQLiteLink::STATUS_SUCCESS, $link->status());
+        }
+
+        $link->close();
+        $link->open();
+        $result = $link->query('SELECT payload, label, typeof(payload) AS payload_type, typeof(label) AS label_type FROM fixture ORDER BY rowid')->result();
+        foreach (['', 'plain', "A\0B", "\x00\xff\x80", str_repeat("\x00\xff", 4096)] as $bytes) {
+            $row = $result->fetchArray(SQLITE3_ASSOC);
+            $this->assertSame(bin2hex($bytes), bin2hex($row['payload']));
+            $this->assertSame(strlen($bytes), strlen($row['payload']));
+            $this->assertSame('blob', $row['payload_type']);
+            $this->assertSame('text', $row['label_type']);
+            if ($bytes === '' || $bytes === 'plain') {
+                $this->assertSame($bytes, $row['label']);
+            }
+        }
+        $this->assertFalse($result->fetchArray(SQLITE3_ASSOC));
+
+        $matched = $link->query(
+            'SELECT payload, typeof(payload) AS payload_type FROM fixture WHERE payload = ?',
+            [new SQLiteBlob("A\0B")]
+        )->result()->fetchArray(SQLITE3_ASSOC);
+        $this->assertSame(SQLiteLink::STATUS_SUCCESS, $link->status());
+        $this->assertSame(bin2hex("A\0B"), bin2hex($matched['payload']));
+        $this->assertSame(strlen("A\0B"), strlen($matched['payload']));
+        $this->assertSame('blob', $matched['payload_type']);
+    }
+
+    public function testBlobWritePreservesLegacyNormalizationForOtherFields(): void
+    {
+        [$database] = $this->databasePair();
+        $link = new SQLiteLink(['database' => $database, 'table' => 'fixture', 'key' => 'id', 'ignore_null' => true]);
+        $link->open();
+        $this->links[] = $link;
+        $link->query("CREATE TABLE fixture (id INTEGER PRIMARY KEY, payload BLOB, stamp TEXT, label TEXT DEFAULT 'fallback')");
+
+        $link->query(['stamp' => '11/21/2026', 'label' => 'NULL']);
+        $this->assertSame(SQLiteLink::STATUS_SUCCESS, $link->status());
+        $link->query(['payload' => new SQLiteBlob("A\0B"), 'stamp' => '11/21/2026', 'label' => 'NULL']);
+        $this->assertSame(SQLiteLink::STATUS_SUCCESS, $link->status());
+
+        $rows = $link->query('SELECT id, stamp, label, payload, typeof(payload) AS payload_type FROM fixture ORDER BY id')->result();
+        $plain = $rows->fetchArray(SQLITE3_ASSOC);
+        $binary = $rows->fetchArray(SQLITE3_ASSOC);
+        $this->assertSame('2026-11-21', $plain['stamp']);
+        $this->assertSame($plain['stamp'], $binary['stamp']);
+        $this->assertSame('fallback', $plain['label']);
+        $this->assertSame($plain['label'], $binary['label']);
+        $this->assertSame(bin2hex("A\0B"), bin2hex($binary['payload']));
+        $this->assertSame('blob', $binary['payload_type']);
+
+        $link->query(['id' => $binary['id'], 'payload' => new SQLiteBlob("C\0D"), 'stamp' => '11/22/2026', 'label' => 'NULL']);
+        $this->assertSame(SQLiteLink::STATUS_SUCCESS, $link->status());
+        $updated = $link->query('SELECT stamp, label, payload FROM fixture WHERE id = ' . (int)$binary['id'])->result()->fetchArray(SQLITE3_ASSOC);
+        $this->assertSame('2026-11-22', $updated['stamp']);
+        $this->assertSame('fallback', $updated['label']);
+        $this->assertSame(bin2hex("C\0D"), bin2hex($updated['payload']));
     }
 
     public function testNamedBindingsAndMissingValuesHaveExplicitOutcomes(): void
