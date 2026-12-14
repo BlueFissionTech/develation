@@ -125,7 +125,7 @@ class Space extends Data
                     $asset->protoId($identity);
                     $asset->name((string) ($record['name'] ?? $key));
                     $asset->assetType((string) ($record['type'] ?? 'generic'));
-                    $asset->payload(Arr::path($record, 'payload', $item);
+                    $asset->payload(Arr::getPath($record, 'payload', $item));
                     $asset->property('source', $sourceName);
                     $asset->property('source_key', $key);
 

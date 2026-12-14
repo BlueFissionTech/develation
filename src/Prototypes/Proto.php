@@ -60,7 +60,7 @@ trait Proto
      * @param string|null $name
      * @return mixed
      */
-    public function name(?string $name = null): string
+    public function name(?string $name = null): mixed
     {
         $this->prototypeBoot('proto');
 
