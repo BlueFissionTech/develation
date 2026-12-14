@@ -73,6 +73,46 @@ class DiskTest extends StorageTest {
 		$this->assertNull($handle->getValue($third));
 	}
 
+	public function testFilesystemCanExposeDirectoryEntriesAsMountableAssets(): void
+	{
+		$this->object->activate();
+
+		$nested = $this->tempDir . DIRECTORY_SEPARATOR . 'nested';
+		mkdir($nested);
+		file_put_contents($this->tempDir . DIRECTORY_SEPARATOR . 'readme.txt', 'hello');
+		file_put_contents($nested . DIRECTORY_SEPARATOR . 'inside.txt', 'inside');
+		file_put_contents($this->tempDir . DIRECTORY_SEPARATOR . '.hidden', 'hidden');
+
+		$items = $this->object->mountContents();
+
+		$this->assertArrayHasKey('readme.txt', $items);
+		$this->assertArrayHasKey('nested', $items);
+		$this->assertArrayNotHasKey('.hidden', $items);
+		$this->assertSame('filesystem/file', $items['readme.txt']['type']);
+		$this->assertSame('filesystem/directory', $items['nested']['type']);
+		$this->assertSame('readme.txt', $items['readme.txt']['path']);
+	}
+
+	public function testFilesystemMountTraversalCanFilterAndStayWithinRoot(): void
+	{
+		$this->object->activate();
+		
+		file_put_contents($this->tempDir . DIRECTORY_SEPARATOR . 'keep.txt', 'keep');
+		file_put_contents($this->tempDir . DIRECTORY_SEPARATOR . 'skip.log', 'skip');
+		$outside = dirname($this->tempDir) . DIRECTORY_SEPARATOR . basename($this->tempDir) . '-outside';
+		mkdir($outside);
+
+		try {
+			$this->assertSame(['keep.txt'], array_keys($this->object->mountContents(null, [
+				'include_directories' => false,
+				'pattern' => '*.txt',
+			])));
+			$this->assertSame([], $this->object->mountContents('../' . basename($outside)));
+		} finally {
+			rmdir($outside);
+		}
+	}
+
 	public function testStorageCanWriteFields()
 	{
 		$this->object->activate();
