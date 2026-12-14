@@ -6,13 +6,9 @@ use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Artifact;
 use BlueFission\Prototypes\Position;
 use BlueFission\Prototypes\Collective;
+use DateTimeImmutable;
+use DateTimeInterface;
 
-/**
- * Asset
- *
- * A discrete, polymorphic information unit. Its identity and semantic type
- * are independent of the physical medium or storage location carrying it.
- */
 class Asset extends Data
 {
     use Proto;
@@ -20,21 +16,12 @@ class Asset extends Data
     use Position;
     use Collective;
 
-    /**
-     * @param mixed $config
-     */
     public function __construct($config = null)
     {
         parent::__construct($config);
         $this->kind('artifact');
     }
 
-    /**
-     * Get or assign the asset's semantic content type.
-     *
-     * @param string|null $type
-     * @return mixed
-     */
     public function assetType(?string $type = null): mixed
     {
         if ($type === null) {
@@ -44,12 +31,6 @@ class Asset extends Data
         return $this->prototypeSet('asset_type', trim($type), 'data.asset.type_set');
     }
 
-    /**
-     * Keep the carrier's kind as artifact while retaining collective semantics.
-     *
-     * @param string|null $kind
-     * @return mixed
-     */
     public function collectiveKind(?string $kind = null): mixed
     {
         if ($kind === null) {
@@ -60,10 +41,8 @@ class Asset extends Data
     }
 
     /**
-     * Get or assign the asset's polymorphic payload.
-     *
-     * @param mixed $payload
-     * @return mixed
+     * Payload may be embedded content, a reference, or a generated value.
+     * Its interpretation belongs to the separate representation descriptor.
      */
     public function payload(mixed $payload = null): mixed
     {
@@ -74,16 +53,83 @@ class Asset extends Data
         return $this->prototypeSet('payload', $payload, 'data.asset.payload_set');
     }
 
+    /** Determine whether a payload has been assigned, including explicit null. */
+    public function hasPayload(): bool
+    {
+        return array_key_exists('payload', $this->_data);
+    }
+
     /**
-     * Return the asset's canonical data representation.
+     * Get or replace the descriptor for how this asset is represented.
+     * Representation describes access and encoding, not the payload itself.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed>|static
      */
+    public function representation(?array $representation = null): array|static
+    {
+        if ($representation === null) {
+            return $this->prototypeGet('representation', []);
+        }
+
+        return $this->prototypeSet('representation', $representation, 'data.asset.representation_set');
+    }
+
+    public function representationOption(string $name, mixed $value = null): mixed
+    {
+        $representation = $this->representation();
+
+        if (func_num_args() === 1) {
+            return $representation[$name] ?? null;
+        }
+
+        $representation[$name] = $this->prototypeSnapshotValue($value);
+        $this->representation($representation);
+
+        return $this;
+    }
+
+    /**
+     * Get or replace provenance: origin and transformations relevant to the
+     * identity of this information, distinct from general object history.
+     *
+     * @return array<string, mixed>|static
+     */
+    public function provenance(?array $provenance = null): array|static
+    {
+        if ($provenance === null) {
+            return $this->prototypeGet('provenance', []);
+        }
+
+        return $this->prototypeSet('provenance', $provenance, 'data.asset.provenance_set');
+    }
+
+    public function recordProvenance(
+        string $action,
+        mixed $source = null,
+        array $meta = [],
+        ?DateTimeInterface $at = null
+    ): static {
+        $provenance = $this->provenance();
+        $provenance['records'] = $provenance['records'] ?? [];
+        $provenance['records'][] = [
+            'action' => trim($action),
+            'source' => $this->prototypeSnapshotValue($source),
+            'at' => ($at ?? new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+            'meta' => $this->prototypeSnapshotValue($meta),
+        ];
+
+        return $this->provenance($provenance);
+    }
+
+    /** Return the canonical, portable representation of this asset. */
     public function assetSnapshot(): array
     {
         $snapshot = $this->snapshot();
         $snapshot['asset_type'] = $this->assetType();
         $snapshot['payload'] = $this->prototypeSnapshotValue($this->payload());
+        $snapshot['has_payload'] = $this->hasPayload();
+        $snapshot['representation'] = $this->prototypeSnapshotValue($this->representation());
+        $snapshot['provenance'] = $this->prototypeSnapshotValue($this->provenance());
 
         return $snapshot;
     }
