@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
-use BlueFission\\Behavioral\\Behaviors\\Behavior;
-use BlueFission\\Behavioral\\Behaviors\\State;
+use BlueFission\Behavioral\Behaviors\Behavior;
+use BlueFission\Behavioral\Behaviors\State;
 
 /**
  * Phase

@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Behavioral\\Behaviors\\Behavior;
-use BlueFission\\Behavioral\\Behaviors\\State;
-use BlueFission\\Data\\Activity;
-use BlueFission\\Prototypes\\Phase;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Behavioral\Behaviors\Behavior;
+use BlueFission\Behavioral\Behaviors\State;
+use BlueFission\Data\Activity;
+use BlueFission\Prototypes\Phase;
+use PHPUnit\Framework\TestCase;
 
 final class PhaseTest extends TestCase
 {
