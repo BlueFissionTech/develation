@@ -56,7 +56,7 @@ class Asset extends Data
     /** Determine whether a payload has been assigned, including explicit null. */
     public function hasPayload(): bool
     {
-        return array_key_exists('payload', $this->_data);
+        return $this->_data->hasKey('payload');
     }
 
     /**
