@@ -3,6 +3,10 @@ namespace BlueFission\Tests\Data\Storage;
 
 use BlueFission\Data\Storage\Storage;
 use BlueFission\Data\Storage\Disk;
+use BlueFission\Data\FileSystem;
+use BlueFission\Behavioral\Behaviors\Action;
+use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Tests\Support\TestEnvironment;
 
 require_once __DIR__ . '/../../Support/TestEnvironment.php';
@@ -32,6 +36,41 @@ class DiskTest extends StorageTest {
 	{
 		$this->object->activate();
 		$this->assertEquals(Storage::STATUS_SUCCESSFUL_INIT, $this->object->status());
+	}
+
+	public function testDeactivateAndRepeatedActivateReleaseOwnedSources(): void
+	{
+		$disk = new class(static::$configuration) extends Disk {
+			public function source(): ?FileSystem
+			{
+				return $this->_source;
+			}
+		};
+		$handle = new \ReflectionProperty(FileSystem::class, '_handle');
+
+		$disk->activate();
+		$first = $disk->source();
+		$this->assertNotNull($first);
+		$this->assertNotNull($handle->getValue($first));
+
+		$disk->deactivate();
+		$this->assertNull($disk->source());
+		$this->assertNull($handle->getValue($first));
+
+		$disk->activate();
+		$second = $disk->source();
+		$this->assertNotNull($second);
+		$this->assertNotNull($handle->getValue($second));
+
+		$disk->activate();
+		$third = $disk->source();
+		$this->assertNotNull($third);
+		$this->assertNotSame($second, $third);
+		$this->assertNull($handle->getValue($second));
+		$this->assertNotNull($handle->getValue($third));
+
+		$disk->deactivate();
+		$this->assertNull($handle->getValue($third));
 	}
 
 	public function testStorageCanWriteFields()
@@ -71,6 +110,89 @@ class DiskTest extends StorageTest {
 		$this->assertEquals('Testing.', $this->object->contents());
 	}
 
+	public function testSourceWriteRequiresFreshSavedConfirmation(): void
+	{
+		$disk = new class(static::$configuration) extends Disk {
+			public function useSource(FileSystem $source): void
+			{
+				$this->_source = $source;
+			}
+		};
+		$source = new class extends FileSystem {
+			public bool $saveSucceeds = true;
+
+			public function flush()
+			{
+				return $this;
+			}
+
+			protected function _write(): void
+			{
+				$this->trigger(
+					$this->saveSucceeds ? [Event::SUCCESS, Event::SAVED] : [Event::FAILURE],
+					new Meta(when: Action::SAVE)
+				);
+			}
+		};
+		$disk->useSource($source);
+
+		$disk->contents('first');
+		$disk->write();
+		$this->assertSame(Storage::STATUS_SUCCESS, $disk->status());
+
+		$source->saveSucceeds = false;
+		$disk->contents('second');
+		$disk->write();
+		$this->assertSame(Storage::STATUS_FAILED, $disk->status());
+
+		$source->saveSucceeds = true;
+		$disk->contents('third');
+		$disk->write();
+		$this->assertSame(Storage::STATUS_SUCCESS, $disk->status());
+	}
+
+	public function testSourceReadRequiresFreshReadConfirmationWithoutReplacingCachedContents(): void
+	{
+		$disk = new class(static::$configuration) extends Disk {
+			public function useSource(FileSystem $source): void
+			{
+				$this->_source = $source;
+			}
+		};
+		$source = new class extends FileSystem {
+			public bool $readSucceeds = false;
+			public string $nextContents = '';
+
+			protected function _read(): void
+			{
+				if ($this->readSucceeds) {
+					$this->contents($this->nextContents);
+					$this->trigger(Event::READ, new Meta(when: Action::READ));
+				} else {
+					$this->trigger(Event::FAILURE, new Meta(when: Action::READ));
+				}
+			}
+		};
+		$disk->useSource($source);
+		$disk->contents('cached');
+		$source->contents('stale source');
+
+		$disk->read();
+		$this->assertSame(Storage::STATUS_FAILED, $disk->status());
+		$this->assertSame('cached', $disk->contents());
+
+		$source->readSucceeds = true;
+		$source->nextContents = "fresh\0bytes";
+		$disk->read();
+		$this->assertSame(Storage::STATUS_SUCCESS, $disk->status());
+		$this->assertSame("fresh\0bytes", $disk->contents());
+
+		$source->readSucceeds = false;
+		$disk->read();
+		$this->assertSame(Storage::STATUS_FAILED, $disk->status());
+		$this->assertSame("fresh\0bytes", $disk->contents());
+	}
+
 	public function testFreshReadModifyWriteKeepsJsonFields(): void
 	{
 		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
@@ -107,6 +229,43 @@ class DiskTest extends StorageTest {
 		$this->assertSame('raw replacement', file_get_contents($path));
 	}
 
+	public function testExplicitEmptyRawContentsReplaceExistingBytes(): void
+	{
+		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		file_put_contents($path, 'previous bytes');
+		$this->object->activate();
+		$this->object->contents('');
+		$this->object->write();
+
+		$this->assertSame('', file_get_contents($path));
+		$this->assertSame(Storage::STATUS_SUCCESS, $this->object->status());
+	}
+
+	public function testExplicitZeroRawContentsReplaceExistingBytes(): void
+	{
+		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		file_put_contents($path, 'previous bytes');
+		$this->object->activate();
+		$this->object->contents('0');
+		$this->object->write();
+
+		$this->assertSame('0', file_get_contents($path));
+		$this->assertSame(Storage::STATUS_SUCCESS, $this->object->status());
+	}
+
+	public function testRawBinaryContentsSurviveWriteAndRead(): void
+	{
+		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		$bytes = "\x00\x01\xff\\raw";
+		$this->object->activate();
+		$this->object->contents($bytes);
+		$this->object->write();
+
+		$this->assertSame($bytes, file_get_contents($path));
+		$this->object->read();
+		$this->assertSame($bytes, $this->object->contents());
+	}
+
 	public function testEmptyJsonObjectCanGainFieldsWithoutChangingItsShape(): void
 	{
 		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
@@ -124,5 +283,54 @@ class DiskTest extends StorageTest {
 		file_put_contents($path, 'null');
 		$this->object->activate()->read()->write();
 		$this->assertSame('null', file_get_contents($path));
+	}
+
+	public function testArrayContentsDoNotOverwriteExistingBytes(): void
+	{
+		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		file_put_contents($path, "existing\0bytes");
+		$this->object->activate();
+		$this->object->contents(['channel' => ['message']]);
+		$this->object->write();
+
+		$this->assertSame(Storage::STATUS_FAILED, $this->object->status());
+		$this->assertSame("existing\0bytes", file_get_contents($path));
+	}
+
+	public function testEmptyArrayContentsDoNotFallBackToFieldSerialization(): void
+	{
+		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		file_put_contents($path, 'original');
+		$this->object->activate();
+		$this->object->contents([]);
+		$this->object->write();
+
+		$this->assertSame(Storage::STATUS_FAILED, $this->object->status());
+		$this->assertSame('original', file_get_contents($path));
+	}
+
+	public function testNonStringableObjectDoesNotOverwriteExistingBytes(): void
+	{
+		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		file_put_contents($path, 'original');
+		$this->object->activate();
+		$this->object->contents(new \stdClass());
+		$this->object->write();
+
+		$this->assertSame(Storage::STATUS_FAILED, $this->object->status());
+		$this->assertSame('original', file_get_contents($path));
+	}
+
+	public function testStringableRawContentsRetainExistingWriteBehavior(): void
+	{
+		$path = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		$this->object->activate();
+		$this->object->contents(new class implements \Stringable {
+			public function __toString(): string { return 'stringable'; }
+		});
+		$this->object->write();
+
+		$this->assertSame(Storage::STATUS_SUCCESS, $this->object->status());
+		$this->assertSame('stringable', file_get_contents($path));
 	}
 }

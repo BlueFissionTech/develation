@@ -28,6 +28,28 @@ $store->assign($payload);
 $store->write();
 ```
 
+`Disk::contents()` is the raw-content override. Pass a string for raw contents;
+an explicitly supplied empty string replaces the file with zero bytes rather
+than falling back to JSON fields. The string `"0"` is also written literally;
+use `assign()` for JSON object fields as above. Passing an array or a
+non-stringable object directly to `contents()` is not a structured-storage
+codec: `write()` rejects it before changing the file and reports
+`Storage::STATUS_FAILED`. A structured IPC store
+requires a separately reviewed encoding and lifecycle contract.
+
+`Disk::write()` reports `Storage::STATUS_SUCCESS` only after its file source
+confirms a save; a fluent return from the file source is not proof of a
+successful write. A failed or unconfirmed save reports
+`Storage::STATUS_FAILED`. This is status reporting, not an atomic-write or
+durability guarantee: a failed write may still have partial effects.
+
+`Disk::read()` reports `Storage::STATUS_SUCCESS` only when its file source
+confirms a read. A failed or unconfirmed read reports `Storage::STATUS_FAILED`
+without replacing the previously cached contents with stale source data. A
+substituted file source must emit `Event::READ` for a successful read; a fluent
+`read()` return alone does not confirm one. This does not make read/write
+atomic or qualify `Disk` as a structured IPC channel.
+
 ## Bounded Local File Reads
 
 Use `FileSystem::fileContentsBounded($path, $maxBytes)` when untrusted local file
