@@ -2,6 +2,8 @@
 
 namespace BlueFission\Data;
 
+use BlueFission\Arr;
+
 /**
  * Reusable mount capability for IData providers.
  *
@@ -31,7 +33,7 @@ trait IsMountable
 
     public function mountContents(?string $path = null, array $options = []): iterable
     {
-        return $this->mountItems($path, array_replace($this->_mountableOptions, $options));
+        return $this->mountItems($path, Arr::replace($this->_mountableOptions, $options));
     }
 
     /**

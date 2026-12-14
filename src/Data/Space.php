@@ -3,12 +3,13 @@
 namespace BlueFission\Data;
 
 use BlueFission\Arr;
+use BlueFission\Str;
 use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Domain;
 use BlueFission\Prototypes\HasConditions;
-use BlueFission\Prototypes\Collective;
 use BlueFission\Data\Graph\Graph;
 use BlueFission\Data\Graph\Node;
+use BlueFission\Collections\Group;
 use InvalidArgumentException;
 
 /**
@@ -23,7 +24,6 @@ class Space extends Data
     use Proto;
     use Domain;
     use HasConditions;
-    use Collective;
 
     /** @var array<string, array{source: IData&IMountable, options: array}> */
     protected array $_mountedSources = [];
@@ -47,7 +47,7 @@ class Space extends Data
 
     public function mountSource(string $name, IData&IMountable $source, array $options = []): static
     {
-        $name = trim($name);
+        $name = Str::trim($name);
         if ($name === '') {
             throw new InvalidArgumentException('A mounted source requires a non-empty name.');
         }
@@ -56,6 +56,7 @@ class Space extends Data
             throw new InvalidArgumentException(sprintf('%s does not permit mounting.', get_class($source)));
         }
 
+        $source->mountContents(null, $options);
         $this->_mountedSources[$name] = ['source' => $source, 'options' => $options];
 
         return $this;
@@ -95,9 +96,9 @@ class Space extends Data
 
         foreach ($this->_mountedSources as $name => $mount) {
             $source = $mount['source'];
-            $sourceOptions = array_replace($source->mountOptions(), $mount['options'], $options);
+            $sourceOptions = Arr::replace($source->mountOptions(), $mount['options'], $options);
             $items = $source->mountContents($path, $sourceOptions);
-            $contents[$name] = is_array($items) ? $items : iterator_to_array($items);
+            $contents[$name] = Arr::is($items) ? $items : iterator_to_array($items);
         }
 
         return $contents;
@@ -117,24 +118,24 @@ class Space extends Data
                 if ($item instanceof Asset) {
                     $asset = $item;
                 } else {
-                    $record = is_array($item) ? $item : [];
+                    $record = Arr::is($item) ? $item : [];
                     $identity = (string) ($record['id'] ?? $sourceName . '.' . $key);
 
                     $asset = new Asset();
                     $asset->protoId($identity);
                     $asset->name((string) ($record['name'] ?? $key));
                     $asset->assetType((string) ($record['type'] ?? 'generic'));
-                    $asset->payload(array_key_exists('payload', $record) ? $record['payload'] : $item);
+                    $asset->payload(Arr::path($record, 'payload', $item);
                     $asset->property('source', $sourceName);
                     $asset->property('source_key', $key);
 
-                    if (array_key_exists('path', $record)) {
+                    if (Arr::hasKey($record, 'path')) {
                         $asset->property('path', $record['path']);
                     } elseif ($path !== null) {
                         $asset->property('path', $path);
                     }
 
-                    if (array_key_exists('parent', $record)) {
+                    if (Arr::hasKey($record, 'parent')) {
                         $asset->property('parent', $record['parent']);
                     }
                 }
@@ -148,10 +149,16 @@ class Space extends Data
         return $assets;
     }
 
-    /** @return array<string, Asset> */
-    public function assets(): array
+    /** @return Group<string, Asset> */
+    public function assets(): Group
     {
-        return $this->collectiveRegistry()->toArray();
+        return $this->membersRegistry();
+    }
+
+    /** @return Group<string, Asset> */
+    public function collections(): Group
+    {
+        return $this->collectivesRegistry();
     }
 
     /**

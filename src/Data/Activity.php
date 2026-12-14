@@ -3,6 +3,7 @@
 namespace BlueFission\Data;
 
 use BlueFission\Behavioral\Behaviors\Behavior;
+use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Pulse;
 use BlueFission\Prototypes\Exchange;
 use DateTimeImmutable;

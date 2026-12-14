@@ -41,7 +41,7 @@ trait Domain
      *
      * @return Group
      */
-    protected function domainMembersRegistry(): Group
+    protected function membersRegistry(): Group
     {
         if (!$this->_domainMembers instanceof Group) {
             $this->_domainMembers = new Group();
@@ -55,7 +55,7 @@ trait Domain
      *
      * @return Group
      */
-    protected function domainSubdomainsRegistry(): Group
+    protected function subdomainsRegistry(): Group
     {
         if (!$this->_domainSubdomains instanceof Group) {
             $this->_domainSubdomains = new Group();
@@ -69,7 +69,7 @@ trait Domain
      *
      * @return Group
      */
-    protected function domainCollectivesRegistry(): Group
+    protected function collectivesRegistry(): Group
     {
         if (!$this->_domainCollectives instanceof Group) {
             $this->_domainCollectives = new Group();
@@ -106,11 +106,11 @@ trait Domain
     public function addMember(mixed $member, ?string $key = null): static
     {
         $key = $key ?? (is_object($member) && method_exists($member, 'protoId') ? $member->protoId() : uniqid('member_', true));
-        $this->domainMembersRegistry()->add($member, $key);
+        $this->membersRegistry()->add($member, $key);
 
         return $this->prototypeSet(
             'domain_members',
-            $this->domainMembersRegistry()->map(fn ($item) => $this->prototypeSnapshotValue($item))->toArray(),
+            $this->membersRegistry()->map(fn ($item) => $this->prototypeSnapshotValue($item))->toArray(),
             'prototypes.domain.member_added'
         );
     }
@@ -135,11 +135,11 @@ trait Domain
     public function addSubdomain(mixed $domain, ?string $key = null): static
     {
         $key = $key ?? (is_object($domain) && method_exists($domain, 'protoId') ? $domain->protoId() : uniqid('subdomain_', true));
-        $this->domainSubdomainsRegistry()->add($domain, $key);
+        $this->subdomainsRegistry()->add($domain, $key);
 
         return $this->prototypeSet(
             'domain_subdomains',
-            $this->domainSubdomainsRegistry()->map(fn ($item) => $this->prototypeSnapshotValue($item))->toArray(),
+            $this->subdomainsRegistry()->map(fn ($item) => $this->prototypeSnapshotValue($item))->toArray(),
             'prototypes.domain.subdomain_added'
         );
     }
@@ -164,11 +164,11 @@ trait Domain
     public function addCollective(mixed $collective, ?string $key = null): static
     {
         $key = $key ?? (is_object($collective) && method_exists($collective, 'protoId') ? $collective->protoId() : uniqid('collective_', true));
-        $this->domainCollectivesRegistry()->add($collective, $key);
+        $this->collectivesRegistry()->add($collective, $key);
 
         return $this->prototypeSet(
             'domain_collectives',
-            $this->domainCollectivesRegistry()->map(fn ($item) => $this->prototypeSnapshotValue($item))->toArray(),
+            $this->collectivesRegistry()->map(fn ($item) => $this->prototypeSnapshotValue($item))->toArray(),
             'prototypes.domain.collective_added'
         );
     }

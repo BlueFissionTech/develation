@@ -48,7 +48,8 @@ final class SpaceTest extends TestCase
             ->mountSource('records', $database);
 
         $this->assertSame(['files', 'records'], array_keys($space->mountedSources()));
-        $this->assertSame(true, $space->source('files')->mountOptions()['default_read_only']);
+        // $this->assertSame(true, $space->options('files')['read_only']);
+        $this->assertSame(true, $space->source('files')->mountOptions()['read_only']);
         $this->assertSame(['asset.one'], array_keys($space->traverse()['files']));
         $this->assertSame('first', $space->traverse()['files']['asset.one']['payload']);
 
@@ -56,6 +57,7 @@ final class SpaceTest extends TestCase
         $this->assertCount(2, $assets);
         $this->assertSame('text/plain', $assets['asset.one']->assetType());
         $this->assertSame(['value' => 2], $assets['asset.two']->payload());
+
         $this->assertCount(2, $space->assets());
         $this->assertCount(2, $space->assetGraph()->nodes());
 
@@ -72,11 +74,12 @@ final class SpaceMountFixture extends Data implements IMountable
     public function __construct(private array $items)
     {
         parent::__construct();
-        $this->mountOptions(['default_read_only' => false]);
+        $this->mountOptions(['read_only' => false]);
     }
 
     protected function mountItems(?string $path, array $options): iterable
     {
+        $this->mountOptions($options);
         return $this->items;
     }
 }

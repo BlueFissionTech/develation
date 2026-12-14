@@ -3,6 +3,7 @@
 namespace BlueFission\Data;
 
 use BlueFission\Arr;
+use BlueFission\Str;
 use BlueFission\Prototypes\Proto;
 
 /**
@@ -106,7 +107,7 @@ class Composition extends Data
             return (string) $this->prototypeGet('archetype', 'generic');
         }
 
-        return $this->prototypeSet('archetype', trim($archetype), 'data.composition.archetype_set');
+        return $this->prototypeSet('archetype', Str::trim($archetype), 'data.composition.archetype_set');
     }
 
     /**
