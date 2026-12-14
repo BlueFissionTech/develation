@@ -18,6 +18,7 @@ final class PhaseTest extends TestCase
         $this->assertNotInstanceOf(Activity::class, $phase);
         $this->assertSame(State::RUNNING, $phase->state()->name());
         $this->assertSame(State::RUNNING, $phase->phaseSnapshot()['state']);
+        $this->assertSame(Phase::SEQUENCE_MODE, $phase->compositionMode());
     }
 
     public function testPhaseAcceptsAndPreservesAStateObject(): void
@@ -47,6 +48,15 @@ final class PhaseTest extends TestCase
 
         $this->assertSame(2, $phase->behaviorCount());
         $this->assertSame(['transform', 'persist'], array_column($snapshot['behaviors'], 'name'));
+    }
+
+    public function testPhaseRoutineCanBeConcurrent(): void
+    {
+        $phase = new Phase('execute', State::RUNNING, compositionMode: Phase::CONCURRENT_MODE);
+        $phase->addBehavior(new Behavior('transform'))
+            ->addBehavior(new Behavior('persist'));
+
+        $this->assertSame(Phase::CONCURRENT_MODE, $phase->phaseSnapshot()['composition_mode']);
     }
 
     public function testPhaseCanContainNestedActivities(): void

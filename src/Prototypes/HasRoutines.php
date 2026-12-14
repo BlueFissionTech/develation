@@ -15,6 +15,28 @@ use InvalidArgumentException;
  */
 trait HasRoutines
 {
+    public const SEQUENCE_MODE = 'sequence';
+    public const CONCURRENT_MODE = 'concurrent';
+
+    protected string $_compositionMode = self::SEQUENCE_MODE;
+
+    /** Get or set whether this routine's members are sequenced or concurrent. */
+    public function compositionMode(?string $mode = null): string|static
+    {
+        if ($mode === null) {
+            return $this->_compositionMode;
+        }
+
+        $mode = Str::make($mode)->lower()->trim()->val();
+        if (!Arr::has([self::SEQUENCE_MODE, self::CONCURRENT_MODE], $mode, true)) {
+            throw new InvalidArgumentException("Unsupported routine composition mode '{$mode}'.");
+        }
+
+        $this->_compositionMode = $mode;
+
+        return $this;
+    }
+
     /** @var Collection<Behavior>|null */
     protected ?Collection $_routines = null;
 

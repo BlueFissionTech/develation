@@ -23,10 +23,12 @@ class Phase extends Behavior
         State|string $state,
         int $priority = 0,
         bool $passive = true,
-        bool $persistent = true
+        bool $persistent = true,
+        string $compositionMode = self::SEQUENCE_MODE
     ) {
         parent::__construct($name, $priority, $passive, $persistent);
         $this->_state = $state instanceof State ? $state : new State($state);
+        $this->compositionMode($compositionMode);
     }
 
     /** Get or replace the state that defines this Phase. */
@@ -66,6 +68,7 @@ class Phase extends Behavior
             'passive' => $this->is_passive(),
             'persistent' => $this->is_persistent(),
             'state' => $this->_state->name(),
+            'composition_mode' => $this->compositionMode(),
             'behaviors' => $members,
         ];
     }

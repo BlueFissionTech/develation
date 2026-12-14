@@ -25,11 +25,6 @@ class Activity extends Behavior
     use Pulse;
     use Exchange;
 
-    public const SEQUENCE_MODE = 'sequence';
-    public const CONCURRENT_MODE = 'concurrent';
-
-    protected string $_compositionMode = self::SEQUENCE_MODE;
-
     /** @var array<int, array<string, mixed>> */
     protected array $_lifecycle = [];
 
@@ -46,23 +41,6 @@ class Activity extends Behavior
         $this->compositionMode($compositionMode);
         $this->pulse($pulse);
         $this->exchange($exchange);
-    }
-
-    /** Get or set the execution relationship among this Activity's routine members. */
-    public function compositionMode(?string $mode = null): string|static
-    {
-        if ($mode === null) {
-            return $this->_compositionMode;
-        }
-
-        $mode = Str::make($mode)->lower()->trim()->val();
-        if (!Arr::has([self::SEQUENCE_MODE, self::CONCURRENT_MODE], $mode, true)) {
-            throw new InvalidArgumentException("Unsupported activity composition mode '{$mode}'.");
-        }
-
-        $this->_compositionMode = $mode;
-
-        return $this;
     }
 
     public function lifecycle(?array $lifecycle = null): array|static
