@@ -6,6 +6,7 @@ use BlueFission\Data\Data;
 use BlueFission\Data\IMountable;
 use BlueFission\Data\IsMountable;
 use BlueFission\Data\Space;
+use BlueFission\Data\Storage\Disk;
 use PHPUnit\Framework\TestCase;
 
 final class SpaceTest extends TestCase
@@ -34,6 +35,19 @@ final class SpaceTest extends TestCase
         $this->assertTrue($space->conditionsMet(['user' => ['authenticated' => true]]));
     }
 
+    public function testRegisteringAnInactiveDiskDoesNotTraverseUntilRequested(): void
+    {
+        $disk = new Disk([
+            'location' => sys_get_temp_dir(),
+            'name' => 'space-mount-inactive.tmp',
+        ]);
+        $space = new Space();
+
+        $space->mountSource('disk', $disk);
+
+        $this->assertSame([], $space->traverse()['disk']);
+    }
+
     public function testSpaceMountsAndTraversesIndependentIDataSources(): void
     {
         $filesystem = new SpaceMountFixture([
@@ -48,9 +62,9 @@ final class SpaceTest extends TestCase
             ->mountSource('records', $database);
 
         $this->assertSame(['files', 'records'], array_keys($space->mountedSources()));
-        // $this->assertSame(true, $space->options('files')['read_only']);
-        $this->assertSame(true, $space->source('files')->mountOptions()['read_only']);
+        $this->assertSame(0, $filesystem->mountCalls);
         $this->assertSame(['asset.one'], array_keys($space->traverse()['files']));
+        $this->assertTrue($filesystem->lastOptions['read_only']);
         $this->assertSame('first', $space->traverse()['files']['asset.one']['payload']);
 
         $assets = $space->traverseAssets();
@@ -71,6 +85,9 @@ final class SpaceMountFixture extends Data implements IMountable
 {
     use IsMountable;
 
+    public int $mountCalls = 0;
+    public array $lastOptions = [];
+
     public function __construct(private array $items)
     {
         parent::__construct();
@@ -79,7 +96,8 @@ final class SpaceMountFixture extends Data implements IMountable
 
     protected function mountItems(?string $path, array $options): iterable
     {
-        $this->mountOptions($options);
+        $this->mountCalls++;
+        $this->lastOptions = $options;
         return $this->items;
     }
 }
