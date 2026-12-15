@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\Tests\Data;
+namespace BlueFission\Tests\Prototypes;
 
 use BlueFission\Behavioral\Behaves;
 use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Behaviors\Behavior;
-use BlueFission\Data\Activity;
+use BlueFission\Prototypes\Activity;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 

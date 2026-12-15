@@ -1,12 +1,8 @@
 <?php
 
-namespace BlueFission\Data;
+namespace BlueFission\Prototypes;
 
 use BlueFission\Behavioral\Behaviors\Behavior;
-use BlueFission\Prototypes\Pulse;
-use BlueFission\Prototypes\Exchange;
-use BlueFission\Prototypes\HasRoutines;
-use BlueFission\Prototypes\Phase;
 use DateTimeImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;

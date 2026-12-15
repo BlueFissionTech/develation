@@ -7,7 +7,7 @@ use BlueFission\Behavioral\IBehavioral;
 use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Behaviors\Behavior;
 use BlueFission\Behavioral\Behaviors\State;
-use BlueFission\Data\Activity;
+use BlueFission\Prototypes\Activity;
 use BlueFission\Prototypes\Phase;
 use BlueFission\Prototypes\RunsRoutines;
 use PHPUnit\Framework\TestCase;

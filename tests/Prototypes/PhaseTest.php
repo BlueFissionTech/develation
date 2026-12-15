@@ -4,7 +4,7 @@ namespace BlueFission\Tests\Prototypes;
 
 use BlueFission\Behavioral\Behaviors\Behavior;
 use BlueFission\Behavioral\Behaviors\State;
-use BlueFission\Data\Activity;
+use BlueFission\Prototypes\Activity;
 use BlueFission\Prototypes\Phase;
 use PHPUnit\Framework\TestCase;
 
