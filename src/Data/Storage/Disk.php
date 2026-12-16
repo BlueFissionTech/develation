@@ -249,6 +249,10 @@ class Disk extends Storage implements IData, IMountable
 	 */
 	protected function mountItems(?string $path, array $options): iterable
 	{
+		if (!$this->_source instanceof FileSystem) {
+			return [];
+		}
+
 		$base = realpath($this->_source->path());
 		$root = realpath($this->_source->config('root') ?: $this->_source->path());
 		if ($base === false || $root === false) {
