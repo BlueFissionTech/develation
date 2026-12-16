@@ -8,19 +8,19 @@ use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
-use BlueFission\Cli\Util\Support\Ansi;
-use BlueFission\Cli\Util\Screen;
-use BlueFission\Cli\Util\Table;
-use BlueFission\Cli\Util\ProgressBar;
-use BlueFission\Cli\Util\Spinner;
-use BlueFission\Cli\Util\Working;
-use BlueFission\Cli\Util\Prompt as PromptUtil;
-use BlueFission\Cli\Util\Cursor;
+use BlueFission\Cli\Output\Support\Ansi;
+use BlueFission\Cli\Output\Screen;
+use BlueFission\Cli\Output\Table;
+use BlueFission\Cli\Output\ProgressBar;
+use BlueFission\Cli\Output\Spinner;
+use BlueFission\Cli\Output\Working;
+use BlueFission\Cli\Output\Prompt;
+use BlueFission\Cli\Output\Cursor;
 use BlueFission\DevElation as Dev;
 
 class Console extends Obj
 {
-    protected PromptUtil $_prompt;
+    protected Prompt $_prompt;
 
     protected $_data = [
         'supportsColors' => null,
@@ -38,7 +38,7 @@ class Console extends Obj
     {
         parent::__construct();
 
-        $this->_prompt = new PromptUtil();
+        $this->_prompt = new Prompt();
 
         $config = Dev::apply('_in', $config);
         if (Val::isNotNull($config) && Arr::isAssoc($config)) {
