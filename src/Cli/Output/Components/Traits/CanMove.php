@@ -5,11 +5,11 @@ namespace BlueFission\Cli\Output\Components\Traits;
 trait CanMove {
 
     public function setX($x) {
-        if ( $this->_x->val() != $x) {
+        if ( $this->x->val() != $x) {
             $this->_needsRedraw = true;
         }
 
-        $this->_x->val($x);
+        $this->x->val($x);
 
         foreach ($this->_children as $child) {
             if (method_exists($child, 'setX'))  {
@@ -19,11 +19,11 @@ trait CanMove {
     }
 
     public function setY($y) {
-        if ( $this->_y->val() != $y) {
+        if ( $this->y->val() != $y) {
             $this->_needsRedraw = true;
         }
 
-        $this->_y->val($y);
+        $this->y->val($y);
 
         foreach ($this->_children as $child) {
             if (method_exists($child, 'setY'))  {

@@ -20,7 +20,7 @@ class Caret extends Cursor implements IDrawable
     {
         // Set ANSI color
         $this->setColor('white');
-        parent::__componentConstruct($x, $y, 1, 1, '%', $zIndex);
+        $this->__componentConstruct($x, $y, 1, 1, '%', $zIndex);
     }
 
     public function draw(): array

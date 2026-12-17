@@ -159,6 +159,53 @@ trait HasProperties
         return $value;
     }
 
+    protected function addField($name, $default = null, $type = null): IObj
+    {
+        if (!$this->_data->hasKey($name)) {
+            $this->_data[$name] = $default;
+
+            if (Val::is($type)) {
+                $this->_types[$name] = Val::use();
+            }
+        } else {
+            $this->trigger(Event::EXCEPTION, new Meta(
+                when: Event::EXCEPTION,
+                info: 'Cannot add field: field name already exists.',
+                data: [$this->_data->keys(), $name],
+                src: $this
+            ));
+            throw new \Exception("Cannot add field: field name already exists.");
+        }
+
+        return $this;
+    }
+
+    protected function updateField($name, $type): IObj
+    {
+        if ($this->_data->hasKey($name)) {
+            $this->_types[$name] = $type;
+        } else {
+            $this->trigger(Event::EXCEPTION, new Meta(
+                when: Event::EXCEPTION,
+                info: 'Cannot update field: field name doesn\'t exists.',
+                data: [$this->_data->keys(), $name],
+                src: $this
+            ));
+            throw new \Exception("Cannot update field: field name doesn\'t exists.");
+        }
+
+        return $this;
+    }
+
+    protected function addOrUpdateField($name, $default = null, $type = null): IObj
+    {
+        if (!$this->_data->hasKey($name)) {
+            $this->addField($name, $default, $type);
+        } else {
+            $this->updateField($name, $type);
+        }
+    }
+
     /**
      * add field constraints to the object members
      * @param  callable $callable a function to run on the value before setting
@@ -171,7 +218,7 @@ trait HasProperties
             throw new \Exception("Cannot constrain: object is immutable");
         }
 
-        $this->_data->contraint( $callable );
+        $this->_data->constraint( $callable );
 
         return $this;
     }

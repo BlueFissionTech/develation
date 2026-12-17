@@ -5,31 +5,39 @@ namespace BlueFission\Cli\Output\Components;
 use BlueFission\Wise\Sys\Utl\ConsoleDisplayUtil;
 use BlueFission\Cli\Output\Console;
 use BlueFission\Collections\Collection;
-use BlueFission\{Str, Num, Arr};
+use BlueFission\{Str, Num, Arr, DataTypes};
 
 trait Component
 {
-    protected Num $_x;
-    protected Num $_y;
-    protected Num $_width;
-    protected Num $_height;
     protected Str $_content;
     protected Arr $_renderedLines;
     protected ?IDrawable $_parent;
     protected Collection $_children;
-    protected int $_zIndex;
     protected bool $_needsRedraw;
     protected ?Console $_console;
 
     public function __construct(int $x = 0, int $y = 0, int $width = 10, int $height = 5, string $content = '', int $zIndex = 0)
     {
-        $this->_x = Num::make($x);
-        $this->_y = Num::make($y);
-        $this->_width = Num::make($width);
-        $this->_height = Num::make($height);
+        $componentMembers = [
+            'x' => [$x, DataTypes::INTEGER], 
+            'y' => [$y, DataTypes::INTEGER],
+            'z' => [$y, DataTypes::INTEGER],
+            'width' => [$width, DataTypes::INTEGER], 
+            'height' => [$height, DataTypes::INTEGER], 
+        ];
+
+        foreach ($componentMembers as $key=>$value) {
+            $this->addOrUpdateField($key, $value['default'], $value['type']);
+        }
+
+        $this->x = $x;
+        $this->y = $y;
+        $this->z = $zIndex;
+        $this->width = $width;
+        $this->height = $height;
+
         $this->_content = Str::make($content);
         $this->_children = new Collection();
-        $this->_zIndex = $zIndex;
         $this->_needsRedraw = true; // Initially needs to be drawn
         $this->_renderedLines = Arr::make([]);
 
@@ -37,30 +45,30 @@ trait Component
         $this->_parent = null;
 
         // Constrain positive-only numerical values
-        $this->_x->constraint(fn(&$v) => $v = $v < 0 ? 0 : $v);
-        $this->_y->constraint(fn(&$v) => $v = $v < 0 ? 0 : $v);
-        $this->_width->constraint(fn(&$v) => $v = abs($v) );
-        $this->_height->constraint(fn(&$v) => $v = abs($v) );
+        $this->x->constraint(fn(&$v) => $v = $v < 0 ? 0 : $v);
+        $this->y->constraint(fn(&$v) => $v = $v < 0 ? 0 : $v);
+        $this->width->constraint(fn(&$v) => $v = abs($v) );
+        $this->height->constraint(fn(&$v) => $v = abs($v) );
     }
 
     public function getX(): int
     {
-        return $this->_x->val();
+        return $this->x->val();
     }
 
     public function getY(): int
     {
-        return $this->_y->val();
+        return $this->y->val();
     }
 
     public function getWidth(): int
     {
-        return $this->_width->val();
+        return $this->width->val();
     }
 
     public function getHeight(): int
     {
-        return $this->_height->val();
+        return $this->height->val();
     }
 
     public function getContent(): string
@@ -80,16 +88,16 @@ trait Component
 
     public function getZIndex(): int
     {
-        return $this->_zIndex;
+        return $this->z->val();
     }
 
     public function setZIndex(int $zIndex): void
     {
-        if ( $this->_zIndex != $zIndex) {
+        if ( $this->z->val() != $zIndex) {
             $this->_needsRedraw = true;
         }
 
-        $this->_zIndex = $zIndex;
+        $this->z->val($zIndex);
     }
 
     public function draw(): array

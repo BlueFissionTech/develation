@@ -39,8 +39,8 @@ class Prompt implements IDrawable
     protected function calculateOverflow(): void
     {
         $width = $this->getWidth();
-        $lines = explode(PHP_EOL, wordwrap($this->_content->val(), $width, PHP_EOL, $width > 0 ? true : false));
-        $numLines = count($lines);
+        $lines = Str::split(wordwrap($this->_content->val(), $width, PHP_EOL, $width > 0 ? true : false), PHP_EOL);
+        $numLines = Arr::size($lines);
 
         if ( $numLines > $this->getHeight() ) {
             $this->setHeight( $numLines );
@@ -51,7 +51,7 @@ class Prompt implements IDrawable
     {
         $prompt = $this->render();
 
-        $lines = explode("\n", wordwrap($prompt, $this->_parent ? $this->_parent->getWidth() : $this->getLength() , "\n", true));
+        $lines = Str::split(wordwrap($prompt, $this->_parent ? $this->_parent->getWidth() : $this->getLength() , "\n", true), "\n");
 
         $this->_needsRedraw = false;
 
@@ -60,7 +60,7 @@ class Prompt implements IDrawable
 
     public function getWidth(): int
     {
-        return $this->_width->val() ? $this->_width->val() : $this->getPrefixLength();
+        return $this->getWidth() ? $this->getWidth() : $this->getPrefixLength();
     }
 
     public function setActive(bool $active): void
@@ -93,7 +93,7 @@ class Prompt implements IDrawable
     protected function getPrefix()
     {
         // Split the path by the Directory Seperator, then recombine to show no more than the last three directories
-        $dir = implode(DIRECTORY_SEPARATOR, array_slice(explode(DIRECTORY_SEPARATOR, $this->_context), -3));
+        $dir = Arr::joim(array_slice(explode(DIRECTORY_SEPARATOR, $this->_context), -3), DIRECTORY_SEPARATOR);
         $context = "\033[90m{$dir}\033[0m";
 
         // If active, render prompt as white, otherwise render as gray

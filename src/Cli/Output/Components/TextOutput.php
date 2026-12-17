@@ -44,7 +44,7 @@ class TextOutput implements IDrawable
         if ( $this->_console?->getDisplayMode() == Console::STATIC_MODE ) {
             $child->update();
             $output = $child->draw();
-            $this->_console->send(implode(PHP_EOL, $output));
+            $this->_console->send(Arr::join($output, PHP_EOL));
         }
     }
 

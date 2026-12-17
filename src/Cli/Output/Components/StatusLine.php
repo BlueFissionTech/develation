@@ -2,6 +2,8 @@
 
 namespace BlueFission\Cli\Output\Components;
 
+use BlueFission\Num;
+
 class StatusLine implements IDrawable
 {
     use Traits\Component;
@@ -23,12 +25,12 @@ class StatusLine implements IDrawable
     ) {
         parent::__construct($x, $y, $width, $height, $content, $zIndex);
         $this->_responsive = $responsive;
-        $this->_offsetFromBottom = max(0, $offsetFromBottom);
+        $this->_offsetFromBottom = Num::max(0, $offsetFromBottom);
     }
 
     public function setOffsetFromBottom(int $offset): void
     {
-        $this->_offsetFromBottom = max(0, $offset);
+        $this->_offsetFromBottom = Num::max(0, $offset);
         $this->_needsRedraw = true;
     }
 
@@ -39,7 +41,7 @@ class StatusLine implements IDrawable
             $this->setDimensions($newWidth, $this->getHeight());
 
             if ($this->_offsetFromBottom > 0) {
-                $y = max(0, $this->_parent->getHeight() - $this->_offsetFromBottom);
+                $y = Num::max(0, $this->_parent->getHeight() - $this->_offsetFromBottom);
                 $this->setY($y);
             }
         }

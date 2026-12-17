@@ -6,20 +6,20 @@ trait CanResize {
 
     public function setWidth(int $width): void
     {
-        if ( $this->_width->val() != $width) {
+        if ( $this->width->val() != $width) {
             $this->_needsRedraw = true;
         }
 
-        $this->_width->val($width);
+        $this->width->val($width);
     }
 
     public function setHeight(int $height): void
     {
-        if ( $this->_height->val() != $height) {
+        if ( $this->height->val() != $height) {
             $this->_needsRedraw = true;
         }
 
-        $this->_height->val($height);
+        $this->height->val($height);
     }
 
     public function setDimensions(int $width, int $height): void

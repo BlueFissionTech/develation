@@ -3,6 +3,7 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Wise\Sys\Utl\ConsoleDisplayUtil;
+use BlueFission\Arr;
 
 class Text implements IDrawable
 {
@@ -48,8 +49,8 @@ class Text implements IDrawable
     protected function calculateOverflow(): void
     {
         $width = $this->getWidth();
-        $lines = explode(PHP_EOL, wordwrap($this->_content->val(), $width, PHP_EOL, $width > 0 ? true : false));
-        $numLines = count($lines);
+        $lines = Str::split(wordwrap($this->_content(), $width, PHP_EOL, $width > 0 ? true : false), PHP_EOL);
+        $numLines = Arr::size($lines);
 
         if ( $numLines > $this->getHeight() ) {
             $this->setHeight( $numLines );

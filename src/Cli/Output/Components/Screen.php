@@ -19,8 +19,8 @@ class Screen implements IDrawable
     public function update(): void
     {
         list($width, $height) = ConsoleDisplayUtil::getTerminalSize();
-        $this->_width->val($width);
-        $this->_height->val($height);
+        $this->setWidth($width);
+        $this->setHeight($height);
 
         parent::update();
     }

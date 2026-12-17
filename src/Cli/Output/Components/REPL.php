@@ -4,7 +4,7 @@ namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Console;
 use BlueFission\Behavioral\Behaviors\{Event, Action, Meta};
-use BlueFission\Str;
+use BlueFission\{Str, Num, Size};
 use BlueFission\Wise\Cmd\CommandSuggester;
 
 class REPL implements IDrawable
@@ -105,7 +105,7 @@ class REPL implements IDrawable
         $this->setDimensions($newWidth, $newHeight);
 
         if ($this->_inputSuspended) {
-            $this->_textOutput->setDimensions($newWidth, max(1, $newHeight));
+            $this->_textOutput->setDimensions($newWidth, Num::max(1, $newHeight));
             $offscreen = $newHeight;
             $this->_prompt->setDimensions(0, 1);
             $this->_prompt->setY($offscreen);
@@ -113,7 +113,7 @@ class REPL implements IDrawable
             $this->_hint->setY($offscreen);
             $this->_cursor->setPosition(0, $offscreen);
         } else {
-            $this->_textOutput->setDimensions($newWidth, max(1, $newHeight - 1));
+            $this->_textOutput->setDimensions($newWidth, Num::max(1, $newHeight - 1));
             $this->_prompt->setDimensions($newWidth, 1);
             $this->_prompt->setY($newHeight - 1);
             $this->updateHintPosition();
@@ -199,7 +199,7 @@ class REPL implements IDrawable
     {
         $hintX = $this->_prompt->getLength();
         $hintY = $this->_prompt->getY();
-        $availableWidth = max(0, $this->getWidth() - $hintX);
+        $availableWidth = Num::max(0, $this->getWidth() - $hintX);
 
         $this->_hint->setPosition($hintX, $hintY);
         $this->_hint->setDimensions($availableWidth, 1);
@@ -229,9 +229,9 @@ class REPL implements IDrawable
         $visibleLength = $this->visibleLength($output);
         $pad = $availableWidth - $visibleLength;
         if ($pad > 0) {
-            $output .= str_repeat(' ', $pad);
+            $output .= Str::repeat(' ', $pad);
         } elseif ($output === '' && $availableWidth > 0) {
-            $output = str_repeat(' ', $availableWidth);
+            $output = Str::repeat(' ', $availableWidth);
         }
 
         return $output;
@@ -250,12 +250,12 @@ class REPL implements IDrawable
         }
 
         $lines = preg_split('/\r\n|\r|\n/', $output);
-        if (!is_array($lines)) {
+        if (!Arr::is($lines)) {
             $this->addContent($this->formatSystemLine($output));
             return;
         }
 
-        $lastIndex = count($lines) - 1;
+        $lastIndex = Arr::size($lines) - 1;
         if ($lastIndex >= 0 && $lines[$lastIndex] === '') {
             array_pop($lines);
         }
