@@ -1,23 +1,35 @@
 <?php
 
-namespace BlueFission\Cli\Output\Components;
+namespace BlueFission\Cli\Output\Components\Traits;
 
-use BlueFission\Wise\Sys\Utl\ConsoleDisplayUtil;
-use BlueFission\Cli\Output\Console;
+use BlueFission\Cli\Output\Support\Draw;
+use BlueFission\Cli\Output\Components\IDrawable;
 use BlueFission\Collections\Collection;
-use BlueFission\{Str, Num, Arr, DataTypes};
+use BlueFission\Cli\Stage;
+use BlueFission\{Str, Num, Arr, DataTypes, HasProperties};
 
-trait Component
+trait Drawable
 {
+    use HasProperties {
+        HasProperties::__construct as private __propertyConstruct;
+    }
+
     protected Str $_content;
     protected Arr $_renderedLines;
     protected ?IDrawable $_parent;
     protected Collection $_children;
     protected bool $_needsRedraw;
-    protected ?Console $_console;
+    protected ?Stage $_stage;
 
     public function __construct(int $x = 0, int $y = 0, int $width = 10, int $height = 5, string $content = '', int $zIndex = 0)
     {
+        $this->_exposeValueObject = true;
+        $this->_lockDataType = true;
+
+        if (!isset($this->_data)) {
+            $this->_data = [];
+        }
+
         $componentMembers = [
             'x' => [$x, DataTypes::INTEGER], 
             'y' => [$y, DataTypes::INTEGER],
@@ -27,7 +39,7 @@ trait Component
         ];
 
         foreach ($componentMembers as $key=>$value) {
-            $this->addOrUpdateField($key, $value['default'], $value['type']);
+            $this->addOrUpdateField($key, $value[0], $value[1]);
         }
 
         $this->x = $x;
@@ -41,8 +53,10 @@ trait Component
         $this->_needsRedraw = true; // Initially needs to be drawn
         $this->_renderedLines = Arr::make([]);
 
-        $this->_console = null;
+        $this->_stage = null;
         $this->_parent = null;
+
+        $this->__propertyConstruct();
 
         // Constrain positive-only numerical values
         $this->x->constraint(fn(&$v) => $v = $v < 0 ? 0 : $v);
@@ -102,7 +116,7 @@ trait Component
 
     public function draw(): array
     {
-        $lines = ConsoleDisplayUtil::wrapAnsi($this->getContent(), $this->getWidth(), $this->getHeight());
+        $lines = Draw::wrapAnsi($this->getContent(), $this->getWidth(), $this->getHeight());
         $lines = array_slice($lines, 0, $this->getHeight());
         $this->_children->sort(fn($a, $b) => $a->getZIndex() <=> $b->getZIndex());
 
@@ -125,12 +139,12 @@ trait Component
             // $childLines[0] = substr_replace($childLines[0] ?? '', $position, 0, strlen($position));
 
             foreach ($childLines as $index => $line) {
-                $parsedChildLine = ConsoleDisplayUtil::parseAnsiCodes($line);
+                $parsedChildLine = Draw::parseAnsiCodes($line);
                 $childLineContent = $parsedChildLine['content'];
 
                 $lineLength = mb_strlen($childLineContent);
                 if (isset($lines[$childY + $index])) {
-                    $parsedCurrentLine = ConsoleDisplayUtil::parseAnsiCodes($lines[$childY + $index]);
+                    $parsedCurrentLine = Draw::parseAnsiCodes($lines[$childY + $index]);
                     $currentLineContent = $parsedCurrentLine['content'];
                     // This needs to respect the ANSI codes for both the current line and the child line that is overlaying it
                     // based on the `$parsedLine['ansiCodes'][$pos]` return from the `parseAnsiCodes` method
@@ -184,7 +198,7 @@ trait Component
     {
         if ( 
             $this->_renderedLines->size() > 0 
-            && $this->_console?->getDisplayMode() == Console::STATIC_MODE 
+            && $this->_stage?->getDisplayMode() == Stage::STATIC_MODE 
         ) {
             return false;
         }
@@ -227,7 +241,7 @@ trait Component
         $this->_children[] = $child;
         $child->setParent($this);
         $this->registerChildComponent($child);
-        if ( $this->_console?->getDisplayMode() == Console::DYNAMIC_MODE ) {
+        if ( $this->_stage?->getDisplayMode() == Stage::DYNAMIC_MODE ) {
             $this->_needsRedraw = true;
         }
     }
@@ -270,8 +284,8 @@ trait Component
         if ($component instanceof Cursor || $component instanceof Prompt) {
             if ($this->_parent) {
                 $this->_parent->registerChildComponent($component);
-            } else if ($this->_console) {
-                $this->_console->registerInteractives($component);
+            } else if ($this->_stage) {
+                $this->_stage->registerInteractives($component);
             }
         }
 
@@ -282,12 +296,12 @@ trait Component
         return $this;
     }
 
-    public function setConsole(Console $console): IDrawable
+    public function setStage(Stage $stage): IDrawable
     {
-        $this->_console = $console;
+        $this->_stage = $stage;
         foreach ($this->_children as $child) {
-            $child->setConsole($console);
-            $console->registerInteractives($child);
+            $child->setStage($stage);
+            $stage->registerInteractives($child);
         }
      
         return $this;

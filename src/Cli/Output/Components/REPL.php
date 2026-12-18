@@ -4,12 +4,14 @@ namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Console;
 use BlueFission\Behavioral\Behaviors\{Event, Action, Meta};
-use BlueFission\{Str, Num, Size};
+use BlueFission\{Str, Num, Size);
 use BlueFission\Wise\Cmd\CommandSuggester;
 
 class REPL implements IDrawable
 {
-    use Traits\Component;
+    use Traits\Drawable {
+        Drawable::__construct as private __componentConstruct;
+    }
     use Traits\CanResize;
     
     protected TextOutput $_textOutput;
@@ -20,9 +22,9 @@ class REPL implements IDrawable
     protected string $_hintContent = '';
     protected bool $_inputSuspended = false;
 
-    public function __construct(string|Str|Component $content = '', int $bufferSize = 1024)
+    public function __construct(string|Str|Drawable $content = '', int $bufferSize = 1024)
     {
-        parent::__construct(0, 0, 80, 24, '', 0);
+        $this->__componentConstruct(0, 0, 80, 24, '', 0);
         $this->_textOutput = new TextOutput(0, 0, $this->getWidth(), $this->getHeight() - 1, $bufferSize);
         $this->_prompt = new Prompt(0, $this->getHeight() - 1, $this->getWidth(), '', 1, true);
         $this->_hint = new Text(0, $this->getHeight() - 1, $this->getWidth(), 1, '', 2, false, false);
@@ -39,8 +41,8 @@ class REPL implements IDrawable
         $this->addChild($this->_cursor);
     }
 
-    public function addContent(string|Str|Component $content) {
-        if ($content instanceof Component) {
+    public function addContent(string|Str|Drawable $content) {
+        if ($content instanceof Drawable) {
             $this->_textOutput->addChild($content);
             return;
         }
@@ -144,15 +146,15 @@ class REPL implements IDrawable
         if ($input) {
             $this->_prompt->setActive(false);
 
-            if ($this->_console && $this->_console->getDisplayMode() === Console::DYNAMIC_MODE) {
+            if ($this->_stage && $this->_stage->getDisplayMode() === Console::DYNAMIC_MODE) {
                 $lines = $this->_prompt->draw();
                 foreach ($lines as $line) {
                     $this->_textOutput->addLine($line);
                 }
             }
 
-            if ($this->_console) {
-                $this->_console->perform(Event::PROCESSED, new Meta(data: $input));
+            if ($this->_stage) {
+                $this->_stage->perform(Event::PROCESSED, new Meta(data: $input));
             }
 
             $this->newPrompt();

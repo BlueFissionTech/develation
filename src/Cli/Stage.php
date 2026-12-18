@@ -1,20 +1,19 @@
 <?php
 
-namespace BlueFission\Cli\Stage;
+namespace BlueFission\Cli;
 
-use BlueFission\Cli\Managers\{
-    DisplayManager,
-    KeyInputManager,
-};
-use BlueFission\Cli\Output\Components\{IDrawable, Component, Cursor, Prompt};
-use BlueFission\Cli\Output\Support\ConsoleDisplayUtil;
-use BlueFission\Wise\Cmd\CommandSuggester;
+use BlueFission\Cli\Input\Managers\KeyInputManager;
+use BlueFission\Cli\Output\Managers\DisplayManager;
+use BlueFission\Cli\Output\Components\{IDrawable, Cursor, Prompt};
+use BlueFission\Cli\Output\Support\Draw;
+use BlueFission\Cli\Tools\IPromptHinter;
 use BlueFission\Behavioral\{Behaves, IDispatcher, IBehavioral};
 use BlueFission\Behavioral\Behaviors\{Event, Action, State, Meta};
 use BlueFission\Collections\Collection;
+use BlueFission\Data\Message;
 use BlueFission\{Str, Arr};
 
-class Console implements IDispatcher, IBehavioral
+class Stage implements IDispatcher, IBehavioral
 {
     use Behaves {
         Behaves::__construct as private __bConstruct;
@@ -37,7 +36,7 @@ class Console implements IDispatcher, IBehavioral
 
     protected ?Cursor $_activeCursor = null;
     protected ?Prompt $_activePrompt = null;
-    protected ?CommandSuggester $_commandSuggester = null;
+    protected ?IPromptHinter $_promptHinter = null;
 
     public function __construct(DisplayManager $displayManager, KeyInputManager $keyInputManager)
     {
@@ -61,18 +60,18 @@ class Console implements IDispatcher, IBehavioral
         return $this->_displayMode;
     }
 
-    public function addComponent(IDrawable $component): Console
+    public function addComponent(IDrawable $component): Stage
     {
         $this->_components[] = $component;
         // usort($this->_components, fn($a, $b) => $a->getZIndex() <=> $b->getZIndex());
         $this->_components->sort(fn($a, $b) => $a->getZIndex() <=> $b->getZIndex());
         $this->checkForActiveComponents($component);
-        $component->setConsole($this);
+        $component->setStage($this);
         
         return $this;
     }
 
-    public function removeComponent(IDrawable $component): Console
+    public function removeComponent(IDrawable $component): Stage
     {
         // $this->_components = array_filter($this->_components, fn($c) => $c !== $component);
         $this->_components->filter(fn($c) => $c !== $component);
@@ -86,14 +85,14 @@ class Console implements IDispatcher, IBehavioral
         return $this;
     }
 
-    public function registerInteractives(IDrawable $component): Console
+    public function registerInteractives(IDrawable $component): Stage
     {
         $this->checkForActiveComponents($component);
 
         return $this;
     }
 
-    public function registerInputChannel($name): Console
+    public function registerInputChannel($name): Stage
     {
         $this->_inputChannels->set($name, '');
 
@@ -111,7 +110,7 @@ class Console implements IDispatcher, IBehavioral
         }
 
         $this->_inputChannels[$channelName] = $content;
-        $this->trigger(Event::RECEIVED, new Meta(data: new Data( channel: $channelName, content: $content)));
+        $this->trigger(Event::RECEIVED, new Meta(data: new Message( channel: $channelName, content: $content)));
     }
 
     protected function checkForActiveComponents(IDrawable $component): void
@@ -128,7 +127,7 @@ class Console implements IDispatcher, IBehavioral
         }
     }
 
-    public function render(): Console
+    public function render(): Stage
     {
         // $this->_size = $this->getDisplaySize();
 
@@ -141,14 +140,16 @@ class Console implements IDispatcher, IBehavioral
             $x = $component->getX();
             $y = $component->getY();
 
+
             foreach ($componentLines as $index => $line) {
-                $parsedLine = ConsoleDisplayUtil::parseAnsiCodes($line);
+                $parsedLine = Draw::parseAnsiCodes($line);
                 $lineContent = $parsedLine['content'];
                 $lineLength = mb_strlen($lineContent);
 
                 $targetLine = $y + $index;
+
                 if (!isset($lines[$targetLine])) {
-                    $lines[$targetLine] = str_repeat(' ', $x) . $line;
+                    $lines[$targetLine] = Str::repeat(' ', $x) . $line;
                 } else {
                     $lines[$targetLine] = substr_replace(
                         $lines[$targetLine],
@@ -160,14 +161,14 @@ class Console implements IDispatcher, IBehavioral
             }
         }
 
-        $this->addToContent(implode(PHP_EOL, $lines));
+        $this->addToContent(Arr::join($lines, PHP_EOL));
 
         return $this;
     }
 
 
     public function addToContent($input, $args = []) {
-        $lines = explode(PHP_EOL, $input);
+        $lines = Str::split($input, PHP_EOL);
         foreach($lines as $line) {
             $this->_content[] = ['line'=>$line, 'args'=>$args];
         }
@@ -182,14 +183,14 @@ class Console implements IDispatcher, IBehavioral
         return $this->_displayManager;
     }
 
-    public function update(): Console 
+    public function update(): Stage 
     {
         $this->_displayManager->update();
 
         return $this;
     }
 
-    public function display(): Console
+    public function display(): Stage
     {
         if ( $this->needsRedraw() ) {
             $this->update()->render()->draw();
@@ -200,9 +201,9 @@ class Console implements IDispatcher, IBehavioral
         return $this;
     }
 
-    public function print(): Console
+    public function print(): Stage
     {
-        if ( count($this->_content) == 0 ) {
+        if ( Arr::size($this->_content) == 0 ) {
             return $this;
         }
 
@@ -215,7 +216,7 @@ class Console implements IDispatcher, IBehavioral
         return $this;
     }
 
-    public function draw(): Console 
+    public function draw(): Stage 
     {
         foreach($this->_content as $content) {
             $this->_displayManager->display($content['line'] . PHP_EOL, $content['args']);
@@ -241,7 +242,7 @@ class Console implements IDispatcher, IBehavioral
         return $this;
     }
 
-    public function listen(): Console
+    public function listen(): Stage
     {
         // If there is a `Prompt` drawn to the screen whose `Prompt::getActive()` is `true`, then listen for input
         if ($this->_activePrompt && $this->_activePrompt->getActive()) {
@@ -295,7 +296,7 @@ class Console implements IDispatcher, IBehavioral
     }
 
     public function needsRedraw() {
-        if ( $this->getDisplayMode() == self::STATIC_MODE && count($this->_content) > 0) { 
+        if ( $this->getDisplayMode() == self::STATIC_MODE && Arr::size($this->_content) > 0) { 
             return false;
         }
 
@@ -346,7 +347,7 @@ class Console implements IDispatcher, IBehavioral
         if ( $this->inputStartsWith($input, $this->_specialChars->flip()->get('BACKSPACE')) ) {
             // Handle backspace
             $this->_buffer = substr($this->_buffer, 0, -1);
-            $this->trigger(Event::RECEIVED, new Meta(data: new Data( channel: 'stdio', content: $this->_buffer)));
+            $this->trigger(Event::RECEIVED, new Meta(data: new Message( channel: 'stdio', content: $this->_buffer)));
             return;
         }
 
@@ -354,7 +355,7 @@ class Console implements IDispatcher, IBehavioral
             $completion = $this->commandSuggester()->complete($this->_buffer);
             if ($completion && $completion !== $this->_buffer) {
                 $this->_buffer = $completion;
-                $this->trigger(Event::RECEIVED, new Meta(data: new Data( channel: 'stdio', content: $this->_buffer)));
+                $this->trigger(Event::RECEIVED, new Meta(data: new Message( channel: 'stdio', content: $this->_buffer)));
             }
             return;
         }
@@ -381,18 +382,18 @@ class Console implements IDispatcher, IBehavioral
             return;
         }
 
-        $normalized = str_replace("\r", "\n", $input);
-        $segments = explode("\n", $normalized);
-        $segmentCount = count($segments);
+        $normalized = Str::replace($input, "\r", "\n");
+        $segments = Str::split($normalized, "\n");
+        $segmentCount = Arr::size($segments);
         foreach ($segments as $index => $segment) {
             if ($segment !== '') {
                 $this->_buffer .= $segment;
             }
 
-            $this->trigger(Event::RECEIVED, new Meta(data: new Data( channel: 'stdio', content: $this->_buffer)));
+            $this->trigger(Event::RECEIVED, new Meta(data: new Message( channel: 'stdio', content: $this->_buffer)));
 
             if ($index < $segmentCount - 1) {
-                $this->trigger(Action::PROCESS, new Meta(data: new Data( channel: 'stdio', content: $this->_buffer)));
+                $this->trigger(Action::PROCESS, new Meta(data: new Message( channel: 'stdio', content: $this->_buffer)));
                 $this->_buffer = '';
             }
         }
@@ -424,13 +425,13 @@ class Console implements IDispatcher, IBehavioral
         }
     }
 
-    private function commandSuggester(): CommandSuggester
+    private function commandSuggester(): IPromptHinter
     {
-        if (!$this->_commandSuggester) {
-            $this->_commandSuggester = new CommandSuggester();
+        if (!$this->_promptHinter) {
+            $this->_promptHinter = new IPromptHinter();
         }
 
-        return $this->_commandSuggester;
+        return $this->_promptHinter;
     }
 
     private function inputStartsWith(string $input, ?string $prefix): bool

@@ -8,8 +8,8 @@ use BlueFission\HasProperties;
 
 class Caret extends Cursor implements IDrawable
 {
-    use Traits\Component {
-        Component::__construct as private __componentConstruct;
+    use Traits\Drawable {
+        Drawable::__construct as private __componentConstruct;
     }
     use HasProperties;
     use Traits\CanMove;
@@ -27,7 +27,7 @@ class Caret extends Cursor implements IDrawable
     {
         $this->_needsRedraw = false;
 
-        if ( $this->_console?->getDisplayMode() == Console::STATIC_MODE ) {
+        if ( $this->_stage?->getDisplayMode() == Console::STATIC_MODE ) {
             return [];
         }
 

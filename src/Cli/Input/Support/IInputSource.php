@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Cli\Output\Support;
+namespace BlueFission\Cli\Input\Support;
 
 interface IInputSource
 {

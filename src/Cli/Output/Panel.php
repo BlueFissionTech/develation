@@ -60,7 +60,7 @@ class Panel extends Obj implements IConfigurable
         ],
     ];
 
-    protected Str $_content = null;
+    protected Str $_content;
 
     public function __construct(mixed $content = null, ?array $config = null)
     {
@@ -143,7 +143,7 @@ class Panel extends Obj implements IConfigurable
     public function render(array $options = []): string
     {
         $config = array_replace_recursive($this->config(), $options);
-        $allLines = $this->normalizeContent($this->_content());
+        $allLines = $this->normalizeContent($this->_content->val());
         $isCollapsed = (bool)Arr::getPath($config, 'collapsed', Arr::getPath($this->_defaults, 'collapsed', false));
         $isCollapsible = (bool)Arr::getPath($config, 'collapsible', Arr::getPath($this->_defaults, 'collapsible', false));
         $footer = $this->optionalLines(Arr::getPath($config, 'footer', Arr::getPath($this->_defaults, 'footer', null)));

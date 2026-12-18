@@ -6,7 +6,9 @@ use BlueFission\Num;
 
 class StatusLine implements IDrawable
 {
-    use Traits\Component;
+    use Traits\Drawable {
+        Drawable::__construct as private __componentConstruct;
+    }
     use Traits\CanResize;
     use Traits\CanMove;
 
@@ -23,7 +25,7 @@ class StatusLine implements IDrawable
         bool $responsive = true,
         int $offsetFromBottom = 0
     ) {
-        parent::__construct($x, $y, $width, $height, $content, $zIndex);
+        $this->__componentConstruct($x, $y, $width, $height, $content, $zIndex);
         $this->_responsive = $responsive;
         $this->_offsetFromBottom = Num::max(0, $offsetFromBottom);
     }

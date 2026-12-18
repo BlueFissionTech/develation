@@ -1,59 +1,62 @@
 <?php
-namespace BlueFission\Cli\Output;
+namespace BlueFission\Cli\Output\Support;
 
-use BlueFission\Obj;
+use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\Dispatches;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class Screen extends Obj
+class Display implements IDispatcher
 {
+    use Dispatches;
+
     public static function clearLine(): string
     {
-        $screen = new self();
-        return $screen->clearLineOutput();
+        $display = new self();
+        return $display->clearLineOutput();
     }
 
-    public static function clearScreen(): string
+    public static function clearDisplay(): string
     {
-        $screen = new self();
-        return $screen->clearScreenOutput();
+        $display = new self();
+        return $display->clearDisplayOutput();
     }
 
     public static function moveCursor(int $x, int $y): string
     {
-        $screen = new self();
-        return $screen->moveCursorOutput($x, $y);
+        $display = new self();
+        return $display->moveCursorOutput($x, $y);
     }
 
     public static function saveCursor(): string
     {
-        $screen = new self();
-        return $screen->saveCursorOutput();
+        $display = new self();
+        return $display->saveCursorOutput();
     }
 
     public static function restoreCursor(): string
     {
-        $screen = new self();
-        return $screen->restoreCursorOutput();
+        $display = new self();
+        return $display->restoreCursorOutput();
     }
 
     public static function hideCursor(): string
     {
-        $screen = new self();
-        return $screen->hideCursorOutput();
+        $display = new self();
+        return $display->hideCursorOutput();
     }
 
     public static function showCursor(): string
     {
-        $screen = new self();
-        return $screen->showCursorOutput();
+        $display = new self();
+        return $display->showCursorOutput();
     }
 
     public static function rewriteLine(string $text): string
     {
-        $screen = new self();
-        return $screen->rewriteLineOutput($text);
+        $display = new self();
+        return $display->rewriteLineOutput($text);
     }
 
     public function clearLineOutput(): string
@@ -66,7 +69,7 @@ class Screen extends Obj
         return $output;
     }
 
-    public function clearScreenOutput(): string
+    public function clearDisplayOutput(): string
     {
         Dev::do('_before', [$this]);
         $output = "\033[2J\033[H";
@@ -78,8 +81,8 @@ class Screen extends Obj
 
     public function moveCursorOutput(int $x, int $y): string
     {
-        $x = Dev::apply('_in', $x);
-        $y = Dev::apply('_in', $y);
+        list($x, $y) = Dev::apply('_in', [$x, $y]);
+
         Dev::do('_before', [$x, $y, $this]);
         $output = "\033[" . $y . ";" . $x . "H";
         $output = Dev::apply('_out', $output);
@@ -133,6 +136,16 @@ class Screen extends Obj
         $text = Dev::apply('_in', $text);
         Dev::do('_before', [$text, $this]);
         $output = "\r" . $this->clearLineOutput() . $text;
+        $output = Dev::apply('_out', $output);
+        $this->trigger(Event::PROCESSED, new Meta(data: $output));
+        Dev::do('_after', [$output, $this]);
+        return $output;
+    }
+
+    public function resetLineOutput(): string
+    {
+        Dev::do('_before', [$this]);
+        $output = Ansi::RESET;
         $output = Dev::apply('_out', $output);
         $this->trigger(Event::PROCESSED, new Meta(data: $output));
         Dev::do('_after', [$output, $this]);

@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\Wise\Sys;
+namespace BlueFission\Cli\Input\Managers;
 
-use BlueFission\Wise\Sys\Utl\KeyInputUtil;
-use BlueFission\Wise\Sys\IO\IInputSource;
+use BlueFission\Cli\Input\Support\KeyCapture;
+use BlueFission\Cli\Input\Support\IInputSource;
 
 class KeyInputManager {
 
@@ -40,7 +40,7 @@ class KeyInputManager {
         }
 
 		// Listen for key input
-		return KeyInputUtil::listen();
+		return KeyCapture::listen();
 	}
 
     public function setInputSource(?IInputSource $inputSource, ?bool $exitOnEnd = null): void

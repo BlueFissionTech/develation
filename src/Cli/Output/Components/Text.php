@@ -2,12 +2,14 @@
 
 namespace BlueFission\Cli\Output\Components;
 
-use BlueFission\Wise\Sys\Utl\ConsoleDisplayUtil;
+use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Arr;
 
 class Text implements IDrawable
 {
-    use Traits\Component;
+    use Traits\Drawable {
+        Drawable::__construct as private __componentConstruct;
+    }
     use Traits\CanResize;
     use Traits\CanMove;
 
@@ -16,7 +18,7 @@ class Text implements IDrawable
 
     public function __construct(int $x = 0, int $y = 0, int $width = 10, int $height = 5, string $content = '', int $zIndex = 0, bool $overflow = false, bool $responsive = false)
     {
-        parent::__construct($x, $y, $width, $height, $content, $zIndex);
+        $this->__componentConstruct($x, $y, $width, $height, $content, $zIndex);
         $this->_responsive = $responsive;
         $this->_overflow = $overflow;
 

@@ -2,6 +2,9 @@
 
 namespace BlueFission;
 
+use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\IBehavioral;
+
 /**
  * Obj
  *

@@ -3,29 +3,11 @@
 namespace BlueFission\Cli\Output\Support;
 
 use BlueFission\Connections\Stdio;
-use BlueFission\Cli\Console;
+use BlueFission\Cli\Stage;
+use BlueFission\{Arr,Str,Num};
 
-class Display {
-    public const COLOR_BLACK = Ansi:$foreground['black'];
-    public const COLOR_RED =  Ansi:$foreground['red`'];
-    public const COLOR_GREEN =  Ansi:$foreground['green`'];
-    public const COLOR_YELLOW =  Ansi:$foreground['yellow'];
-    public const COLOR_BLUE =  Ansi:$foreground['blue'];
-    public const COLOR_MAGENTA =  Ansi:$foreground['magenta'];
-    public const COLOR_CYAN =  Ansi:$foreground['cyan'];
-    public const COLOR_WHITE =  Ansi:$foreground['white'];
-    public const COLOR_GRAY =  Ansi:$foreground['gray'];
-    public const COLOR_DEFAULT =  Ansi:$foreground['default'];
-
-    public const STYLE_BOLD = Ansi:$styles['bold'];
-    public const STYLE_DIM = Ansi:$styles['dim'];
-    public const STYLE_ITALIC = Ansi:$styles['italic'];
-    public const STYLE_UNDERLINE = Ansi:$styles['underline'];
-    public const STYLE_BLINK = Ansi:$styles['blink'];
-    public const STYLE_REVERSE = Ansi:$styles['reverse'];
-    public const STYLE_HIDE = Ansi:$styles['hide'];
-
-    protected static $_stdio, $_previousWidth, $_previousHeight, $_currentBuffer, $_newBuffer, $_content, $_console, $_cursorPosition;
+class Draw {
+    protected static $_stdio, $_previousWidth, $_previousHeight, $_currentBuffer, $_newBuffer, $_content, $_cursorPosition;
 
     public static $screenHeight, $screenWidth;
 
@@ -33,13 +15,12 @@ class Display {
         self::$_stdio = $stdio;
         self::$_content = [];
         self::$_cursorPosition = [0, 0]; // Start cursor at the top-left
-        self::$_console = new Console();
 
         list(self::$screenWidth, self::$screenHeight) = self::getTerminalSize();
         self::initializeBuffers(self::$_currentBuffer, self::$_newBuffer, self::$screenWidth, self::$screenHeight);
 
         if (function_exists('sapi_windows_vt100_support') 
-            && Str::make(PHP_OS)->sub(0, 3)->upper()->val() == 'WIN') {
+            && Str::make(PHP_OS)->upper()->sub(0, 3) == 'WIN') {
             @sapi_windows_vt100_support(STDOUT, true);
             @sapi_windows_vt100_support(STDERR, true);
             @sapi_windows_vt100_support(STDIN, true);
@@ -94,14 +75,13 @@ class Display {
     }
 
     public static function print() {
-        $data = implode(PHP_EOL, self::$_content);
+        $data = Arr::join(self::$_content, PHP_EOL);
         self::$_stdio->send($data);
         self::$_content = [];
     }
 
     public static function display($data) {
-        $inserts = explode(PHP_EOL, $data);
-
+        $inserts = Str::split($data, PHP_EOL);
         $line = Arr::size(self::$_content) ? Arr::size(self::$_content) - 1 : 0;
         $first = true;
         foreach ($inserts as $insert) {
@@ -121,7 +101,7 @@ class Display {
 
     public static function draw() {
         // get the last `screenHeight` number of lines of content, or all lines if it's less than
-        $lines = array_slice(self::$_content, -self::$screenHeight);
+        $lines = Arr::slice(self::$_content, -self::$screenHeight);
 
         foreach ($lines as $line => $content) {
             self::updateBuffer($line, $content);
@@ -158,14 +138,16 @@ class Display {
     protected static function drawBuffer() {
 
         // Hide the cursor
-        
         // echo "\033[?25l";
-        self::$_console->cursor(1, 1, false);
+        Display::hideCursor();
+
+        // self::$_console->cursor(1, 1, false);
 
         for ($i = 0; $i < self::$screenHeight; $i++) {
             if (self::$_newBuffer[$i] !== self::$_currentBuffer[$i]) {
                 // Move the cursor to the line that needs updating
-                echo "\033[" . ($i + 1) . ";1H";
+                // echo "\033[" . ($i + 1) . ";1H";
+                Display::moveCursor($i, 1);
 
                 $newLine = self::$_newBuffer[$i];
                 $parsedNewLine = self::parseAnsiCodes($newLine);
@@ -178,7 +160,9 @@ class Display {
                 }
 
                 // Clear the line first and then print the updated line from buffer
-                echo "\033[2K" . $newLine . "\033[0m";
+                // echo "\033[2K" . $newLine . "\033[0m";
+                Display::clearLine();
+                echo $newLine;
                 self::$_currentBuffer[$i] = self::$_newBuffer[$i];
             }
         }
@@ -299,7 +283,8 @@ class Display {
     }
 
     public static function clearLine() {
-        return self::display("\033[2K");
+        return Display::clearLine();
+        // return self::display("\033[2K");
     }
 
     public static function clearLineToBeginning() {
@@ -315,43 +300,52 @@ class Display {
     }
 
     public static function blank() {
-        return self::display("\033[2J\033[1;1H");
+        Display::clearDisplay();
+        // return self::display("\033[2J\033[1;1H");
     }
 
     public static function cursor($x, $y) {
         self::$_cursorPosition = [$x, $y];
-        return self::display("\033[{$y};{$x}H");
+        return Display::moveCursor($x, $y);
     }
 
     public static function color($color) {
-        return self::display("\033[{$color}m");
+        $colorCode = Arr::make(Ansi::colors)->get($color);
+        return self::display("\033[{$colorCode}m");
     }
 
     public static function reset() {
-        return self::display("\033[0m");
+        return Display::resetLine();
+        return self::display(Ansi::RESET);
     }
 
     public static function bold() {
-        return self::display("\033[1m");
+        $style = Ansi::styles['bold'];
+        return self::display("\033[" . $style . "m");
     }
 
     public static function underline() {
-        return self::display("\033[4m");
+        $style = Ansi::styles['underlineZ'];
+        return self::display("\033[" . $style . "m");
     }
 
     public static function blink() {
-        return self::display("\033[5m");
+        $style = Ansi::styles['blink'];
+        return self::display("\033[" . $style . "m");
     }
 
     public static function reverse() {
-        return self::display("\033[7m");
+        $style = Ansi::styles['reverse'];
+        return self::display("\033[" . $style . "m");
     }
 
     public static function hide() {
-        return self::display("\033[8m");
+        $style = Ansi::styles['hide'];
+        return self::display("\033[" . $style . "m");
     }
 
     public static function show() {
-        return self::display("\033[28m");
+        $style = Ansi::styles['show'];
+        return self::display("\033[" . $style . "m");
     }
 }

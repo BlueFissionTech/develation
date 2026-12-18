@@ -11,8 +11,6 @@ use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\State;
 
 use BlueFission\Behavioral\Behaves;
-use BlueFission\Behavioral\IDispatcher;
-use BlueFission\Behavioral\IBehavioral;
 
 /**
  * HasProperties
@@ -161,11 +159,11 @@ trait HasProperties
 
     protected function addField($name, $default = null, $type = null): IObj
     {
-        if (!$this->_data->hasKey($name)) {
+        if (!isset($this->_data[$name])) {
             $this->_data[$name] = $default;
 
             if (Val::is($type)) {
-                $this->_types[$name] = Val::use();
+                $this->_types[$name] = $type;
             }
         } else {
             $this->trigger(Event::EXCEPTION, new Meta(
@@ -182,7 +180,7 @@ trait HasProperties
 
     protected function updateField($name, $type): IObj
     {
-        if ($this->_data->hasKey($name)) {
+        if (isset($this->_data[$name])) {
             $this->_types[$name] = $type;
         } else {
             $this->trigger(Event::EXCEPTION, new Meta(
@@ -199,10 +197,10 @@ trait HasProperties
 
     protected function addOrUpdateField($name, $default = null, $type = null): IObj
     {
-        if (!$this->_data->hasKey($name)) {
-            $this->addField($name, $default, $type);
+        if (!isset($this->_data[$name])) {
+            return $this->addField($name, $default, $type);
         } else {
-            $this->updateField($name, $type);
+            return $this->updateField($name, $type);
         }
     }
 

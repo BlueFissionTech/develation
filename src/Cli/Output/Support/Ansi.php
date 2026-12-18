@@ -18,7 +18,7 @@ class Ansi implements IDispatcher, IBehavioral
 
     use Behaves;
 
-    protected static array $foreground = [
+    protected static array $colors = [
         'black' => 30,
         'red' => 31,
         'green' => 32,
@@ -48,6 +48,10 @@ class Ansi implements IDispatcher, IBehavioral
         'hide' => 8,
     ];
 
+    public static function color($name) {
+        return Ansi::$colors[$name];
+    }
+
     public static function supportsColors(?bool $isTty = null): bool
     {
         $ansi = new self();
@@ -58,6 +62,16 @@ class Ansi implements IDispatcher, IBehavioral
     {
         $ansi = new self();
         return $ansi->colorizeText($text, $color, $styles, $force);
+    }
+
+    public static function highlight()
+    {
+
+    }
+
+    public static function colorBackground()
+    {
+        
     }
 
     public static function dim(string $text, ?bool $force = null): string

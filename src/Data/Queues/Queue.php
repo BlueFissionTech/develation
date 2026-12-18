@@ -114,7 +114,7 @@ class Queue implements IQueue
             $stack[$queue] = $items->val();
             return $item;
         } elseif ($after_id !== false && $till_id === false) {
-            $till_id = $items->count() - 1;
+            $till_id = $items->size() - 1;
         }
 
         return new Collection($items->slice($after_id, $till_id)->val());

@@ -4,7 +4,9 @@ namespace BlueFission\Cli\Output\Components;
 
 class Prompt implements IDrawable
 {
-    use Traits\Component;
+    use Traits\Drawable {
+        Drawable::__construct as private __componentConstruct;
+    };
     use Traits\CanMove;
     use Traits\CanResize;
 
@@ -14,7 +16,7 @@ class Prompt implements IDrawable
 
     public function __construct(int $x = 0, int $y = 0, int $width = 50, string $content = '', int $zIndex = 0, bool $active = true)
     {
-        parent::__construct($x, $y, $width, 1, $content, $zIndex);
+        $this->__componentConstruct($x, $y, $width, 1, $content, $zIndex);
         $this->_active = $active;
         $this->_context = getcwd();
     }

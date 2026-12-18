@@ -109,7 +109,7 @@ class Cursor extends Obj
     public function renderPosition(): string
     {
         Dev::do('_before', [$this]);
-        $output = Screen::moveCursor((int)$this->getValue('x'), (int)$this->getValue('y'));
+        $output = Display::moveCursor((int)$this->getValue('x'), (int)$this->getValue('y'));
         $output = Dev::apply('_out', $output);
         $this->perform(new Action(Action::SEND), new Meta(data: $output));
         $this->trigger(Event::PROCESSED, new Meta(data: $output));
@@ -121,7 +121,7 @@ class Cursor extends Obj
     public function renderVisibility(): string
     {
         Dev::do('_before', [$this]);
-        $output = $this->getValue('visible') ? Screen::showCursor() : Screen::hideCursor();
+        $output = $this->getValue('visible') ? Display::showCursor() : Display::hideCursor();
         $output = Dev::apply('_out', $output);
         $this->perform(new Action(Action::SEND), new Meta(data: $output));
         $this->trigger(Event::PROCESSED, new Meta(data: $output));
