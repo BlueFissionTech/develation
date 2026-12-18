@@ -29,7 +29,10 @@ trait HasRoutines
             return $this->_compositionMode;
         }
 
-        $mode = Str::make($mode)->lower()->trim()->val();
+        $mode = Str::make($mode)
+            ->lower()
+            ->trim()
+            ->val();
         if (!Arr::has([self::SEQUENCE_MODE, self::CONCURRENT_MODE], $mode, true)) {
             throw new InvalidArgumentException("Unsupported routine composition mode '{$mode}'.");
         }
@@ -113,7 +116,7 @@ trait HasRoutines
 
     public function behaviorCount(): int
     {
-        return $this->routinesRegistry()->count();
+        return $this->routinesRegistry()->size();
     }
 
     public function hasBehavior(string $name, bool $recursive = false): bool

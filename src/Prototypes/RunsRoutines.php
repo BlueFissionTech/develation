@@ -97,7 +97,7 @@ trait RunsRoutines
             return;
         }
 
-        $invocations = array_map(static fn (Behavior $behavior): Behavior => clone $behavior, $behaviors);
+        $invocations = Arr::map($behaviors, static fn (Behavior $behavior): Behavior => clone $behavior);
         $this->perform($invocations, ...$args);
     }
 
