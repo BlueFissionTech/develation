@@ -4,6 +4,7 @@ namespace BlueFission\Cli\Output\Components\Traits;
 
 use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Cli\Output\Components\IDrawable;
+use BlueFission\Cli\Output\IRenderable;
 use BlueFission\Collections\Collection;
 use BlueFission\Cli\Stage;
 use BlueFission\{Str, Num, Arr, DataTypes, HasProperties};
@@ -90,9 +91,9 @@ trait Drawable
         return $this->_content->val();
     }
 
-    public function setContent(string $content): void
+    public function setContent(string|IRenderable $content): void
     {
-        $change = $this->_content->snapshot()->val($content)->delta();
+        $change = $this->_content->snapshot()->val((string)$content)->delta();
         $this->_content->clearSnapshot();
 
         if ( $change != 0) {

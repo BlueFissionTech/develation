@@ -8,12 +8,16 @@ use BlueFission\Obj;
 use BlueFission\Str;
 use BlueFission\Val;
 use BlueFission\DataTypes;
+use BlueFission\Cli\Output\IRenderable;
+use BlueFission\Cli\Output\Traits\Renders;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class Canvas extends Obj
+class Canvas extends Obj implements IRenderable
 {
+    use Renders;
+
     protected $_data = [
         'width' => 0,
         'height' => 0,

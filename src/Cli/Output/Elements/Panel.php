@@ -8,6 +8,8 @@ use BlueFission\Arr;
 use BlueFission\Obj;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Output\IRenderable;
+use BlueFission\Cli\Output\Traits\Renders;
 use BlueFission\Cli\Output\Support\Ansi;
 use BlueFission\Cli\Output\Support\BlockChars;
 use BlueFission\Cli\Output\Support\BorderChars;
@@ -20,9 +22,9 @@ use BlueFission\Cli\Output\Support\UsesAnsiColors;
  *
  * Panel owns content layout; border geometry is delegated to Border.
  */
-class Panel extends Obj implements IConfigurable
+class Panel extends Obj implements IRenderable, IConfigurable
 {
-    use UsesAnsiColors, Configurable;
+    use UsesAnsiColors, Configurable, Renders;
 
     use Configurable {
         Configurable::__construct as private __configConstruct;

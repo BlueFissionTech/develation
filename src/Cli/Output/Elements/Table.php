@@ -193,9 +193,9 @@ class Table extends Obj implements IConfigurable
         // any cell or column dimensions.
         $baseWidth = array_sum($widths)
             + ($padding * 2 * $colCount)
-            + max(0, $colCount - 1);
+            + Num::max(0, $colCount - 1);
         $extraWidth = $title !== '' && $exteriorStyle !== 'none'
-            ? max(0, TerminalText::visibleWidth($title) + 5 - $baseWidth)
+            ? Num::max(0, TerminalText::visibleWidth($title) + 5 - $baseWidth)
             : 0;
 
         $lines = Arr::make();
@@ -257,7 +257,7 @@ class Table extends Obj implements IConfigurable
     ): array {
         $values = Arr::make($row)->values();
 
-        for ($i = $values->count(); $i < $colCount; $i++) {
+        for ($i = $values->size(); $i < $colCount; $i++) {
             $values->push('');
         }
 

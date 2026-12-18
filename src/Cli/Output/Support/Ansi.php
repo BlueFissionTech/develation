@@ -147,8 +147,8 @@ class Ansi implements IDispatcher, IBehavioral
 
         $codes = [];
 
-        if (Val::isNotNull($color) && isset(self::$foreground[$color])) {
-            $codes[] = self::$foreground[$color];
+        if (Val::isNotNull($color) && isset(self::$colors[$color])) {
+            $codes[] = self::$colors[$color];
         }
 
         foreach ($styles as $style) {

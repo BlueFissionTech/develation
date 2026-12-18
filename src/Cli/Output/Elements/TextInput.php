@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Output\Elements;
+namespace BlueFission\Cli\Output\Elements;
 
 use BlueFission\Arr;
 use BlueFission\DataTypes;
@@ -10,6 +10,8 @@ use BlueFission\Obj;
 use BlueFission\Str;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Output\IRenderable;
+use BlueFission\Cli\Output\Traits\Renders;
 use BlueFission\Cli\Output\Support\Ansi;
 use BlueFission\Cli\Output\Support\TerminalText;
 use BlueFission\DevElation as Dev;
@@ -21,11 +23,12 @@ use BlueFission\DevElation as Dev;
  * or manage a terminal event loop. Configuration is handled by Configurable;
  * editable state is stored through Obj.
  */
-class TextInput extends Obj implements IConfigurable
+class TextInput extends Obj implements IRenderable, IConfigurable
 {
     use Configurable {
         Configurable::__construct as private __configConstruct;
     }
+    use Renders;
 
     protected $_config = [
         'placeholder' => '',
@@ -402,5 +405,10 @@ class TextInput extends Obj implements IConfigurable
     protected function countCharacters(string $value): int
     {
         return Arr::make($this->characters($value))->size();
+    }
+
+    public function __toString()
+    {
+        return $this->render();
     }
 }
