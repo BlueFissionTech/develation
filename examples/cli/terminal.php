@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 require __DIR__ . '/../support.php';
 
+// use BlueFission\Date;
+// use BlueFission\Arr;
+// use BlueFission\Str;
+// use BlueFission\Val;
+// use BlueFission\Data\Storage\Session;
+
 use BlueFission\Cli\Input\Managers\KeyInputManager;
 use BlueFission\Cli\Input\Support\KeyCapture;
 use BlueFission\Cli\Output\Managers\DisplayManager;
-use BlueFission\Cli\Output\Support\DisplayDriver;
-use BlueFission\Cli\Output\Support\Draw;
-use BlueFission\Cli\Stage;
+use BlueFission\Cli\Output\Support\{DisplayDriver, Draw};
 use BlueFission\Cli\Output\Components\Screen;
-use BlueFission\Cli\Output\Panel;
+use BlueFission\Cli\Output\Elements\{TextInput, Panel};
+use BlueFission\Cli\Stage;
 
 use BlueFission\Connections\Stdio;
 
@@ -34,6 +39,16 @@ $stage->registerInputChannel('message');
 
 
 $screen = new Screen();
+
+$input = new TextInput("Testing...", 
+	['placeholder' => 'Enter Text',
+        'outline' => false,
+        'color' => 'blue',
+        'multiline' => false,
+        'wrap' => false,
+        'overflow' => 'clip'
+    ]);
+
 $controlPanel = new Panel(
     [
         '',
@@ -54,7 +69,7 @@ $controlPanel = new Panel(
         'collapsible' => true,
         'scroll' => 'auto',
         'scrollOffset' => 0,
-        'footer' => '> ',
+        'footer' => '> '.$input,
         'status' => 'phase: processing | items: 4 | mode: scripted',
         'colors' => [
             'title' => 'cyan',

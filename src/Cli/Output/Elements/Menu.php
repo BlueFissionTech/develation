@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Cli\Components;
+namespace BlueFission\Cli\Output\Elements;
 
 use BlueFission\Arr;
 use BlueFission\DataTypes;
@@ -8,8 +8,8 @@ use BlueFission\Obj;
 use BlueFission\Str;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
-use BlueFission\Cli\Util\Support\Ansi;
-use BlueFission\Cli\Util\Support\UsesAnsiColors;
+use BlueFission\Cli\Output\Support\Ansi;
+use BlueFission\Cli\Output\Support\UsesAnsiColors;
 use BlueFission\DevElation as Dev;
 
 /**

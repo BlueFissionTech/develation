@@ -1,5 +1,5 @@
 <?php
-namespace BlueFission\Cli\Output;
+namespace BlueFission\Cli\Output\Elements;
 
 use BlueFission\Obj;
 use BlueFission\Arr;
