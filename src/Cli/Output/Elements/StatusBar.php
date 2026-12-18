@@ -7,6 +7,8 @@ use BlueFission\Obj;
 use BlueFission\DataTypes;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\IConfigurable;
+use BlueFission\Cli\Output\IRenderable;
+use BlueFission\Cli\Output\Traits\Renders;
 use BlueFission\Cli\Output\Support\ManagesUtilityState;
 use BlueFission\Cli\Output\Support\UsesAnsiColors;
 use BlueFission\Cli\Output\Support\TerminalText;
@@ -14,9 +16,9 @@ use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class StatusBar extends Obj implements IConfigurable
+class StatusBar extends Obj implements IConfigurable, IRenderable
 {
-    use ManagesUtilityState, UsesAnsiColors, Configurable;
+    use ManagesUtilityState, UsesAnsiColors, Configurable, Renders;
 
     use Configurable { Configurable::__construct as private __configConstruct; }
 
@@ -119,15 +121,15 @@ class StatusBar extends Obj implements IConfigurable
                 $labelColor = $section ?? $colors['label'] ?? $colors['text'];
                 $valueColor = $section ?? $colors['value'] ?? $colors['text'];
             }
-            $parts[] = $this->colorizeComponent((string)$label, $labelColor)
-                . $this->colorizeComponent($spacer, $colors['spacer'] ?? $colors['text'])
-                . $this->colorizeComponent((string)$value, $valueColor);
+            $parts[] = $this->colorizeElement((string)$label, $labelColor)
+                . $this->colorizeElement($spacer, $colors['spacer'] ?? $colors['text'])
+                . $this->colorizeElement((string)$value, $valueColor);
         });
 
         $separator = (string)$this->field('separator');
         $pipeColor = $colors['separator'];
-        // $separator = Str::replace($separator, '|', $this->colorizeComponent('|', $pipeColor));
-        $separator = $this->colorizeComponent($separator, $pipeColor);
+        // $separator = Str::replace($separator, '|', $this->colorizeElement('|', $pipeColor));
+        $separator = $this->colorizeElement($separator, $pipeColor);
         $line = Arr::join($parts, $separator);
 
         $targetWidth = $width ?? (int)$this->field('width');
