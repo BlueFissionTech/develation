@@ -26,10 +26,6 @@ use BlueFission\Behavioral\Behaviors\Meta;
  */
 trait Configurable
 {
-    use Behaves {
-        Behaves::__construct as private __behavesConstruct;
-    }
-
     /**
      * @var array $_config The configuration for the object.
      */
@@ -47,7 +43,7 @@ trait Configurable
      */
     public function __construct($config = null)
     {
-        $this->__behavesConstruct();
+        parent::__construct();
         if (!Val::is($this->_config)) {
             $this->_config = [];
         } else {
