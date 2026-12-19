@@ -4,6 +4,7 @@ namespace BlueFission\Prototypes;
 
 use BlueFission\Behavioral\Behaviors\Behavior;
 use BlueFission\Prototypes\Phase;
+use BlueFission\Arr;
 use InvalidArgumentException;
 
 /**

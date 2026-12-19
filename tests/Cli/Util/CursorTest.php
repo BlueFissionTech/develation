@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Cursor;
+use BlueFission\Cli\Output\Cursor;
 use BlueFission\Behavioral\Behaviors\Event;
 
 class CursorTest extends \PHPUnit\Framework\TestCase

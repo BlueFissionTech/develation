@@ -1,8 +1,8 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Canvas;
-use BlueFission\Cli\Util\Screen;
+use BlueFission\Cli\Output\Elements\Canvas;
+use BlueFission\Cli\Output\Support\Display;
 
 class CanvasTest extends \PHPUnit\Framework\TestCase
 {
@@ -27,7 +27,7 @@ class CanvasTest extends \PHPUnit\Framework\TestCase
 
         $output = $canvas->renderDiff($previous);
 
-        $this->assertStringContainsString(Screen::moveCursor(1, 1), $output);
+        $this->assertStringContainsString(Display::moveCursor(1, 1), $output);
         $this->assertStringContainsString('.X.', $output);
     }
 }

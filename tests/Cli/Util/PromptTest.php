@@ -1,8 +1,8 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Prompt;
 use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Cli\Output\Prompt;
 use BlueFission\DevElation as Dev;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 

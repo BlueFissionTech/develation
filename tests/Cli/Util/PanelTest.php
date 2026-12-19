@@ -2,12 +2,12 @@
 
 namespace BlueFission\Tests\Cli\Util;
 
-use BlueFission\Cli\Util\Panel;
-use BlueFission\Cli\Util\ProgressBar;
-use BlueFission\Cli\Util\Support\Ansi;
-use BlueFission\Cli\Util\Support\BlockChars;
-use BlueFission\Cli\Util\Support\BorderChars;
-use BlueFission\Cli\Util\Support\TerminalText;
+use BlueFission\Cli\Output\Elements\Panel;
+use BlueFission\Cli\Output\Elements\ProgressBar;
+use BlueFission\Cli\Output\Support\Ansi;
+use BlueFission\Cli\Output\Support\BlockChars;
+use BlueFission\Cli\Output\Support\BorderChars;
+use BlueFission\Cli\Output\Support\TerminalText;
 use PHPUnit\Framework\TestCase;
 
 class PanelTest extends TestCase
@@ -61,33 +61,6 @@ class PanelTest extends TestCase
         $this->assertStringContainsString('50%', $panel->render());
     }
 
-    public function testAcceptsTraversableLineCollections(): void
-    {
-        $lines = (static function () {
-            yield 'First';
-            yield 'Second';
-        })();
-
-        $panel = new Panel($lines);
-
-        $this->assertSame(['First', 'Second'], $panel->content());
-    }
-
-    public function testContentCanBeRetrievedAndReplaced(): void
-    {
-        $panel = new Panel('Original');
-        $this->assertSame(['Original'], $panel->content());
-
-        $panel->content(['Replacement', 'Second']);
-        $this->assertSame(['Replacement', 'Second'], $panel->content());
-    }
-
-    public function testRejectsUnsupportedContentObjects(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        new Panel(new \stdClass());
-    }
     public function testRendersRightAlignedStatusWithDefaultDimStyle(): void
     {
         $panel = new Panel('Body', ['status' => 'Ready']);

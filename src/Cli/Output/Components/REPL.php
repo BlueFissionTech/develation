@@ -2,15 +2,17 @@
 
 namespace BlueFission\Cli\Output\Components;
 
-use BlueFission\Cli\Output\Console;
+use BlueFission\Cli\Output\Stage;
 use BlueFission\Behavioral\Behaviors\{Event, Action, Meta};
-use BlueFission\{Str, Num, Size);
+use BlueFission\{Str, Num, Size, IObj};
 use BlueFission\Wise\Cmd\CommandSuggester;
 
-class REPL implements IDrawable
+class REPL implements IObj, IDrawable
 {
     use Traits\Drawable {
-        Drawable::__construct as private __componentConstruct;
+        Traits\Drawable::__construct as private __componentConstruct;
+        Traits\Drawable::setStage as private componentSetStage;
+        Traits\Drawable::update as private componentUpdate;
     }
     use Traits\CanResize;
     
@@ -59,13 +61,13 @@ class REPL implements IDrawable
         $this->addContent($content);
     }
 
-    public function setConsole( Console $console ): IDrawable
+    public function setStage( Stage $stage ): IDrawable
     {
-        $this->_textOutput->setConsole($console);
-        $this->_prompt->setConsole($console);
-        $this->_cursor->setConsole($console);
+        $this->_textOutput->setStage($stage);
+        $this->_prompt->setStage($stage);
+        $this->_cursor->setStage($stage);
 
-        $console->when(Action::PROCESS, function($b, $m) {
+        $stage->when(Action::PROCESS, function($b, $m) {
             $data = $m->data[0];
             if ( !$data?->content || !$data?->channel ) return;
 
@@ -73,7 +75,7 @@ class REPL implements IDrawable
                 $this->handleInput($data?->content);
             }
         });
-        $console->when(Event::RECEIVED, function($b, $m) {
+        $stage->when(Event::RECEIVED, function($b, $m) {
             $data = $m->data[0];
             if ( !$data?->content || !$data?->channel ) return;
 
@@ -86,7 +88,7 @@ class REPL implements IDrawable
             }
         });
 
-        return parent::setConsole($console);
+        return $this->componentSetStage($stage);
     }
 
     public function updatePromptContent(string $content): void
@@ -121,7 +123,7 @@ class REPL implements IDrawable
             $this->updateHintPosition();
             $this->_cursor->setPosition($this->_prompt->getLength(), $this->_prompt->getY());
         }
-        parent::update();
+        $this->componentUpdate();
     }
 
     public function readInput($input = null): void
@@ -146,7 +148,7 @@ class REPL implements IDrawable
         if ($input) {
             $this->_prompt->setActive(false);
 
-            if ($this->_stage && $this->_stage->getDisplayMode() === Console::DYNAMIC_MODE) {
+            if ($this->_stage && $this->_stage->getDisplayMode() === Stage::DYNAMIC_MODE) {
                 $lines = $this->_prompt->draw();
                 foreach ($lines as $line) {
                     $this->_textOutput->addLine($line);

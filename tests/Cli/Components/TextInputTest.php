@@ -2,9 +2,9 @@
 
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Components\TextInput;
+use BlueFission\Cli\Output\Elements\TextInput;
+use BlueFission\Cli\Output\Support\Ansi;
 use BlueFission\Obj;
-use BlueFission\Cli\Util\Support\Ansi;
 use PHPUnit\Framework\TestCase;
 
 class TextInputTest extends TestCase

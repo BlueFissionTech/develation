@@ -38,8 +38,8 @@ class Panel extends Obj implements IRenderable, IConfigurable
         'height' => 0,
         'padding' => 1,
         'align' => 'left',
-        'status' => null,
-        'scroll' => false,
+        'status' => null
+,        'scroll' => false,
         'scrollOffset' => 0,
         'shadow' => false,
         'shadowDepth' => 1,

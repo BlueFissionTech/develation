@@ -2,8 +2,8 @@
 
 namespace BlueFission\Tests\Cli\Util\Support;
 
-use BlueFission\Cli\Util\Support\BlockAlphaNum;
-use BlueFission\Cli\Util\Support\BlockText;
+use BlueFission\Cli\Output\Support\BlockAlphaNum;
+use BlueFission\Cli\Output\Support\BlockText;
 use PHPUnit\Framework\TestCase;
 
 class BlockTextTest extends TestCase

@@ -177,15 +177,15 @@ class ProgressBar extends Obj implements IConfigurable
         $pending = min($pending, max(0, $width - $filled));
         $empty = max(0, $width - $filled - $pending);
 
-        $bar = $this->colorizeComponent(
+        $bar = $this->colorizeElement(
                 str_repeat((string)$this->getValue('fillChar'), max(0, $filled)),
                 $this->colorSetting('fill')
             )
-            . $this->colorizeComponent(
+            . $this->colorizeElement(
                 str_repeat((string)$this->getValue('pendingChar'), max(0, $pending)),
                 $this->colorSetting('pending')
             )
-            . $this->colorizeComponent(
+            . $this->colorizeElement(
                 str_repeat((string)$this->getValue('emptyChar'), max(0, $empty)),
                 $this->colorSetting('empty')
             );

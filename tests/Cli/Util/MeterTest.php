@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Meter;
+use BlueFission\Cli\Output\Elements\Meter;
 
 class MeterTest extends \PHPUnit\Framework\TestCase
 {

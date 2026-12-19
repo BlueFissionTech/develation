@@ -2,8 +2,9 @@
 
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Support\Border;
-use BlueFission\Cli\Util\Support\BorderChars;
+use BlueFission\Cli\Output\Support\Border;
+use BlueFission\Cli\Output\Support\TerminalText;
+use BlueFission\Cli\Output\Support\BorderChars;
 
 class BorderTest extends \PHPUnit\Framework\TestCase
 {
@@ -101,7 +102,7 @@ class BorderTest extends \PHPUnit\Framework\TestCase
             strpos($output, $suffix)
         );
         $this->assertStringEndsWith($suffix . $horizontal . $right, $output);
-        $this->assertSame(66, \BlueFission\Cli\Util\Support\TerminalText::visibleWidth($output));
+        $this->assertSame(66, TerminalText::visibleWidth($output));
     }
 
     public function testNoBorderStyleProducesNoBoundary(): void

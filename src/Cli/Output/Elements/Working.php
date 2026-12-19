@@ -5,6 +5,7 @@ use BlueFission\Obj;
 use BlueFission\Arr;
 use BlueFission\Cli\Output\Support\ManagesUtilityState;
 use BlueFission\Cli\Output\Support\BlockChars;
+use BlueFission\Cli\Output\Support\Display;
 use BlueFission\Val;
 use BlueFission\DataTypes;
 use BlueFission\Async\Promise;
@@ -183,7 +184,7 @@ class Working extends Obj
     protected function write(string $text): void
     {
         $handler = $this->getValue('outputHandler');
-        $payload = Screen::rewriteLine($text);
+        $payload = Display::rewriteLine($text);
         $this->setValue('lastOutput', $payload);
 
         if (is_callable($handler)) {

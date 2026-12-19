@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Spinner;
+use BlueFission\Cli\Output\Elements\Spinner;
 use BlueFission\Behavioral\Behaviors\Event;
 
 class SpinnerTest extends \PHPUnit\Framework\TestCase

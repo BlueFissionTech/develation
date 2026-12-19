@@ -250,6 +250,10 @@ class Collection implements ICollection, ArrayAccess, IteratorAggregate {
 		return $this->_value->count();
 	}
 
+	public function size() {
+		return $this->count();
+	}
+
 	/**
 	 * Gets the current object in the collection and moves the pointer to the next one.
 	 *

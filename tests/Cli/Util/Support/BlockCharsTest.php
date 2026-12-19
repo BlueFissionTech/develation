@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Support\BlockChars;
+use BlueFission\Cli\Output\Support\BlockChars;
 
 class BlockCharsTest extends \PHPUnit\Framework\TestCase
 {

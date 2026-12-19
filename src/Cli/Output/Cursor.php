@@ -5,6 +5,7 @@ use BlueFission\Cli\Output\Support\ManagesUtilityState;
 use BlueFission\Obj;
 use BlueFission\Num;
 use BlueFission\DataTypes;
+use BlueFission\Cli\Output\Support\Display;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;

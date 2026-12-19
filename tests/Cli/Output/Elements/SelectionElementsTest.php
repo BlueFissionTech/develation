@@ -2,15 +2,15 @@
 
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Components\Checkbox;
-use BlueFission\Cli\Components\Option;
-use BlueFission\Cli\Components\Menu;
-use BlueFission\Cli\Components\Radio;
-use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Output\Elements\Checkbox;
+use BlueFission\Cli\Output\Elements\Option;
+use BlueFission\Cli\Output\Elements\Menu;
+use BlueFission\Cli\Output\Elements\Radio;
+use BlueFission\Cli\Output\Support\Ansi;
 use BlueFission\Obj;
 use PHPUnit\Framework\TestCase;
 
-class SelectionComponentsTest extends TestCase
+class SelectionElementsTest extends TestCase
 {
     public function testCheckboxUsesObjectStateAndRendersAsciiSelection(): void
     {

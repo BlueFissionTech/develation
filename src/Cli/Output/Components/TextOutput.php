@@ -4,12 +4,15 @@ namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Cli\Output\Console;
-use BlueFission\Arr;
+use BlueFission\{Arr, IObj};
 
-class TextOutput implements IDrawable
+class TextOutput implements IObj, IDrawable
 {
     use Traits\Drawable {
-        Drawable::__construct as private __componentConstruct;
+        Traits\Drawable::__construct as private __componentConstruct;
+        Traits\Drawable::addChild as public componentAddChild;
+        Traits\Drawable::removeChild as public componentRemoveChild;
+        Traits\Drawable::draw as public componentDraw;
     }
     use Traits\CanResize;
     use Traits\Collides;
@@ -42,7 +45,7 @@ class TextOutput implements IDrawable
 
     public function addChild(IDrawable $child): void
     {
-        parent::addChild($child);
+        $this->componentAddChild($child);
         if ( $this->_stage?->getDisplayMode() == Console::STATIC_MODE ) {
             $child->update();
             $output = $child->draw();
@@ -52,7 +55,7 @@ class TextOutput implements IDrawable
 
     public function removeChild(IDrawable $child): void
     {
-        parent::removeChild($child);
+        $this->componentRemoveChild($child);
         $this->_needsRedraw = true;
     }
 
@@ -96,7 +99,7 @@ class TextOutput implements IDrawable
 
     public function draw(): array
     {
-        $contents = parent::draw();
+        $contents = $this->componentDraw();
         $this->_lines = Arr::make($contents);
 
         return $contents;
@@ -113,9 +116,11 @@ class TextOutput implements IDrawable
         $this->_scrollTop = $top;
     }
 
-    public function clear(): void
+    public function clear(): IObj
     {
         $this->_lines->val([]);
         $this->update();
+
+        return $this;
     }
 }

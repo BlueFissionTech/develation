@@ -3,7 +3,7 @@
 namespace BlueFission\Tests\Cli\Util\Support;
 
 use PHPUnit\Framework\TestCase;
-use BlueFission\Cli\Util\Support\TerminalText;
+use BlueFission\Cli\Output\Support\TerminalText;
 
 class TerminalTextTest extends TestCase
 {

@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Working;
+use BlueFission\Cli\Output\Elements\Working;
 
 class WorkingTest extends \PHPUnit\Framework\TestCase
 {

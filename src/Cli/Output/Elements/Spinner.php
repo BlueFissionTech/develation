@@ -160,7 +160,7 @@ class Spinner extends Obj implements IConfigurable
     {
         Dev::do('_before', [$this]);
         $label = (string)$this->getValue('label');
-        $frame = $this->colorizeComponent(
+        $frame = $this->colorizeElement(
             $this->frame(),
             $this->colorSetting('spinner')
         );

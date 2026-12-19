@@ -2,7 +2,7 @@
 
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\Support\BlockAlphaNum;
+use BlueFission\Cli\Output\Support\BlockAlphaNum;
 use PHPUnit\Framework\TestCase;
 
 class BlockAlphaNumTest extends TestCase

@@ -1,8 +1,8 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\StatusBar;
-use BlueFission\Cli\Util\Support\Ansi;
+use BlueFission\Cli\Output\Elements\StatusBar;
+use BlueFission\Cli\Output\Support\Ansi;
 
 class StatusBarTest extends \PHPUnit\Framework\TestCase
 {

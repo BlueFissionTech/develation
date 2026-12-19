@@ -9,6 +9,7 @@ use BlueFission\Str;
 use BlueFission\Val;
 use BlueFission\DataTypes;
 use BlueFission\Cli\Output\IRenderable;
+use BlueFission\Cli\Output\Support\Display;
 use BlueFission\Cli\Output\Traits\Renders;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
@@ -155,7 +156,7 @@ class Canvas extends Obj implements IRenderable
         $output = '';
         foreach ($diffs as $lineNumber => $line) {
             if (is_int($lineNumber)) {
-                $output .= Screen::moveCursor(1, $lineNumber) . Screen::clearLine() . $line;
+                $output .= Display::moveCursor(1, $lineNumber) . Display::clearLine() . $line;
             } else {
                 $output .= $line;
             }

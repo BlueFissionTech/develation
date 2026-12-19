@@ -1,7 +1,7 @@
 <?php
 namespace BlueFission\Tests;
 
-use BlueFission\Cli\Util\ProgressBar;
+use BlueFission\Cli\Output\Elements\ProgressBar;
 use BlueFission\Behavioral\Behaviors\Event;
 
 class ProgressBarTest extends \PHPUnit\Framework\TestCase
