@@ -21,21 +21,13 @@ use BlueFission\Behavioral\Behaves;
  */
 trait HasProperties
 {
-    use Behaves {
-        Behaves::__construct as private __behavesConstruct;
-    }
-
     /**
-     * constructor.
+     * Initialize the property storage after the host has established its runtime capabilities.
+     *
+     * The consuming class must provide the property fields and behavioral methods used here.
      */
-    public function __construct(
-        protected Arr|array $_data = [], /* Arr object with fields and values */
-        protected string $_type = '', /* The named type of this object */
-        protected bool $_exposeValueObject = false, /* $_exposeValueObject */
-        protected bool $_lockDataType = false, /* Are defined field datatypes locked once assigned */
-        protected bool $_immutable = false, /* Can HasProperties::field() mutate values after instantiation */
-        protected array $_nullableFields = [], /* array <array<string, bool> Typed fields whose declared default is explicitly null. */
-    ) {
+    protected function initializeProperties(): void
+    {
         $declaredNullableFields = [];
         if ( is_array($this->_data) ) {
             foreach ( $this->_types as $field => $type ) {
@@ -52,7 +44,6 @@ trait HasProperties
             $this->_data = Arr::use();
         }
 
-        $this->__behavesConstruct();
 
         foreach ( $this->_types as $field=>$type ) {
             $item = Factory::make($type, $this->_data[$field] ?? null);
