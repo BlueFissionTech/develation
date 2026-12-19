@@ -18,6 +18,9 @@ use BlueFission\Behavioral\IBehavioral;
  */
 class Obj implements IObj, IDispatcher, IBehavioral
 {
+    /** @var array<string, mixed> Declared field types used by HasProperties. */
+    protected $_types = [];
+
     use HasProperties;
 
     use Behaves {
