@@ -36,7 +36,6 @@ trait HasProperties
         protected bool $_immutable = false, /* Can HasProperties::field() mutate values after instantiation */
         protected array $_nullableFields = [], /* array <array<string, bool> Typed fields whose declared default is explicitly null. */
     ) {
-        var_dump("Instantiated");
         $declaredNullableFields = [];
         if ( is_array($this->_data) ) {
             foreach ( $this->_types as $field => $type ) {
