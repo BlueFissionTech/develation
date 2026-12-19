@@ -10,14 +10,13 @@ use BlueFission\ValFactory as Factory;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\State;
 
-use BlueFission\Behavioral\Behaves;
-
 /**
  * HasProperties
  *
- * Dynamic object substrate trait backed by Arr and optional IVal field typing. It is
- * intended to build lightweight structured carriers that still participate in
- * Develation behavioral events.
+ * Dynamic property substrate backed by Arr and optional IVal field typing.
+ *
+ * The consuming class supplies storage fields and the behavioral event methods
+ * used by this trait; initialization is deliberately orchestrated by that host.
  */
 trait HasProperties
 {
