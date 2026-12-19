@@ -26,46 +26,17 @@ trait HasProperties
     }
 
     /**
-     * @var Arr
-     */
-    protected $_data;
-
-    /**
-     * @var array
-     */
-    protected $_types = [];
-
-    /**
-     * @var string
-     */
-    protected $_type;
-
-    /**
-     * @var bool
-     */
-    protected $_exposeValueObject = false;
-
-    /**
-     * @var bool
-     */
-    protected $_lockDataType = false;
-
-    /**
-     * @var bool
-     */
-    protected $_immutable = false;
-
-    /**
-     * Typed fields whose declared default is explicitly null.
-     *
-     * @var array<string, bool>
-     */
-    protected array $_nullableFields = [];
-
-    /**
      * constructor.
      */
-    public function __construct() {
+    public function __construct(
+        protected Arr|array $_data = [], /* Arr object with fields and values */
+        protected string $_type = '', /* The named type of this object */
+        protected bool $_exposeValueObject = false, /* $_exposeValueObject */
+        protected bool $_lockDataType = false, /* Are defined field datatypes locked once assigned */
+        protected bool $_immutable = false, /* Can HasProperties::field() mutate values after instantiation */
+        protected array $_nullableFields = [], /* array <array<string, bool> Typed fields whose declared default is explicitly null. */
+    ) {
+        var_dump("Instantiated");
         $declaredNullableFields = [];
         if ( is_array($this->_data) ) {
             foreach ( $this->_types as $field => $type ) {

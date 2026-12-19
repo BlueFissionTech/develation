@@ -3,11 +3,13 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Stage;
+use BlueFission\Cli\Output\Components\Caret;
 use BlueFission\Behavioral\Behaviors\{Event, Action, Meta};
-use BlueFission\{Str, Num, Size, IObj};
-use BlueFission\Wise\Cmd\CommandSuggester;
+use BlueFission\Behavioral\IDispatcher;
+use BlueFission\{Str, Num, Arr, IObj};
+use BlueFission\Cli\Tools\Suggester;
 
-class REPL implements IObj, IDrawable
+class REPL implements IObj, IDrawable, IDispatcher
 {
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;
@@ -18,9 +20,9 @@ class REPL implements IObj, IDrawable
     
     protected TextOutput $_textOutput;
     protected Prompt $_prompt;
-    protected Cursor $_cursor;
+    protected Caret $_caret;
     protected Text $_hint;
-    protected CommandSuggester $_suggester;
+    protected Suggester $_suggester;
     protected string $_hintContent = '';
     protected bool $_inputSuspended = false;
 
@@ -30,8 +32,8 @@ class REPL implements IObj, IDrawable
         $this->_textOutput = new TextOutput(0, 0, $this->getWidth(), $this->getHeight() - 1, $bufferSize);
         $this->_prompt = new Prompt(0, $this->getHeight() - 1, $this->getWidth(), '', 1, true);
         $this->_hint = new Text(0, $this->getHeight() - 1, $this->getWidth(), 1, '', 2, false, false);
-        $this->_cursor = new Cursor($this->_prompt->getLength(), $this->getHeight() - 1, 3);
-        $this->_suggester = new CommandSuggester();
+        $this->_caret = new Caret($this->_prompt->getLength(), $this->getHeight() - 1, 3);
+        $this->_suggester = new Suggester();
 
         if ($content != '') {
             $this->addContent($content);
@@ -40,7 +42,7 @@ class REPL implements IObj, IDrawable
         $this->addChild($this->_textOutput);
         $this->addChild($this->_prompt);
         $this->addChild($this->_hint);
-        $this->addChild($this->_cursor);
+        $this->addChild($this->_caret);
     }
 
     public function addContent(string|Str|Drawable $content) {
@@ -65,7 +67,7 @@ class REPL implements IObj, IDrawable
     {
         $this->_textOutput->setStage($stage);
         $this->_prompt->setStage($stage);
-        $this->_cursor->setStage($stage);
+        $this->_caret->setStage($stage);
 
         $stage->when(Action::PROCESS, function($b, $m) {
             $data = $m->data[0];
@@ -115,13 +117,13 @@ class REPL implements IObj, IDrawable
             $this->_prompt->setY($offscreen);
             $this->_hint->setDimensions(0, 1);
             $this->_hint->setY($offscreen);
-            $this->_cursor->setPosition(0, $offscreen);
+            $this->_caret->setPosition(0, $offscreen);
         } else {
             $this->_textOutput->setDimensions($newWidth, Num::max(1, $newHeight - 1));
             $this->_prompt->setDimensions($newWidth, 1);
             $this->_prompt->setY($newHeight - 1);
             $this->updateHintPosition();
-            $this->_cursor->setPosition($this->_prompt->getLength(), $this->_prompt->getY());
+            $this->_caret->setPosition($this->_prompt->getLength(), $this->_prompt->getY());
         }
         $this->componentUpdate();
     }
@@ -135,7 +137,7 @@ class REPL implements IObj, IDrawable
         if ($input) {
             $this->updatePromptContent($input);
             $this->updateHint($input);
-            $this->_cursor->setPosition($this->_prompt->getLength(), $this->_prompt->getY());
+            $this->_caret->setPosition($this->_prompt->getLength(), $this->_prompt->getY());
         }
     }
 
@@ -168,7 +170,7 @@ class REPL implements IObj, IDrawable
         $this->_prompt->updateContent('');
         $this->_prompt->setActive(true);
         $this->updateHint('');
-        $this->_cursor->setPosition($this->_prompt->getLength(), $this->_prompt->getY());
+        $this->_caret->setPosition($this->_prompt->getLength(), $this->_prompt->getY());
     }
 
     public function suspendInput(): void

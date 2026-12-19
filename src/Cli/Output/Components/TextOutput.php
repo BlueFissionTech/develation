@@ -4,9 +4,10 @@ namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Cli\Output\Console;
+use BlueFission\Behavioral\IDispatcher;
 use BlueFission\{Arr, IObj};
 
-class TextOutput implements IObj, IDrawable
+class TextOutput implements IObj, IDrawable, IDispatcher
 {
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;

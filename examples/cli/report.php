@@ -8,7 +8,7 @@ use BlueFission\Arr;
 use BlueFission\Cli\Args;
 use BlueFission\Cli\Args\OptionDefinition;
 use BlueFission\Cli\Console;
-use BlueFission\Cli\Util\StatusBar;
+use BlueFission\Cli\Output\Elements\StatusBar;
 use BlueFission\Date;
 use BlueFission\Num;
 use BlueFission\Str;

@@ -33,7 +33,6 @@ trait Configurable
     /**
      * @var array $_config The configuration for the object.
      */
-    // protected $_config;
     protected $_defaults;
 
     /**
@@ -194,7 +193,7 @@ trait Configurable
             );
         }
 
-        if ($this instanceof Obj && $this->isImmutable()) {
+        if ($this->isImmutable()) {
             return parent::assign($data);
         }
 

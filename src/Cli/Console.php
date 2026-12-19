@@ -9,11 +9,12 @@ use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Cli\Output\Support\Ansi;
-use BlueFission\Cli\Output\Screen;
-use BlueFission\Cli\Output\Table;
-use BlueFission\Cli\Output\ProgressBar;
-use BlueFission\Cli\Output\Spinner;
-use BlueFission\Cli\Output\Working;
+use BlueFission\Cli\Output\Support\Display;
+use BlueFission\Cli\Output\Elements\Table;
+use BlueFission\Cli\Output\Elements\ProgressBar;
+use BlueFission\Cli\Output\Elements\Spinner;
+use BlueFission\Cli\Output\Elements\Working;
+use BlueFission\Cli\Output\Elements\Panel;
 use BlueFission\Cli\Output\Prompt;
 use BlueFission\Cli\Output\Cursor;
 use BlueFission\DevElation as Dev;
@@ -127,12 +128,12 @@ class Console extends Obj
 
     public function rewriteLine(string $text): string
     {
-        return $this->write(Screen::rewriteLine($text));
+        return $this->write(Display::rewriteLine($text));
     }
 
-    public function clearScreen(): string
+    public function clearDisplay(): string
     {
-        return $this->write(Screen::clearScreen());
+        return $this->write(Display::clearDisplay());
     }
 
     public function color(string $text, ?string $color = null, array $styles = []): string

@@ -9,7 +9,7 @@ use BlueFission\HasProperties;
 class Caret extends Cursor implements IDrawable
 {
     use Traits\Drawable {
-        Drawable::__construct as private __componentConstruct;
+        Traits\Drawable::__construct as private __componentConstruct;
     }
     use HasProperties;
     use Traits\CanMove;

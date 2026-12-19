@@ -50,7 +50,7 @@ class Service extends Obj
     /**
      * @var array $data
      */
-    protected $_data = [
+    protected Arr|array $_data = [
         'name' => '',
         'arguments' => '',
         'instance' => '',

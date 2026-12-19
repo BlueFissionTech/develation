@@ -15,7 +15,7 @@ class ConfigurableTest extends BehavioralTest
     {
         $traitName = static::$classname;
         $this->object = eval("
-	        return new class extends BlueFission\Obj implements BlueFission\Behavioral\IDispatcher {
+	        return new class extends BlueFission\Obj {
 	            use $traitName;
 
 	            protected \$_config = [];

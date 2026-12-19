@@ -209,7 +209,7 @@ class Menu extends Obj implements IConfigurable
             }
 
             if ($setting !== null) {
-                $line = $this->colorizeComponent(Ansi::strip($line), $setting);
+                $line = $this->colorizeElement(Ansi::strip($line), $setting);
             }
 
             $rendered[] = $line;
@@ -219,7 +219,7 @@ class Menu extends Obj implements IConfigurable
             ? (string)$this->config('separator')
             : PHP_EOL;
         if ($this->orientation() === 'horizontal' && ($colors['separator'] ?? null) !== null) {
-            $separator = $this->colorizeComponent($separator, $colors['separator']);
+            $separator = $this->colorizeElement($separator, $colors['separator']);
         }
 
         return (string)Dev::apply('_out', Arr::make($rendered)->join($separator)->val());

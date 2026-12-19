@@ -3,12 +3,14 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
-use BlueFission\Arr;
+use BlueFission\Behavioral\IDispatcher;
+use BlueFission\{Arr, IObj};
 
-class Text implements IDrawable
+class Text implements IDrawable, IObj, IDispatcher
 {
     use Traits\Drawable {
-        Drawable::__construct as private __componentConstruct;
+        Traits\Drawable::__construct as private __componentConstruct;
+        Traits\Drawable::update as private componentUpdate;
     }
     use Traits\CanResize;
     use Traits\CanMove;
@@ -45,7 +47,7 @@ class Text implements IDrawable
             $this->calculateOverflow();
         }
 
-        parent::update();
+        $this->componentUpdate();
     }
 
     protected function calculateOverflow(): void

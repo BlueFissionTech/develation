@@ -261,20 +261,20 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
 class NullableObjFixture extends Obj
 {
-    protected $_data = ['name' => null, 'count' => null, 'items' => null];
-    protected $_types = [
+    protected Arr|array $_data = ['name' => null, 'count' => null, 'items' => null];
+    protected array $_types = [
         'name' => DataTypes::STRING,
         'count' => DataTypes::NUMBER,
         'items' => DataTypes::ARRAY,
     ];
-    protected $_lockDataType = true;
+    protected bool $_lockDataType = true;
 }
 
 class ImmutableObjFixture extends Obj
 {
-    protected $_immutable = true;
-    protected $_data = ['name' => 'Ada'];
-    protected $_types = ['name' => DataTypes::STRING];
+    protected bool $_immutable = true;
+    protected Arr|array $_data = ['name' => 'Ada'];
+    protected array $_types = ['name' => DataTypes::STRING];
 }
 
 class ImmutableConfigurableObjFixture extends Obj
@@ -283,8 +283,8 @@ class ImmutableConfigurableObjFixture extends Obj
         Configurable::__construct as private __configConstruct;
     }
 
-    protected $_immutable = true;
-    protected $_data = ['name' => 'Ada'];
+    protected bool $_immutable = true;
+    protected Arr|array $_data = ['name' => 'Ada'];
 
     public function __construct()
     {
