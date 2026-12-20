@@ -54,14 +54,16 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
 	public function testExposeValueObjectReturnsUnderlyingValueObject()
 	{
-		$object = new class extends Obj {
-			protected $_types = ['name' => \BlueFission\DataTypes::STRING];
-		};
+		$object = new class(
+            types: ['name' => \BlueFission\DataTypes::STRING]
+        ) extends Obj {};
 
 		$object->field('name', 'Ada');
 		$this->assertSame('Ada', $object->field('name'));
 
+
 		$object->exposeValueObject();
+
 		$this->assertInstanceOf(Str::class, $object->field('name'));
 	}
 
@@ -82,7 +84,7 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 	public function testTypedFieldsStoreValidFalsyValues()
 	{
 		$object = new class extends Obj {
-			protected $_types = [
+			protected array $types = [
 				'flag' => DataTypes::BOOLEAN,
 				'count' => DataTypes::NUMBER,
 				'name' => DataTypes::STRING,
@@ -108,10 +110,10 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
 	public function testLockedTypedFieldRejectsInvalidNull()
 	{
-		$object = new class extends Obj {
-			protected $_types = ['name' => DataTypes::STRING];
-			protected $_lockDataType = true;
-		};
+		$object = new class(
+            types: ['name' => DataTypes::STRING],
+            lockDataType: true
+        ) extends Obj {};
 
 		$object->field('name', 'Ada');
 
@@ -143,11 +145,11 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
     public function testDeclaredNullTypedFieldStillRejectsInvalidValue()
     {
-        $object = new class extends Obj {
-            protected $_data = ['name' => null];
-            protected $_types = ['name' => DataTypes::STRING];
-            protected $_lockDataType = true;
-        };
+        $object = new class(
+            data: ['name' => null],
+            types: ['name' => DataTypes::STRING],
+            lockDataType: true
+        ) extends Obj {};
 
         $this->expectException(\Exception::class);
         $object->name = [];
@@ -155,14 +157,14 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
     public function testExplicitValueObjectKeepsItsOwnNullValidation()
     {
-        $object = new class extends Obj {
-            protected $_data = ['name' => 'Ada'];
-            protected $_types = ['name' => DataTypes::STRING];
-            protected $_lockDataType = true;
-
+        $object = new class(
+            data: ['name' => 'Ada'],
+            types: ['name' => DataTypes::STRING],
+            lockDataType: true,
+        ) extends Obj {
             public function replaceValueObject(Str $value): void
             {
-                $this->_data['name'] = $value;
+                $this->data['name'] = $value;
             }
         };
 
@@ -181,11 +183,11 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
     public function testLockedBooleanDefaultCanBeOverriddenWithFalse(): void
     {
-        $object = new class extends Obj {
-            protected $_data = ['preferred' => true];
-            protected $_types = ['preferred' => DataTypes::BOOLEAN];
-            protected $_lockDataType = true;
-        };
+        $object = new class(
+            data: ['preferred' => true],
+            types: ['preferred' => DataTypes::BOOLEAN],
+            lockDataType: true
+        ) extends Obj {};
 
         $this->assertTrue($object->preferred);
         $this->assertSame($object, $object->assign(['preferred' => false]));
@@ -261,20 +263,30 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
 class NullableObjFixture extends Obj
 {
-    protected Arr|array $_data = ['name' => null, 'count' => null, 'items' => null];
-    protected array $_types = [
-        'name' => DataTypes::STRING,
-        'count' => DataTypes::NUMBER,
-        'items' => DataTypes::ARRAY,
-    ];
-    protected bool $_lockDataType = true;
+    public function __construct()
+    {
+        parent::__construct(
+            data: ['name' => null, 'count' => null, 'items' => null],
+            types: [
+                'name' => DataTypes::STRING,
+                'count' => DataTypes::NUMBER,
+                'items' => DataTypes::ARRAY,
+            ],
+            lockDataType: true,
+        );
+    }
 }
 
 class ImmutableObjFixture extends Obj
 {
-    protected bool $_immutable = true;
-    protected Arr|array $_data = ['name' => 'Ada'];
-    protected array $_types = ['name' => DataTypes::STRING];
+    public function __construct()
+    {
+        parent::__construct(
+            data: ['name' => 'Ada'],
+            types: ['name' => DataTypes::STRING],
+            immutable: true,
+        );
+    }
 }
 
 class ImmutableConfigurableObjFixture extends Obj
@@ -282,12 +294,11 @@ class ImmutableConfigurableObjFixture extends Obj
     use Configurable {
         Configurable::__construct as private __configConstruct;
     }
-
-    protected bool $_immutable = true;
-    protected Arr|array $_data = ['name' => 'Ada'];
-
     public function __construct()
     {
-        parent::__construct();
+        parent::__construct(
+            data: ['name' => 'Ada'],
+            immutable: true,
+        );
     }
 }

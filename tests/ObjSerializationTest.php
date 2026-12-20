@@ -29,8 +29,8 @@ class ObjSerializationTest extends TestCase
     {
         $restored = (new \ReflectionClass(Obj::class))->newInstanceWithoutConstructor();
         $restored->__unserialize([
-            '_data' => ['name' => 'Legacy'],
-            '_type' => Obj::class,
+            'data' => ['name' => 'Legacy'],
+            'type' => Obj::class,
         ]);
 
         $this->assertSame('Legacy', $restored->field('name'));

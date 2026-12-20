@@ -27,7 +27,7 @@ use BlueFission\Behavioral\Behaviors\Meta;
 trait Configurable
 {
     /**
-     * @var array $_config The configuration for the object.
+     * @var array $_defaults The configuration for the object.
      */
     protected $_defaults;
 
