@@ -386,7 +386,7 @@ trait HasProperties
     {
         if (array_key_exists('version', $data)) {
             if ($data['version'] !== 1 || !is_array($data['data'] ?? null)) {
-                throw new \\UnexpectedValueException('Unsupported Obj serialization payload');
+                throw new \UnexpectedValueException('Unsupported Obj serialization payload');
             }
 
             $values = $data['data'];
@@ -415,7 +415,7 @@ trait HasProperties
             }
 
             if (!is_array($values)) {
-                throw new \\UnexpectedValueException('Invalid legacy Obj serialization payload');
+                throw new \UnexpectedValueException('Invalid legacy Obj serialization payload');
             }
 
             $this->types = is_array($data['_types'] ?? $data['types'] ?? null)
