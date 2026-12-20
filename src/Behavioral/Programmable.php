@@ -39,7 +39,8 @@ trait Programmable
 	 */
 	public function __construct()
 	{
-		$this->__configConstruct();
+		parent::__construct();
+		$this->initializeConfigurable();
 		$this->_tasks = new Arr();
 		$this->echo($this->_tasks, [Event::CHANGE]);
 	}
