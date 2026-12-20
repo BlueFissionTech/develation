@@ -3,6 +3,7 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Obj;
+use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Event;
 use PHPUnit\Framework\TestCase;
 
