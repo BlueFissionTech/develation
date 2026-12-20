@@ -23,10 +23,6 @@ class Menu extends Obj implements IConfigurable
 {
     use UsesAnsiColors, Configurable;
 
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
-
     protected $_config = [
         'orientation' => 'vertical',
         'separator' => '  ',
@@ -50,12 +46,9 @@ class Menu extends Obj implements IConfigurable
 
     public function __construct(array $items = [], array $config = [])
     {
-        $this->__configConstruct();
+        $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
         parent::__construct();
-        if ($config) {
-            $this->config($config);
-        }
 
         foreach ($items as $item) {
             $this->addItem($item);

@@ -20,9 +20,7 @@ use BlueFission\DevElation as Dev;
  */
 abstract class SelectionControl extends Obj implements IConfigurable
 {
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
 
     protected $_config = [
         'unicode' => null,
@@ -43,7 +41,7 @@ abstract class SelectionControl extends Obj implements IConfigurable
 
     public function __construct(string $label = '', bool $selected = false, array $config = [])
     {
-        $this->__configConstruct($config);
+        $this->initializeConfigurable($config);
         parent::__construct();
 
         $this->setLabel($label);

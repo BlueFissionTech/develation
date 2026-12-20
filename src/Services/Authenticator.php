@@ -20,9 +20,8 @@ use BlueFission\Data\Storage\Storage;
 
 class Authenticator extends Service
 {
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
+    
     /**
      * Default configuration values
      *
@@ -89,7 +88,7 @@ class Authenticator extends Service
      */
     public function __construct(Storage $session, Storage $datasource, $config = null, ?Storage $loginAttempts = null)
     {
-        $this->__configConstruct($config);
+        $this->initializeConfigurable($config);
         parent::__construct();
         $this->_datasource = $datasource;
         $this->_loginAttempts = $loginAttempts;

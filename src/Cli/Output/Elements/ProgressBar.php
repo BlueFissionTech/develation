@@ -21,10 +21,6 @@ class ProgressBar extends Obj implements IConfigurable
 {
     use ManagesUtilityState, UsesAnsiColors, Configurable;
 
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
-
     // property to store the configurations
     protected $_config = [
         'colors' => [
@@ -60,13 +56,9 @@ class ProgressBar extends Obj implements IConfigurable
 
     public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, ?array $config = null)
     {
-        $this->__configConstruct();
+        $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
         parent::__construct();
-
-        if (Arr::is($config)) {
-            $this->config($config);
-        }
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);

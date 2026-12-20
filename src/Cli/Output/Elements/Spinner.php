@@ -21,10 +21,6 @@ class Spinner extends Obj implements IConfigurable
 {
     use ManagesUtilityState, UsesAnsiColors, Configurable;
 
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
-
     // property to store the configurations
     protected $_config = [
         'colors' => [
@@ -52,7 +48,7 @@ class Spinner extends Obj implements IConfigurable
 
     public function __construct(string $label = '', ?array $frames = null, int $intervalMs = 120, ?array $config = null)
     {
-        $this->__configConstruct();
+        $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
         parent::__construct();
 

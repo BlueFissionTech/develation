@@ -9,6 +9,7 @@ use BlueFission\Obj;
 use BlueFission\Ref;
 use BlueFission\Str;
 use BlueFission\Val;
+use BlueFission\Inst;
 use BlueFission\Collections\Collection;
 use BlueFission\Data\Directory;
 use BlueFission\Data\File;
@@ -61,6 +62,13 @@ if (!function_exists('ref')) {
     function ref(mixed $value = null): Ref
     {
         return Ref::make($value);
+    }
+}
+
+if (!function_exists('inst')) {
+    function inst(mixed $value = null): Inst
+    {
+        return Inst::make($value);
     }
 }
 

@@ -19,9 +19,7 @@ use BlueFission\Arr;
  */
 class Email extends Obj implements IConfigurable, IEmail
 {	
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
 
     /**
      * An array that stores the email configurations.
@@ -111,7 +109,7 @@ class Email extends Obj implements IConfigurable, IEmail
      */
     public function __construct($recipient = null, $from = null, $subject = null, $message = null, $cc = null, $bcc = null, $html = false, $headers_r = null, $additional = null, $attachments = null)
     {
-		$this->__configConstruct();
+		$this->initializeConfigurable($config);
 		parent::__construct();
 
 		$this->_config = Arr::make($this->_config);

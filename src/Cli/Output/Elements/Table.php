@@ -20,10 +20,6 @@ class Table extends Obj implements IConfigurable
 {
     use UsesAnsiColors, Configurable;
 
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
-
     /**
      * Table content.
      *
@@ -57,14 +53,10 @@ class Table extends Obj implements IConfigurable
 
     public function __construct(?array $config = null)
     {
-        $this->__configConstruct();
+        $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
 
         parent::__construct();
-
-        if (Arr::is($config)) {
-            $this->config($config);
-        }
     }
 
     /**

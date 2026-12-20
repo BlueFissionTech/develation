@@ -25,9 +25,7 @@ use BlueFission\DevElation as Dev;
  */
 class TextInput extends Obj implements IRenderable, IConfigurable
 {
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
     use Renders;
 
     protected $_config = [
@@ -49,9 +47,9 @@ class TextInput extends Obj implements IRenderable, IConfigurable
         'caret' => DataTypes::INTEGER,
     ];
 
-    public function __construct(string $value = '', array $options = [])
+    public function __construct(string $value = '', array $config = [])
     {
-        $this->__configConstruct($options);
+        $this->initializeConfigurable($config);
         parent::__construct();
 
         $overflow = Str::make((string)$this->config('overflow'))->lower()->val();

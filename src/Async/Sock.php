@@ -13,9 +13,7 @@ use BlueFission\Behavioral\Behaviors\Event;
  */
 class Sock implements IDispatcher, IConfigurable
 {
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
 
     private const TRANSPORT_CLASSES = [
         \Ratchet\Server\IoServer::class,
@@ -42,10 +40,9 @@ class Sock implements IDispatcher, IConfigurable
      */
     public function __construct(int $port = 8080, array $config = [])
     {
-        $this->__configConstruct($config);
+        $this->initializeConfigurable($config);
 
         $this->_port = $port;
-        $this->config($config);
     }
 
     /**

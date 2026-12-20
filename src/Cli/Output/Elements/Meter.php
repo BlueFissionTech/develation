@@ -21,10 +21,6 @@ class Meter extends Obj implements IConfigurable
 {
     use ManagesUtilityState, UsesAnsiColors, Configurable;
 
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
-
     protected $_config = [
         'colors' => [
             'filled' => 'yellow',
@@ -69,13 +65,9 @@ class Meter extends Obj implements IConfigurable
         ?string $boundaryChar = null,
         ?array $config = null
     ) {
-        $this->__configConstruct();
+        $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
         parent::__construct();
-
-        if (Arr::is($config)) {
-            $this->config($config);
-        }
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);

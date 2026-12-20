@@ -20,8 +20,6 @@ class StatusBar extends Obj implements IConfigurable, IRenderable
 {
     use ManagesUtilityState, UsesAnsiColors, Configurable, Renders;
 
-    use Configurable { Configurable::__construct as private __configConstruct; }
-
     // property to store the configurations
     protected $_config = [
         'colors' => [
@@ -59,7 +57,7 @@ class StatusBar extends Obj implements IConfigurable, IRenderable
 
     public function __construct(?array $config = null)
     {
-        $this->__configConstruct();
+        $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
         parent::__construct();
         if ($config !== null) { $this->config($config); }

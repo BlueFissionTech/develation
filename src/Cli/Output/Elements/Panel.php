@@ -26,10 +26,6 @@ class Panel extends Obj implements IRenderable, IConfigurable
 {
     use UsesAnsiColors, Configurable, Renders;
 
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
-
     protected $_config = [
         'title' => '',
         'collapsible' => false,
@@ -66,13 +62,9 @@ class Panel extends Obj implements IRenderable, IConfigurable
 
     public function __construct(mixed $content = null, ?array $config = null)
     {
-        $this->__configConstruct();
+        $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
         parent::__construct();
-
-        if ($config !== null) {
-            $this->config($config);
-        }
 
         $this->_content = new Str($content);
     }

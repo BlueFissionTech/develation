@@ -30,9 +30,7 @@ use BlueFission\Behavioral\Configurable;
  * @method string buildXML($data = null, $indent = 0) Builds an XML structure from the data obtained from parsing the XML file.
  */
 class XML extends Obj {
-	use Configurable {
-		Configurable::__construct as private __configConstruct;
-	}
+	use Configurable;
 
 	private $_filename;
 	private $_parser;
@@ -54,7 +52,7 @@ class XML extends Obj {
 	 */
 	public function __construct($file = null) 
 	{
-		$this->__configConstruct();
+		$this->initializeConfigurable($config);
 		$this->_parser = \xml_parser_create();
 		\xml_parser_set_option($this->_parser, XML_OPTION_CASE_FOLDING, true);
 		\xml_set_object($this->_parser, $this);

@@ -21,9 +21,7 @@ use BlueFission\DevElation as Dev;
  */
 class Option extends Obj implements IConfigurable
 {
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
 
     protected $_config = [
         'unicode' => null,
@@ -52,7 +50,7 @@ class Option extends Obj implements IConfigurable
         bool $selected = false,
         array $config = []
     ) {
-        $this->__configConstruct($config);
+        $this->initializeConfigurable($config);
         parent::__construct();
 
         $this->setNumber($number);

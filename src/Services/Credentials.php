@@ -9,9 +9,7 @@ use BlueFission\Val;
 
 class Credentials extends Obj
 {
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
 
     /**
      * Error message for an empty username
@@ -35,7 +33,7 @@ class Credentials extends Obj
 
     public function __construct()
     {
-        $this->__configConstruct();
+        $this->initializeConfigurable();
     }
 
     /**
