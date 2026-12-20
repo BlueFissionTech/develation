@@ -29,11 +29,20 @@ class ObjSerializationTest extends TestCase
     {
         $restored = (new \ReflectionClass(Obj::class))->newInstanceWithoutConstructor();
         $restored->__unserialize([
-            'data' => ['name' => 'Legacy'],
-            'type' => Obj::class,
+            '_data' => ['name' => 'Legacy', 'count' => 7],
+            '_types' => ['count' => DataTypes::NUMBER],
+            '_type' => 'LegacyRecord',
+            '_exposeValueObject' => false,
+            '_lockDataType' => true,
+            '_immutable' => false,
+            '_nullableFields' => [],
         ]);
 
         $this->assertSame('Legacy', $restored->field('name'));
+        $this->assertSame(7, $restored->field('count'));
+        $this->assertSame('LegacyRecord', (string)$restored);
+        $this->assertTrue($restored->field('count', 8) === $restored);
+        $this->assertSame(8, $restored->field('count'));
     }
 
     public function testRuntimeObserversCanBeReattachedAfterRoundTrip(): void
