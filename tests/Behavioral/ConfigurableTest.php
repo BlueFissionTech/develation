@@ -21,6 +21,7 @@ class ConfigurableTest extends BehavioralTest
 	            protected \$_config = [];
 	        };
 	    ");
+        $this->object->initializeConfigurable();
     }
 
     public function testAssocArrayAssignment()
@@ -160,6 +161,7 @@ class ConfigurableTest extends BehavioralTest
             ];
         };
 
+        $object->initializeConfigurable();
         $object->field('optional', 'present');
         foreach ([
             'flag' => false,
