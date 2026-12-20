@@ -384,56 +384,62 @@ trait HasProperties
      */
     public function __unserialize(array $data): void
     {
-
         if (array_key_exists('version', $data)) {
             if ($data['version'] !== 1 || !is_array($data['data'] ?? null)) {
-                throw new \UnexpectedValueException('Unsupported Obj serialization payload');
+                throw new \\UnexpectedValueException('Unsupported Obj serialization payload');
             }
 
             $values = $data['data'];
-            $this->types = is_array($data['types'] ?? null) ? $data['types'] : $this->types;
-            $this->type = is_string($data['type'] ?? null) ? $data['type'] : $this->type;
+            $this->types = is_array($data['types'] ?? null) ? $data['types'] : [];
+            $this->type = is_string($data['type'] ?? null) ? $data['type'] : '';
             $this->exposeValueObject = (bool)($data['exposeValueObject'] ?? false);
             $this->lockDataType = (bool)($data['lockDataType'] ?? false);
             $immutable = (bool)($data['immutable'] ?? false);
             $this->nullableFields = is_array($data['nullableFields'] ?? null) ? $data['nullableFields'] : [];
         } else {
-            $values = $data['data'] ?? [];
+            // Previous releases serialized the protected property names with
+            // their leading underscores. Also accept the short-lived unprefixed
+            // payload shape introduced during this refactor.
+            $values = $data['_data'] ?? $data['data'] ?? [];
+
             if ($values instanceof Arr) {
                 $values = $values->toArray();
+            }
+
+            if (is_array($values)) {
                 foreach ($values as $field => $value) {
                     if ($value instanceof IVal) {
                         $values[$field] = $value->val();
                     }
                 }
             }
+
             if (!is_array($values)) {
-                throw new \UnexpectedValueException('Invalid legacy Obj serialization payload');
+                throw new \\UnexpectedValueException('Invalid legacy Obj serialization payload');
             }
 
-            if (!isset($this->types)) {
-                $this->types = [];
-            }
-
-            $this->types = is_array($data['types'] ?? null) ? $data['types'] : $this->types;
-            $this->type = is_string($data['type'] ?? null) ? $data['type'] : $this->type;
-            $this->exposeValueObject = (bool)($data['exposeValueObject'] ?? false);
-            $this->lockDataType = (bool)($data['lockDataType'] ?? false);
-            $immutable = (bool)($data['immutable'] ?? false);
-            $this->nullableFields = [];
+            $this->types = is_array($data['_types'] ?? $data['types'] ?? null)
+                ? ($data['_types'] ?? $data['types'])
+                : [];
+            $this->type = is_string($data['_type'] ?? $data['type'] ?? null)
+                ? ($data['_type'] ?? $data['type'])
+                : '';
+            $this->exposeValueObject = (bool)($data['_exposeValueObject'] ?? $data['exposeValueObject'] ?? false);
+            $this->lockDataType = (bool)($data['_lockDataType'] ?? $data['lockDataType'] ?? false);
+            $immutable = (bool)($data['_immutable'] ?? $data['immutable'] ?? false);
+            $this->nullableFields = is_array($data['_nullableFields'] ?? $data['nullableFields'] ?? null)
+                ? ($data['_nullableFields'] ?? $data['nullableFields'])
+                : [];
         }
 
-        // Rebuild internal event/behavior closures instead of serializing them.
+        // Rebuild runtime handlers without invoking the host constructor.
+        // Calling __construct() here would replace restored configuration and
+        // other constructor-defined state with defaults.
         $this->immutable = false;
-        $this->__construct();
-
-        try {
-            if ($values !== []) {
-                $this->assign($values);
-            }
-        } finally {
-            $this->immutable = $immutable;
-        }
+        $this->data = $values;
+        $this->initializeBehavioralRuntime();
+        $this->initializeProperties();
+        $this->immutable = $immutable;
     }
 
     /**
