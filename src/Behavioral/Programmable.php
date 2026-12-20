@@ -20,7 +20,6 @@ use BlueFission\Behavioral\Behaviors\State;
 trait Programmable
 {
 	use Configurable {
-        Configurable::__construct as private __configConstruct;
         Configurable::behavior as private configBehavior;
         Configurable::field as private configField;
     }
