@@ -37,26 +37,27 @@ trait Configurable
     protected $_status;
 
     /**
-     * Constructor for the Configurable trait. Initializes the parent trait, and sets
-     * the _config and _status properties to arrays if they are not already set.
-     * Dispatches the State::NORMAL event.
+     * Initialize configuration state after the host object's constructor.
+     *
+     * The consuming class owns construction and must provide the behavioral
+     * methods used by this capability.
      */
-    public function __construct($config = null)
+    public function initializeConfigurable($config = null): static
     {
-        parent::__construct();
         if (!Val::is($this->_config)) {
             $this->_config = [];
-        } else {
-            $this->_defaults = $this->_config;
         }
+
+        $this->_defaults = $this->_config;
 
         if (!Val::is($this->_status)) {
             $this->_status = [];
         }
 
         $this->config($config);
-
         $this->dispatch(State::NORMAL);
+
+        return $this;
     }
 
     /**
@@ -158,7 +159,7 @@ trait Configurable
             if (!$this->is(State::READONLY)) {
                 if ($this->is(State::DRAFT)) {
                     parent::field($field, $value);
-                } elseif (Arr::hasKey($this->_data, $field)) {
+                } elseif (Arr::hasKey($this->data, $field)) {
                     parent::field($field, $value);
                 }
             }
