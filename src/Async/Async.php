@@ -21,10 +21,6 @@ use BlueFission\Arr;
  */
 abstract class Async extends Obj implements IAsync, IObj, IBehavioral
 {
-    use Behaves {
-        Behaves::__construct as private __behavesConstruct;
-    }
-
     /**
      * Singleton instance of the Async class.
      */
@@ -56,7 +52,6 @@ abstract class Async extends Obj implements IAsync, IObj, IBehavioral
     private function __construct()
     {
         parent::__construct();
-        $this->__behavesConstruct(); // Initialize behavioral traits
 
         // Registering events for the lifecycle of the asynchronous process
         $this->behavior(new Event(Event::LOAD));
