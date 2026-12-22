@@ -2,7 +2,7 @@
 
 namespace BlueFission\Cli\Output\Components;
 
-use BlueFission\Cli\Output\Stage;
+use BlueFission\Cli\Stage;
 use BlueFission\Cli\Output\Components\Caret;
 use BlueFission\Behavioral\Behaviors\{Event, Action, Meta};
 use BlueFission\Behavioral\{IDispatcher, Dispatches};
