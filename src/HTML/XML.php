@@ -143,7 +143,7 @@ class XML extends Obj {
 	 *
 	 * @return void
 	 */
-		public function dataHandler($parser, $data = null) {
+	public function dataHandler($parser, $data = null) {
 		$content = trim((string)$data);
 		if ($content === '') {
 			return;
@@ -169,7 +169,7 @@ class XML extends Obj {
 	 *
 	 * @return void
 	 */
-		public function endHandler($parser, $name = null) {
+	public function endHandler($parser, $name = null) {
 		if ($this->_data->size() <= 1) {
 			return;
 		}
@@ -189,22 +189,41 @@ class XML extends Obj {
 	 * @param integer $indent
 	 * @return string
 	 */
-	public function buildXML($data = null, $indent = 0) {
+		public function buildXML($data = null, $indent = 0) {
+		if ($data instanceof Arr) {
+			$data = $data->toArray();
+		} elseif ($data === null) {
+			$data = $this->_data->toArray();
+		}
+
 		$xml = '';
-		$tabs = "";
-		for ($i=0; $i<$indent; $i++) $tabs .= "\t";
-		//if (!is_array($data)) $data = Arr::toArray($data);
-		if (is_array($data)) {
-			foreach($data as $b=>$a) {
-				if (!Arr::isAssoc($a)) {
-					$xml .= $this->buildXML($a, $indent);
-				} else {
-					$attribs = '';
-					if (Arr::isAssoc($a['attributes'])) foreach($a['attributes'] as $c=>$d) $attribs .= " $c=\"$d\"";
-					$xml .= "$tabs<" . $a['name'] . "" . $attribs . ">" . ((count($a['child']) > 0) ? "\n" . $this->buildXML($a['child'], ++$indent) . "\n$tabs" : $a['content']) . "</" . $a['name'] . ">\n";
-				}
+		$tabs = str_repeat("\t", max(0, (int)$indent));
+		if (!is_array($data)) {
+			return $xml;
+		}
+
+		foreach ($data as $node) {
+			if (!is_array($node) || !isset($node['name'])) {
+				continue;
+			}
+
+			$attributes = '';
+			foreach (($node['attributes'] ?? []) as $key => $value) {
+				$attributes .= ' ' . $key . '="' . htmlspecialchars((string)$value, ENT_QUOTES | ENT_XML1) . '"';
+			}
+
+			$children = $node['child'] ?? [];
+			if (!empty($children)) {
+				$xml .= $tabs . '<' . $node['name'] . $attributes . ">" . PHP_EOL
+					. $this->buildXML($children, $indent + 1)
+					. $tabs . '</' . $node['name'] . '>' . PHP_EOL;
+			} else {
+				$content = htmlspecialchars((string)($node['content'] ?? ''), ENT_NOQUOTES | ENT_XML1);
+				$xml .= $tabs . '<' . $node['name'] . $attributes . '>' . $content
+					. '</' . $node['name'] . '>' . PHP_EOL;
 			}
 		}
+
 		return $xml;
 	}
 
