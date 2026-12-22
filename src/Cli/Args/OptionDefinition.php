@@ -2,7 +2,7 @@
 
 namespace BlueFission\Cli\Args;
 
-use BlueFission\{Arr, Flag, Obj, Str, DataTypes};
+use BlueFission\{Arr, Obj, Str, DataTypes};
 use BlueFission\Behavioral\{IConfigurable, Configurable};
 use BlueFission\DevElation as Dev;
 
@@ -37,17 +37,19 @@ class OptionDefinition extends Obj implements IConfigurable
 
         $name = Dev::apply('_in', $name);
         $config = Dev::apply('_in', $config);
-
         $this->initializeConfigurable($config);
 
-        $data = Arr::make($this->data());
+        $short = $config['short'] ?? [];
+        $short = is_string($short) ? ($short === '' ? [] : [$short]) : (array)$short;
+        $aliases = $config['aliases'] ?? [];
+        $aliases = is_string($aliases) ? ($aliases === '' ? [] : [$aliases]) : (array)$aliases;
 
         $this->assign([
-            'name' => Str::make($data['name'])->trim()->val(),
-            'short' => $short ?? [],
-            'default' => $data->hasKey('default') ? $data['default'] : null,
-            'description' => $data->hasKey('description') ? (string)$data['description'] : '',
-            'aliases' => $aliases ?? [],
+            'name' => Str::make($name)->trim()->val(),
+            'short' => array_values($short),
+            'default' => $config['default'] ?? null,
+            'description' => (string)($config['description'] ?? ''),
+            'aliases' => array_values($aliases),
         ]);
 
         Dev::do('_after', [$this]);
@@ -61,12 +63,12 @@ class OptionDefinition extends Obj implements IConfigurable
     public function short(): array
     {
         $value = $this->field('short');
-        return Arr::is($value) ? $value : [];
+        return is_array($value) ? $value : [];
     }
 
     public function type(): string
     {
-        return (string)$this->field('type');
+        return (string)$this->config('type');
     }
 
     public function defaultValue()
@@ -76,17 +78,17 @@ class OptionDefinition extends Obj implements IConfigurable
 
     public function required(): bool
     {
-        return (bool)$this->field('required');
+        return (bool)$this->config('required');
     }
 
     public function repeatable(): bool
     {
-        return (bool)$this->field('repeatable');
+        return (bool)$this->config('repeatable');
     }
 
     public function env(): string
     {
-        return (string)$this->field('env');
+        return (string)$this->config('env');
     }
 
     public function description(): string
@@ -97,6 +99,6 @@ class OptionDefinition extends Obj implements IConfigurable
     public function aliases(): array
     {
         $value = $this->field('aliases');
-        return Arr::is($value) ? $value : [];
+        return is_array($value) ? $value : [];
     }
 }
