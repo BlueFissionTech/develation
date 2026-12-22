@@ -13,20 +13,28 @@ class CommandSuggester implements IPromptHinter, IPromptCompleter
 
     public function hint(string $input): string
     {
-        $match = $this->matchingCommand($input);
+        $normalized = $this->normalize($input);
+        $match = $this->matchingCommand($normalized);
 
-        if ($match === null || strlen($match) <= strlen($input)) {
+        if ($match === null || strlen($match) <= strlen($normalized)) {
             return '';
         }
 
-        return substr($match, strlen($input));
+        $suffix = substr($match, strlen($normalized));
+
+        return preg_match('/\\s$/', $input) ? ltrim($suffix) : $suffix;
     }
 
     public function complete(string $input): string
     {
-        $match = $this->matchingCommand($input);
+        $normalized = $this->normalize($input);
+        $match = $this->matchingCommand($normalized);
 
-        if ($match === null || $match === $input) {
+        if ($match === null) {
+            return $input;
+        }
+
+        if (trim($input) === $match && preg_match('/\\s$/', $input)) {
             return $input;
         }
 
@@ -35,8 +43,6 @@ class CommandSuggester implements IPromptHinter, IPromptCompleter
 
     protected function matchingCommand(string $input): ?string
     {
-        $input = trim(preg_replace('/\s+/', ' ', $input) ?? '');
-
         if ($input === '') {
             return null;
         }
@@ -50,5 +56,10 @@ class CommandSuggester implements IPromptHinter, IPromptCompleter
         }
 
         return count($matches) === 1 ? $matches[0] : null;
+    }
+
+    protected function normalize(string $input): string
+    {
+        return trim(preg_replace('/\\s+/', ' ', $input) ?? '');
     }
 }
