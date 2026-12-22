@@ -17,56 +17,104 @@ use BlueFission\Data\FileSystem;
 use BlueFission\Data\IData;
 
 if (!function_exists('val')) {
-    function val(mixed $value = null): Val { return Val::make($value); }
+    function val(mixed $value = null): Val
+    {
+        return Val::make($value);
+    }
 }
+
 if (!function_exists('str')) {
-    function str(mixed $value = null): Str { return Str::make($value); }
+    function str(mixed $value = null): Str
+    {
+        return Str::make($value);
+    }
 }
+
 if (!function_exists('arr')) {
-    function arr(mixed $value = null): Arr { return Arr::make($value); }
+    function arr(mixed $value = null): Arr
+    {
+        return Arr::make($value);
+    }
 }
+
 if (!function_exists('num')) {
-    function num(mixed $value = null): Num { return Num::make($value); }
+    function num(mixed $value = null): Num
+    {
+        return Num::make($value);
+    }
 }
+
 if (!function_exists('flag')) {
-    function flag(mixed $value = null): Flag { return Flag::make($value); }
+    function flag(mixed $value = null): Flag
+    {
+        return Flag::make($value);
+    }
 }
+
 if (!function_exists('func')) {
-    function func(mixed $value = null): Func { return Func::make($value); }
+    function func(mixed $value = null): Func
+    {
+        return Func::make($value);
+    }
 }
+
 if (!function_exists('ref')) {
-    function ref(mixed $value = null): Ref { return Ref::make($value); }
+    function ref(mixed $value = null): Ref
+    {
+        return Ref::make($value);
+    }
 }
+
 if (!function_exists('inst')) {
-    function inst(mixed $value = null): Inst { return Inst::make($value); }
+    function inst(mixed $value = null): Inst
+    {
+        return Inst::make($value);
+    }
 }
 
 if (!function_exists('obj')) {
     function obj(array|object|null $data = null, array $types = []): Obj
     {
-        $values = is_object($data) ? get_object_vars($data) : ($data ?? []);
-
-        return new class($values, $types) extends Obj {
-            public function __construct(array $data = [], array $types = [])
+        return new class($data, $types) extends Obj {
+            public function __construct(array|object|null $data = null, array $types = [])
             {
-                parent::__construct(data: $data, types: $types);
+                parent::__construct(
+                    data: is_object($data) ? get_object_vars($data) : ($data ?? []),
+                    types: $types
+                );
             }
         };
     }
 }
 
 if (!function_exists('collect')) {
-    function collect(mixed $value = null): Collection { return new Collection($value); }
+    function collect(mixed $value = null): Collection
+    {
+        return new Collection($value);
+    }
 }
+
 if (!function_exists('datetime')) {
-    function datetime(mixed $value = null): Date { return Date::make($value); }
+    function datetime(mixed $value = null): Date
+    {
+        return Date::make($value);
+    }
 }
+
 if (!function_exists('filesystem')) {
-    function filesystem(mixed $config = null): FileSystem { return new FileSystem($config); }
+    function filesystem(mixed $config = null): FileSystem
+    {
+        return new FileSystem($config);
+    }
 }
+
 if (!function_exists('doc')) {
-    function doc(): File { return new File(); }
+    function doc(): File
+    {
+        return new File();
+    }
 }
+
 if (!function_exists('directory')) {
     function directory(?IData $storage = null): Directory
     {
