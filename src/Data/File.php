@@ -50,7 +50,7 @@ class File extends Hierarchical implements IDispatcher, IBlob
     public function __construct()
     {
         parent::__construct(); // Set up hierarchy
-        $this->__dispatchesConstruct(); // Initialize Dispatches trait
+        $this->initializeDispatches();
     }
 
 
