@@ -44,6 +44,7 @@ class Args extends Obj implements IConfigurable
                 'short' => ['h'],
                 'type' => 'bool',
                 'description' => 'Show help and exit.',
+                'default' => false,
             ]));
         }
     }
