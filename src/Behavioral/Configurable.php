@@ -91,7 +91,7 @@ trait Configurable
             if (!$this->is(State::READONLY)) {
                 $this->_config[$config] = $value;
             }
-        } elseif (Arr::is($config) && !$this->is(State::READONLY)) {
+        } elseif ((is_array($config) || $config instanceof Arr) && !$this->is(State::READONLY)) {
             $this->perform(State::CONFIGURING);
             $this->perform(State::BUSY);
             $values = $config instanceof Arr ? $config->val() : $config;
