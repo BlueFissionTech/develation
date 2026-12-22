@@ -18,9 +18,7 @@ class TextOutput implements IObj, IDrawable, IDispatcher
     use Traits\CanResize;
     use Traits\Collides;
     use Traits\CollidesChildren;
-    use Dispatches {
-        Dispatches::__construct as private initializeDispatches;
-    }
+    use Dispatches;
 
     protected int $_bufferSize;
     protected Arr $_lines;
