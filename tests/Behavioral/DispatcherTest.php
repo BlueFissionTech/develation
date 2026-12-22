@@ -20,6 +20,12 @@ class DispatcherTest extends \PHPUnit\Framework\TestCase
 	            use $traitName;
 	        };
 	    ");
+
+        if (method_exists($this->object, 'initializeBehaves')) {
+            $this->object->initializeBehaves();
+        } elseif (method_exists($this->object, 'initializeDispatches')) {
+            $this->object->initializeDispatches();
+        }
     }
 
 
@@ -94,6 +100,7 @@ class DispatcherTest extends \PHPUnit\Framework\TestCase
             use IPCDispatches;
         };
 
+        $object->initializeDispatches();
         $object->setIPC($ipc);
         $object->behavior('testBehavior', function () {
             echo 'local';
