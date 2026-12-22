@@ -58,7 +58,7 @@ class Text implements IDrawable, IObj, IDispatcher
     protected function calculateOverflow(): void
     {
         $width = $this->getWidth();
-        $lines = Str::split(wordwrap($this->_content(), $width, PHP_EOL, $width > 0 ? true : false), PHP_EOL);
+        $lines = Str::split(wordwrap($this->_content->val(), $width, PHP_EOL, $width > 0 ? true : false), PHP_EOL);
         $numLines = Arr::size($lines);
 
         if ( $numLines > $this->getHeight() ) {
