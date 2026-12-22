@@ -48,7 +48,7 @@ trait Configurable
     public function config($config = null, $value = null): mixed
     {
         if (Val::isNull($config)) {
-            return array_replace_recursive(
+            return $this->mergeConfiguration(
                 $this->_defaults ?? [],
                 $this->_config ?? []
             );
@@ -69,12 +69,34 @@ trait Configurable
 
             $this->perform(State::CONFIGURING);
             $this->perform(State::BUSY);
-            $this->_config = array_replace_recursive($this->_config ?? [], $values);
+            $this->_config = $this->mergeConfiguration($this->_config ?? [], $values);
             $this->halt(State::BUSY);
         }
 
         $this->perform(Event::CONFIGURED);
         return $this;
+    }
+
+    /**
+     * Merge associative configuration maps recursively while replacing list
+     * values as a unit. This lets callers intentionally clear a default list.
+     */
+    protected function mergeConfiguration(array $base, array $overrides): array
+    {
+        foreach ($overrides as $key => $value) {
+            if (
+                is_array($value)
+                && is_array($base[$key] ?? null)
+                && !array_is_list($value)
+                && !array_is_list($base[$key])
+            ) {
+                $base[$key] = $this->mergeConfiguration($base[$key], $value);
+            } else {
+                $base[$key] = $value;
+            }
+        }
+
+        return $base;
     }
 
     public function status($message = null): mixed
