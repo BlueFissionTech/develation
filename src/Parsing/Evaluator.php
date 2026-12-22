@@ -24,9 +24,7 @@ use BlueFission\DevElation as Dev;
 
 class Evaluator implements IDispatcher
 {
-    use Dispatches {
-        Dispatches::__construct as private __dispatchConstruct;
-    }
+    use Dispatches;
 
     protected Element $element;
     protected string $expression;
