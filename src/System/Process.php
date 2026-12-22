@@ -29,9 +29,7 @@ class Process implements IDispatcher
     public const STATUS_CLOSED = 'Process is closed.';
     public const STATUS_UNKNOWN = 'Process status unavailable.';
 
-    use Dispatches {
-        Dispatches::__construct as private __dConstruct;
-    }
+    use Dispatches;
 
     /**
      * The command to be executed
