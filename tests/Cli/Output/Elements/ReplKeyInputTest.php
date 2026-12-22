@@ -3,6 +3,8 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Stage;
+use BlueFission\Cli\Tools\CommandRegistry;
+use BlueFission\Cli\Tools\CommandSuggester;
 use BlueFission\Cli\Output\Components\REPL;
 use BlueFission\Cli\Output\Managers\DisplayManager;
 use BlueFission\Cli\Output\Support\IDisplayDriver;
@@ -52,15 +54,18 @@ final class ReplKeyInputTest extends TestCase
 
     public function testHintUpdatesOnInput(): void
     {
-        $this->markTestSkipped('Prompt hints are deferred until the consumer-controlled command registry is integrated.');
         $input = new SequenceInputSource(['list']);
         $console = $this->makeConsole($input);
         $repl = new REPL();
+        $suggester = new CommandSuggester(
+            (new CommandRegistry())->register('list all resources')
+        );
+        $repl->setPromptHinter($suggester);
         $console->addComponent($repl);
 
         $console->listen();
 
-        $this->assertNotSame('', $repl->hintValue());
+        $this->assertSame(' all resources', $repl->hintValue());
     }
 
     public function testHintRenderingDoesNotMutatePromptOrCursor(): void
@@ -83,16 +88,18 @@ final class ReplKeyInputTest extends TestCase
 
     public function testTabCompletesPromptBuffer(): void
     {
-        $this->markTestSkipped('Tab completion is deferred until the consumer-controlled command registry is integrated.');
         $input = new SequenceInputSource(['lis', "\t"]);
         $console = $this->makeConsole($input);
+        $console->setPromptCompleter(new CommandSuggester(
+            (new CommandRegistry())->register('list all resources')
+        ));
         $repl = new REPL();
         $console->addComponent($repl);
 
         $console->listen();
         $console->listen();
 
-        $this->assertSame('list ', $repl->inputValue());
+        $this->assertSame('list all resources ', $repl->inputValue());
     }
 
     public function testTabWithLongPromptDoesNotTriggerStringOffsetWarnings(): void
