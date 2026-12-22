@@ -11,9 +11,7 @@ use BlueFission\Behavioral\Behaviors\Event;
  */
 class Sock implements IDispatcher, IBehavioral, IConfigurable
 {
-    use Behaves {
-        Behaves::__construct as private initializeBehavioralRuntime;
-    } 
+    use Behaves;
     use Configurable;
 
     private const TRANSPORT_CLASSES = [
@@ -41,7 +39,7 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
      */
     public function __construct(int $port = 8080, array $config = [])
     {
-        $this->initializeBehavioralRuntime();
+        $this->initializeBehaves();
         $this->initializeConfigurable($config);
 
         $this->_port = $port;
