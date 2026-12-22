@@ -30,8 +30,6 @@ class Spinner extends Obj implements IConfigurable
 
     public function __construct(string $label = '', ?array $frames = null, int $intervalMs = 120, ?array $config = null)
     {
-        $this->initializeConfigurable($config);
-        $this->initializeAnsiColors();
         parent::__construct(
             data: [
                 'label' => '',
@@ -50,6 +48,8 @@ class Spinner extends Obj implements IConfigurable
                 'lastTick' => DataTypes::NUMBER,
             ]
         );
+        $this->initializeConfigurable($config);
+        $this->initializeAnsiColors();
 
         $label = Dev::apply('_in', $label);
         $frames = Dev::apply('_in', $frames) ?? BlockChars::frames();

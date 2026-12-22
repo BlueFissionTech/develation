@@ -21,16 +21,6 @@ class Credentials extends Obj
      */
     public const FAILED_PASSWORD_EMPTY = 'Password cannot be empty';
 
-    /**
-     * The data containing the username and password
-     *
-     * @var array
-     */
-    protected $_data = [
-        'username' => '',
-        'password' => '',
-    ];
-
     public function __construct()
     {
         parent::__construct(data: [

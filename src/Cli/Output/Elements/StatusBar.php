@@ -44,8 +44,6 @@ class StatusBar extends Obj implements IConfigurable, IRenderable
 
     public function __construct(?array $config = null)
     {
-        $this->initializeConfigurable($config);
-        $this->initializeAnsiColors();
         parent::__construct(
             data: [
                 'items' => [],
@@ -59,6 +57,8 @@ class StatusBar extends Obj implements IConfigurable, IRenderable
                 'width' => DataTypes::INTEGER,
             ]
         );
+        $this->initializeConfigurable($config);
+        $this->initializeAnsiColors();
         if ($config !== null) { $this->config($config); }
     }
 

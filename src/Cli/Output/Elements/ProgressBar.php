@@ -32,8 +32,6 @@ class ProgressBar extends Obj implements IConfigurable
 
     public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, ?array $config = null)
     {
-        $this->initializeConfigurable($config);
-        $this->initializeAnsiColors();
         parent::__construct(
             data: [
                 'total' => 0,
@@ -58,6 +56,8 @@ class ProgressBar extends Obj implements IConfigurable
                 'showCount' => DataTypes::BOOLEAN,
             ]
         );
+        $this->initializeConfigurable($config);
+        $this->initializeAnsiColors();
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);

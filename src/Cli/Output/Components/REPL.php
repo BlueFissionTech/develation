@@ -11,7 +11,9 @@ use BlueFission\Cli\Tools\Suggester;
 
 class REPL implements IObj, IDrawable, IDispatcher
 {
-    use Dispatches;
+    use Dispatches {
+        Dispatches::__construct as private initializeDispatches;
+    }
 
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;
@@ -30,6 +32,7 @@ class REPL implements IObj, IDrawable, IDispatcher
 
     public function __construct(string|Str|Drawable $content = '', int $bufferSize = 1024)
     {
+        $this->initializeDispatches();
         $this->__componentConstruct(0, 0, 80, 24, '', 0);
         $this->_textOutput = new TextOutput(0, 0, $this->getWidth(), $this->getHeight() - 1, $bufferSize);
         $this->_prompt = new Prompt(0, $this->getHeight() - 1, $this->getWidth(), '', 1, true);

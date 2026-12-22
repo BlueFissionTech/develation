@@ -62,9 +62,9 @@ class Panel extends Obj implements IRenderable, IConfigurable
 
     public function __construct(mixed $content = null, ?array $config = null)
     {
+        parent::__construct();
         $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
-        parent::__construct();
 
         $this->_content = new Str($content);
     }

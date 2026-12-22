@@ -38,8 +38,6 @@ class Menu extends Obj implements IConfigurable
     
     public function __construct(array $items = [], array $config = [])
     {
-        $this->initializeConfigurable($config);
-        $this->initializeAnsiColors();
         parent::__construct(
             data: [
                 'items' => [],
@@ -48,6 +46,8 @@ class Menu extends Obj implements IConfigurable
                 'items' => DataTypes::ARRAY,
             ]
         );
+        $this->initializeConfigurable($config);
+        $this->initializeAnsiColors();
 
         foreach ($items as $item) {
             $this->addItem($item);

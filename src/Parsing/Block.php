@@ -51,7 +51,7 @@ class Block extends Obj {
                 'vars' => [],
                 'index' => [],
             ],
-            type: [
+            types: [
                 'vars' => DataTypes::ARRAY,
                 'index' => DataTypes::ARRAY,
             ],

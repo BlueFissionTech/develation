@@ -39,8 +39,6 @@ class Meter extends Obj implements IConfigurable
         ?string $boundaryChar = null,
         ?array $config = null
     ) {
-        $this->initializeConfigurable($config);
-        $this->initializeAnsiColors();
         parent::__construct(
             data: [
                 'total' => 100,
@@ -67,6 +65,8 @@ class Meter extends Obj implements IConfigurable
                 'showCount' => DataTypes::BOOLEAN,
             ]
         );
+        $this->initializeConfigurable($config);
+        $this->initializeAnsiColors();
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);

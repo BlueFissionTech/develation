@@ -18,7 +18,9 @@ class TextOutput implements IObj, IDrawable, IDispatcher
     use Traits\CanResize;
     use Traits\Collides;
     use Traits\CollidesChildren;
-    use Dispatches;
+    use Dispatches {
+        Dispatches::__construct as private initializeDispatches;
+    }
 
     protected int $_bufferSize;
     protected Arr $_lines;
@@ -27,6 +29,7 @@ class TextOutput implements IObj, IDrawable, IDispatcher
 
     public function __construct(int $x = 0, int $y = 0, int $width = 80, int $height = 24, int $bufferSize = 1024, int $zIndex = 0)
     {
+        $this->initializeDispatches();
         $this->__componentConstruct($x, $y, $width, $height, '', $zIndex);
         $this->_bufferSize = $bufferSize;
         $this->_lines = Arr::make();

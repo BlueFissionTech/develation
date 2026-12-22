@@ -7,10 +7,11 @@ use BlueFission\Cli\Output\Components\IDrawable;
 use BlueFission\Cli\Output\IRenderable;
 use BlueFission\Collections\Collection;
 use BlueFission\Cli\Stage;
-use BlueFission\{Str, Num, Arr, DataTypes, HasProperties};
+use BlueFission\{Str, Num, Arr, DataTypes, HasProperties, HasPropertyState};
 
 trait Drawable
 {
+    use HasPropertyState;
     use HasProperties;
 
     protected Str $_content;

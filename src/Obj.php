@@ -18,19 +18,13 @@ use BlueFission\Behavioral\IBehavioral;
  */
 class Obj implements IObj, IDispatcher, IBehavioral
 {
+    use HasPropertyState;
     use HasProperties;
 
     use Behaves {
         Behaves::__construct as private initializeBehavioralRuntime;
     }
 
-    protected Arr|array $_data = [];
-    protected array $_types = [];
-    protected string $_type = '';
-    protected bool $_exposeValueObject = false;
-    protected bool $_lockDataType = false;
-    protected bool $_immutable = false;
-    protected array $_nullableFields = [];
 
     /**
      * @var array<string, mixed> initial values for the object unless otherwise passed through $data
