@@ -53,6 +53,8 @@ class BehaviorLifecyclePatternTest extends TestCase
             }
         };
 
+        $runner->initializeBehaves();
+
         $trace = [];
         $record = function ($behavior, $meta = null) use (&$trace): void {
             $data = $meta instanceof Meta ? $meta->data : [];
