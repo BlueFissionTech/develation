@@ -60,4 +60,23 @@ final class CommandSuggesterTest extends TestCase
 
         $this->assertSame('help ', $suggester->complete('hel'));
     }
+    public function testHintAccountsForAlreadyTypedWordSeparator(): void
+    {
+        $suggester = new CommandSuggester(
+            (new CommandRegistry())->register('list all resources')
+        );
+
+        $this->assertSame('all resources', $suggester->hint('list '));
+    }
+
+    public function testCompletingAnExactCommandAddsArgumentSpacingOnce(): void
+    {
+        $suggester = new CommandSuggester(
+            (new CommandRegistry())->register('list all resources')
+        );
+
+        $this->assertSame('list all resources ', $suggester->complete('list all resources'));
+        $this->assertSame('list all resources ', $suggester->complete('list all resources '));
+    }
+
 }
