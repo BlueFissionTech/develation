@@ -33,32 +33,52 @@ trait Dispatches
     protected $_handlers;
 
     /**
-     * Constructor of the Dispatches class
-     *
-     * @param HandlerCollection $handlers Optional collection of handlers to add to the Dispatches object
+     * Whether dispatcher collections have been initialized.
      */
-    public function __construct(HandlerCollection $handlers = null)
-    {
-        $this->_behaviors = new BehaviorCollection();
+    protected bool $_dispatchesInitialized = false;
 
-        if ($handlers) {
-            $this->_handlers = $handlers;
-        } else {
-            $this->_handlers = new HandlerCollection();
+    /**
+     * Whether dispatcher finalization has already occurred.
+     */
+    protected bool $_dispatchesFinalized = false;
+
+    /**
+     * Initialize dispatcher capabilities.
+     *
+     * Lifecycle timing belongs to the consuming object. This method only
+     * prepares the collections; it does not emit LOAD.
+     */
+    public function initializeDispatches(?HandlerCollection $handlers = null): static
+    {
+        if ($this->_dispatchesInitialized) {
+            return $this;
         }
 
-        $this->trigger(Event::LOAD);
+        $this->_behaviors = new BehaviorCollection();
+        $this->_handlers = $handlers ?? new HandlerCollection();
+        $this->_dispatchesInitialized = true;
+        $this->_dispatchesFinalized = false;
+
+        return $this;
     }
 
     /**
-     * Destructor of the Dispatches class
+     * Finalize dispatcher capabilities exactly once.
+     *
+     * Hosts should call this from their own explicit shutdown lifecycle.
      */
-    public function __destruct()
+    public function finalizeDispatches(): static
     {
-        if ($this->_behaviors) {
-            $this->trigger(Event::UNLOAD);
+        if (!$this->_dispatchesInitialized || $this->_dispatchesFinalized) {
+            return $this;
         }
+
+        $this->_dispatchesFinalized = true;
+        $this->trigger(Event::UNLOAD);
+
+        return $this;
     }
+
 
     /**
      * Adds a behavior to the behavior collection and creates a callback to trigger the behavior if specified.
