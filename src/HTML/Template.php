@@ -55,7 +55,7 @@ class Template extends Obj {
     /**
      * @var array $_default Default configuration for the Template class
      */
-    protected $_defaults = array(
+    protected $_defaults = [
         'file'=>'',
         'template_directory'=>'',
         'cache'=>true,
@@ -68,7 +68,7 @@ class Template extends Obj {
         'module_directory'=>'modules',
         'format'=>false,
         'eval'=>false,
-    );
+    ];
 
     /**
      * Template constructor.
