@@ -8,12 +8,26 @@ use BlueFission\Obj;
 use BlueFission\Net\HTTP;
 use BlueFission\Behavioral\Configurable;
 
+/**
+ * Class Table
+ *
+ * This class extends the Configurable class and outputs a standard HTML content box
+ *
+ * @package BlueFission\HTML
+ */
 class Table extends Obj
 {
     use Configurable;
 
+
+    /**
+     * @var array $_content Stores the content of the table
+     */
     protected $_content;
 
+    /**
+     * @var array $_default The default configuration options for the table
+     */
     protected $_defaults = [
         'columns' => '',
         'href' => '',
@@ -26,24 +40,41 @@ class Table extends Obj
         'document_dir' => 'documents/',
         'icon' => '',
         'truncate' => '',
-        'fields' => null,
+        'fields' => [],
     ];
 
+    /**
+     * Table constructor
+     *
+     * @param null $config Configuration options for the table
+     */
     public function __construct($config = null)
     {
         parent::__construct();
         $this->initializeConfigurable($config);
     }
 
+    /**
+     * Get or set the content of the table
+     *
+     * @param null $content The new content of the table
+     *
+     * @return mixed The content of the table
+     */
     public function content($content = null)
     {
         if (Val::isNotNull($content)) {
-            $this->_content = Arr::toArray($content);
+            $content = Arr::toArray($content);
+            $this->_content = $content;
         }
-
         return $this->_content;
     }
 
+    /**
+     * Render the HTML table
+     *
+     * @return string The HTML content of the table
+     */
     public function render(): string
     {
         $config = $this->config();
