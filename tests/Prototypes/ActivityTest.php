@@ -149,4 +149,9 @@ final class ActivityTest extends TestCase
 final class ActivityDispatcherFixture implements IDispatcher
 {
     use Behaves;
+
+    public function __construct()
+    {
+        $this->initializeBehaves();
+    }
 }
