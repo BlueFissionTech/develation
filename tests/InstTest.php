@@ -79,9 +79,10 @@ class InstTest extends TestCase
     {
         $value = (object)['name' => 'Ada'];
         $obj = new class extends Obj {
-            protected $_data = [];
-            protected $_types = ['payload' => DataTypes::OBJECT];
-            protected $_lockDataType = true;
+            public function __construct()
+            {
+                parent::__construct(data: [], types: ['payload' => DataTypes::OBJECT], lockDataType: true);
+            }
         };
 
         $obj->payload = $value;

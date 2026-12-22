@@ -103,7 +103,7 @@ class StatusBar extends Obj implements IConfigurable, IRenderable
     {
         Dev::do('_before', [$this, $width]);
         $items = Arr::make($this->arrayValue($this->field('items')));
-        $colors = $this->colorConfiguration();
+        $colors = $this->config('colors');
         $itemColors = is_array($colors['items'] ?? null) ? $colors['items'] : [];
         $spacer = (string)$this->field('spacer');
         $parts = [];
