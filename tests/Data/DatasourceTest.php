@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 class ConfiguredDatasourceProbe extends Datasource
 {
-    protected $_config = [
+    protected $_defaults = [
         'name' => '',
     ];
 }

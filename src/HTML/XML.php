@@ -34,9 +34,7 @@ class XML extends Obj {
 
 	private $_filename;
 	private $_parser;
-	protected $_data;
-	protected $_status;
-	protected $_config = [];
+	protected $_defaults = [];
 
 	const STATUS_SUCCESS = 'Success';
 	const STATUS_FAILED = 'Failed';
@@ -53,6 +51,7 @@ class XML extends Obj {
 	public function __construct($file = null) 
 	{
 		$this->initializeConfigurable($config);
+		parent::__construct();
 		$this->_parser = \xml_parser_create();
 		\xml_parser_set_option($this->_parser, XML_OPTION_CASE_FOLDING, true);
 		\xml_set_object($this->_parser, $this);

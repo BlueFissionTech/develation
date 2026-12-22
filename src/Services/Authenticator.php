@@ -21,13 +21,13 @@ use BlueFission\Data\Storage\Storage;
 class Authenticator extends Service
 {
     use Configurable;
-    
+
     /**
      * Default configuration values
      *
      * @var array
      */
-    protected $_config = [
+    protected $_defaults = [
         'session' => 'login',
         'users_table' => 'users',
         'login_attempts_table' => 'login_attempts',
@@ -38,18 +38,6 @@ class Authenticator extends Service
         'lockout_interval' => 600, // Seconds before the attempt counter resets.
         'duration' => 3600,
         'max_attempts' => 10,
-    ];
-
-    /**
-     * The user data
-     *
-     * @var array
-     */
-    protected $_data = [
-        'id' => '',
-        'username' => '',
-        'displayname' => '',
-        'remember' => '',
     ];
 
     /**
@@ -89,7 +77,14 @@ class Authenticator extends Service
     public function __construct(Storage $session, Storage $datasource, $config = null, ?Storage $loginAttempts = null)
     {
         $this->initializeConfigurable($config);
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'id' => '',
+                'username' => '',
+                'displayname' => '',
+                'remember' => '',
+            ]
+        );
         $this->_datasource = $datasource;
         $this->_loginAttempts = $loginAttempts;
 

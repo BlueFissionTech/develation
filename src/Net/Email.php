@@ -26,7 +26,7 @@ class Email extends Obj implements IConfigurable, IEmail
      * 
      * @var array
      */
-    protected $_config = [
+    protected $_defaults = [
         'sender' => '',
         'html'=>false,
         'eol' => "\r\n",
@@ -75,25 +75,6 @@ class Email extends Obj implements IConfigurable, IEmail
     const BCC = 'bcc';
 
     /**
-     * An array that stores the email data such as 'from', 'message', 'subject'.
-     * 
-     * @var array
-     */
-    protected $_data = [
-        'from'=>'',
-        'message'=>'',
-        'subject'=>'',
-        'additional'=>''
-    ];
-
-    protected $_types = [
-    	'from'=>DataTypes::STRING,
-		'message'=>DataTypes::STRING,
-		'subject'=>DataTypes::STRING,
-		'additional'=>DataTypes::STRING
-    ];
-
-    /**
      * Constructor function to initialize email data such as recipients, from, subject, message, cc, bcc, html, headers_r, additional and attachments.
      * 
      * @param string $recipient
@@ -110,7 +91,20 @@ class Email extends Obj implements IConfigurable, IEmail
     public function __construct($recipient = null, $from = null, $subject = null, $message = null, $cc = null, $bcc = null, $html = false, $headers_r = null, $additional = null, $attachments = null)
     {
 		$this->initializeConfigurable($config);
-		parent::__construct();
+		parent::__construct(
+			data: [
+		        'from'=>'',
+		        'message'=>'',
+		        'subject'=>'',
+		        'additional'=>''
+		    ],
+		    types: [
+		    	'from'=>DataTypes::STRING,
+				'message'=>DataTypes::STRING,
+				'subject'=>DataTypes::STRING,
+				'additional'=>DataTypes::STRING
+		    ]
+		);
 
 		$this->_config = Arr::make($this->_config);
 		$this->_headers = Arr::make();

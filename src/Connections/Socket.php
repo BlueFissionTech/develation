@@ -31,9 +31,9 @@ class Socket extends Connection implements IConfigurable
      */
     protected $_result;
     /**
-     * @var array $_config The configuration data
+     * @var array $_defaults The configuration data
      */
-    protected $_config = [
+    protected $_defaults = [
         'target' => '',
         'port' => '8080',
         'method' => 'GET',
@@ -47,22 +47,7 @@ class Socket extends Connection implements IConfigurable
      * @var string $url The URL for the query
      */
     private $_url;
-
-    /**
-     * Constructor for the Socket class
-     *
-     * If a config is provided, it will be passed to the config() method.
-     *
-     * @param string|array $config
-     */
-    public function __construct($config = '')
-    {
-        parent::__construct();
-        if (Arr::is($config)) {
-            $this->config($config);
-        }
-    }
-
+    
     /**
      * Method to open the socket connection
      *

@@ -18,7 +18,7 @@ class ConfigurableTest extends BehavioralTest
 	        return new class extends BlueFission\Obj {
 	            use $traitName;
 
-	            protected \$_config = [];
+	            protected array \$_defaults = [];
 	        };
 	    ");
         $this->object->initializeConfigurable();
@@ -151,8 +151,8 @@ class ConfigurableTest extends BehavioralTest
         $object = new class extends Obj implements \BlueFission\Behavioral\IDispatcher {
             use Configurable;
 
-            protected $_config = [];
-            protected $_types = [
+            protected array $_defaults = [];
+            protected array $_types = [
                 'flag' => DataTypes::BOOLEAN,
                 'count' => DataTypes::NUMBER,
                 'name' => DataTypes::STRING,

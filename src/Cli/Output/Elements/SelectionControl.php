@@ -22,27 +22,26 @@ abstract class SelectionControl extends Obj implements IConfigurable
 {
     use Configurable;
 
-    protected $_config = [
+    protected $_defaults = [
         'unicode' => null,
         'color' => null,
         'selected_color' => null,
         'spacing' => ' ',
     ];
 
-    protected $_data = [
-        'label' => '',
-        'selected' => false,
-    ];
-
-    protected $_types = [
-        'label' => DataTypes::STRING,
-        'selected' => DataTypes::BOOLEAN,
-    ];
-
     public function __construct(string $label = '', bool $selected = false, array $config = [])
     {
         $this->initializeConfigurable($config);
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'label' => '',
+                'selected' => false,
+            ],
+            types: [
+                'label' => DataTypes::STRING,
+                'selected' => DataTypes::BOOLEAN,
+            ]
+        );
 
         $this->setLabel($label);
         $this->setSelected($selected);

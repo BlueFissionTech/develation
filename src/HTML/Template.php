@@ -53,9 +53,9 @@ class Template extends Obj {
 
     private $_conditions;
     /**
-     * @var array $_config Default configuration for the Template class
+     * @var array $_default Default configuration for the Template class
      */
-    protected $_config = array(
+    protected $_default = array(
         'file'=>'',
         'template_directory'=>'',
         'cache'=>true,

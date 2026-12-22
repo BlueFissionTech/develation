@@ -36,7 +36,7 @@ class MongoLink extends Connection
 
     private ?array $_dataset = null;
 
-    protected $_config = [
+    protected $_default = [
         'target' => 'localhost',
         'port' => 27017,
         'username' => '',

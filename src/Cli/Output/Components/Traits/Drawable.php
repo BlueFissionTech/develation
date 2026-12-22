@@ -11,9 +11,7 @@ use BlueFission\{Str, Num, Arr, DataTypes, HasProperties};
 
 trait Drawable
 {
-    use HasProperties {
-        HasProperties::__construct as private __propertyConstruct;
-    }
+    use HasProperties;
 
     protected Str $_content;
     protected Arr $_renderedLines;
@@ -57,7 +55,7 @@ trait Drawable
         $this->_stage = null;
         $this->_parent = null;
 
-        $this->__propertyConstruct();
+        $this->initializeProperties();
 
         // Constrain positive-only numerical values
         $this->x->constraint(fn(&$v) => $v = $v < 0 ? 0 : $v);

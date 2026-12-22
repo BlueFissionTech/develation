@@ -32,7 +32,7 @@ class Table extends Obj implements IConfigurable
      *
      * Colors are semantic settings resolved through UsesAnsiColors.
      */
-    protected $_config = [
+    protected $_defaults = [
         'columns' => '',
         'headers' => [],
         'title' => '',

@@ -33,7 +33,7 @@ class MySQLLink extends Connection implements IConfigurable
     private $_last_row;
 
     // property to store the configuration
-    protected $_config = [
+    protected $_defaults = [
         'target' => 'localhost',
         'username' => '',
         'password' => '',

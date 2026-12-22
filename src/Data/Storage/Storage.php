@@ -37,6 +37,11 @@ class Storage extends Data implements IData
 	 * @var array The configuration data for the storage
 	 */
 	protected $_config = [];
+	
+	/**
+	 * @var array The configuration data for the storage
+	 */
+	protected $_defaults = [];
 
 	/**
 	 * @var string A constant string indicating a successful operation
@@ -67,19 +72,6 @@ class Storage extends Data implements IData
 	 * @var string A constant string indicating the location field of the storage
 	 */
 	const PATH_FIELD = 'location';
-	
-	/**
-	 * Storage constructor.
-	 * 
-	 * @param array|null $config The configuration data for the storage
-	 */
-	public function __construct( $config = null )
-	{
-		parent::__construct();
-		if (Arr::is($config)) {
-			$this->config($config);
-		}
-	} 
 	
 	/**
 	 * Method for initializing the storage

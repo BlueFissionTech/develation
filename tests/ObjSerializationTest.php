@@ -3,6 +3,7 @@
 namespace BlueFission\Tests;
 
 use BlueFission\Obj;
+use BlueFission\DataTypes;
 use BlueFission\Behavioral\Behaviors\Event;
 use PHPUnit\Framework\TestCase;
 
@@ -29,13 +30,13 @@ class ObjSerializationTest extends TestCase
     {
         $restored = (new \ReflectionClass(Obj::class))->newInstanceWithoutConstructor();
         $restored->__unserialize([
-            '_data' => ['name' => 'Legacy', 'count' => 7],
-            '_types' => ['count' => DataTypes::NUMBER],
-            '_type' => 'LegacyRecord',
-            '_exposeValueObject' => false,
-            '_lockDataType' => true,
-            '_immutable' => false,
-            '_nullableFields' => [],
+            'data' => ['name' => 'Legacy', 'count' => 7],
+            'types' => ['count' => DataTypes::NUMBER],
+            'type' => 'LegacyRecord',
+            'exposeValueObject' => false,
+            'lockDataType' => true,
+            'immutable' => false,
+            'nullableFields' => [],
         ]);
 
         $this->assertSame('Legacy', $restored->field('name'));

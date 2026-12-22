@@ -24,9 +24,9 @@ use BlueFission\Behavioral\Behaviors\Meta;
 class Stream extends Connection implements IConfigurable
 {
     /**
-     * @var array $_config Configuration options for the stream connection
+     * @var array $_defaults Configuration options for the stream connection
      */
-    protected $_config = [
+    protected $_defaults = [
         'target' => '',  // target URL for the stream connection
         'wrapper' => 'http', // wrapper for the stream context
         'method' => 'GET',  // HTTP method for the stream connection
@@ -40,16 +40,6 @@ class Stream extends Connection implements IConfigurable
      * @var null
      */
     private $_handle = null;
-
-    /**
-     * Stream constructor.
-     *
-     * @param mixed|null $config Configuration options for the stream connection
-     */
-    public function __construct($config = null)
-    {
-        parent::__construct($config);
-    }
 
     /**
      * Opens a stream connection.

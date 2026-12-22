@@ -23,21 +23,20 @@ class Console extends Obj
 {
     protected Prompt $_prompt;
 
-    protected $_data = [
-        'supportsColors' => null,
-        'outputHandler' => null,
-        'inputHandler' => null,
-        'lastOutput' => '',
-    ];
-
-    protected $_types = [
-        'supportsColors' => DataTypes::BOOLEAN,
-        'lastOutput' => DataTypes::STRING,
-    ];
-
     public function __construct($config = null)
     {
-        parent::__construct();
+        parent::__construct(
+            data:  [
+                'supportsColors' => null,
+                'outputHandler' => null,
+                'inputHandler' => null,
+                'lastOutput' => '',
+            ],
+            types: [
+                'supportsColors' => DataTypes::BOOLEAN,
+                'lastOutput' => DataTypes::STRING,
+            ]
+        );
 
         $this->_prompt = new Prompt();
 

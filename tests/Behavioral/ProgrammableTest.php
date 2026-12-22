@@ -52,7 +52,7 @@ class ProgrammableTest extends ConfigurableTest
 
 
         $this->object->testMethod = function () {
-            return count($this->_data);
+            return count($this->_data->toArray());
         };
 
         $number = $this->object->testMethod();

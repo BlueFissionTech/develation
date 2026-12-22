@@ -35,19 +35,20 @@ class Response extends Obj
      */
     protected $_message;
 
-    /**
-     * Data to be included in the HTTP response
-     *
-     * @var array
-     */
-    protected $_data = [
-        'id' => '',
-        'list' => '',
-        'data' => '',
-        'children' => '',
-        'status' => '',
-        'info' => '',
-    ];
+
+    public function __construct()
+    {
+        parent::__construct(
+            data: [
+                'id' => '',
+                'list' => '',
+                'data' => '',
+                'children' => '',
+                'status' => '',
+                'info' => '',
+            ]
+        );
+    }
 
     /**
      * Fill the Response object with values from an input array.

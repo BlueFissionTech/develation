@@ -20,26 +20,25 @@ class Working extends Obj
 
     protected Spinner $_spinner;
 
-    protected $_data = [
-        'label' => '',
-        'frames' => [],
-        'intervalMs' => 120,
-        'running' => false,
-        'lastOutput' => '',
-        'outputHandler' => null,
-    ];
-
-    protected $_types = [
-        'label' => DataTypes::STRING,
-        'frames' => DataTypes::ARRAY,
-        'intervalMs' => DataTypes::INTEGER,
-        'running' => DataTypes::BOOLEAN,
-        'lastOutput' => DataTypes::STRING,
-    ];
-
     public function __construct(string $label = '', ?array $frames = null, int $intervalMs = 120, ?callable $outputHandler = null)
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'label' => '',
+                'frames' => [],
+                'intervalMs' => 120,
+                'running' => false,
+                'lastOutput' => '',
+                'outputHandler' => null,
+            ],
+            types: [
+                'label' => DataTypes::STRING,
+                'frames' => DataTypes::ARRAY,
+                'intervalMs' => DataTypes::INTEGER,
+                'running' => DataTypes::BOOLEAN,
+                'lastOutput' => DataTypes::STRING,
+            ]
+        );
 
         $label = Dev::apply('_in', $label);
         $frames = Dev::apply('_in', $frames) ?? BlockChars::frames();

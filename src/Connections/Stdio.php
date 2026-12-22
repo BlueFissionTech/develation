@@ -27,23 +27,10 @@ class Stdio extends Connection implements IConfigurable
      *
      * @var array
      */
-    protected $_config = [
+    protected $_defaults = [
         'target' => null,
         'output' => null,
     ];
-
-    /**
-     * Constructor that sets the configuration data.
-     *
-     * @param array|null $config Configuration data.
-     */
-    public function __construct($config = null)
-    {
-        parent::__construct();
-        if (Arr::is($config)) {
-            $this->config($config);
-        }
-    }
 
     /**
      * Read request/body input without using stream_select().

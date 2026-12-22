@@ -14,19 +14,18 @@ use BlueFission\DevElation as Dev;
 
 class Prompt extends Obj
 {
-    protected $_data = [
-        'lastPrompt' => '',
-        'lastResponse' => '',
-    ];
-
-    protected $_types = [
-        'lastPrompt' => DataTypes::STRING,
-        'lastResponse' => DataTypes::STRING,
-    ];
-
     public function __construct()
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'lastPrompt' => '',
+                'lastResponse' => '',
+            ],
+            types: [
+                'lastPrompt' => DataTypes::STRING,
+                'lastResponse' => DataTypes::STRING,
+            ],
+        );
 
         $this->behavior(new Action(Action::INPUT), function ($behavior, $args) {
             $meta = ($args instanceof Meta) ? $args : null;

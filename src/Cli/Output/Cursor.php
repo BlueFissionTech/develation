@@ -15,31 +15,22 @@ class Cursor extends Obj
 {
     use ManagesUtilityState;
 
-    /**
-     * @var bool
-     */
-    protected $_lockDataType = true;
-
-    /**
-     * @var bool
-     */
-    protected $_immutable = true;
-
-    protected $_data = [
-        'x' => 1,
-        'y' => 1,
-        'visible' => true,
-    ];
-
-    protected $_types = [
-        'x' => DataTypes::INTEGER,
-        'y' => DataTypes::INTEGER,
-        'visible' => DataTypes::BOOLEAN,
-    ];
-
     public function __construct(int $x = 1, int $y = 1, bool $visible = true)
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'x' => 1,
+                'y' => 1,
+                'visible' => true,
+            ],
+            types: [
+                'x' => DataTypes::INTEGER,
+                'y' => DataTypes::INTEGER,
+                'visible' => DataTypes::BOOLEAN,
+            ],
+            lockDataType: true,
+            immutable: true,
+        );
 
         $x = Dev::apply('_in', $x);
         $y = Dev::apply('_in', $y);

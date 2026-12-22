@@ -27,48 +27,48 @@ trait HasProperties
      */
     protected function initializeProperties(): void
     {
-        if ( !Val::is($this->types) ) {
-            $this->types = [];
-        } elseif ( Arr::is($this->types) ) {
-            $this->types = Arr::use()();
+        if ( !Val::is($this->_types) ) {
+            $this->_types = [];
+        } elseif ( Arr::is($this->_types) ) {
+            $this->_types = Arr::use()();
         }
 
         $declaredNullableFields = [];
-        if ( is_array($this->data) ) {
-            foreach ( $this->types as $field => $type ) {
-                if ( array_key_exists($field, $this->data) && $this->data[$field] === null ) {
+        if ( is_array($this->_data) ) {
+            foreach ( $this->_types as $field => $type ) {
+                if ( array_key_exists($field, $this->_data) && $this->_data[$field] === null ) {
                     $declaredNullableFields[$field] = true;
-                    $this->nullableFields[$field] = true;
+                    $this->_nullableFields[$field] = true;
                 }
             }
         }
 
-        if ( !Val::is($this->data) ) {
-            $this->data = new Arr();
-        } elseif ( Arr::is($this->data) ) {
-            $this->data = Arr::use();
+        if ( !Val::is($this->_data) ) {
+            $this->_data = new Arr();
+        } elseif ( Arr::is($this->_data) ) {
+            $this->_data = Arr::use();
         }
 
-        foreach ( $this->types as $field=>$type ) {
-            $item = Factory::make($type, $this->data[$field] ?? null);
+        foreach ( $this->_types as $field=>$type ) {
+            $item = Factory::make($type, $this->_data[$field] ?? null);
             if ( isset($declaredNullableFields[$field]) ) {
                 $item->clear();
                 $item->clearSnapshot()->snapshot();
             }
 
-            $this->data[$field] = $item;
-            $this->data->echo($item, [Event::CHANGE]);
+            $this->_data[$field] = $item;
+            $this->_data->echo($item, [Event::CHANGE]);
         }
 
         // Set boolean transformations flags once members are set
-        $this->immutable = Flag::make($this->immutable)->val();
-        $this->lockDataType = Flag::make($this->lockDataType)->val();
+        $this->_immutable = Flag::make($this->_immutable)->val();
+        $this->_lockDataType = Flag::make($this->_lockDataType)->val();
         
-        if ( !Val::is($this->type) || empty($this->type)) {
-            $this->type = get_class( $this );
+        if ( !Val::is($this->_type) || empty($this->_type)) {
+            $this->_type = get_class( $this );
         }
 
-        $this->echo($this->data, [Event::CHANGE]);
+        $this->echo($this->_data, [Event::CHANGE]);
         $this->trigger(Event::LOAD);
     }
 
@@ -82,44 +82,44 @@ trait HasProperties
     public function field(string $field, $value = null): mixed
     {
         if ( func_num_args() > 1 ) {
-			if ( $this->immutable ) {
+			if ( $this->_immutable ) {
                 $this->trigger(Event::EXCEPTION);
                 throw new \Exception("Cannot modify field: object is immutable");
             }
 			
-            if ( $this->lockDataType
-                && isset( $this->data[$field] )
-                && $this->data[$field] instanceof IVal ) {
-                if ( $this->data[$field]->isValid($value)
-                    || ($value === null && isset($this->nullableFields[$field])) ) {
+            if ( $this->_lockDataType
+                && isset( $this->_data[$field] )
+                && $this->_data[$field] instanceof IVal ) {
+                if ( $this->_data[$field]->isValid($value)
+                    || ($value === null && isset($this->_nullableFields[$field])) ) {
                     if ( Val::isNull($value) ) {
-                        $this->data[$field]->clear();
+                        $this->_data[$field]->clear();
                     } else {
-                        $this->data[$field]->val($value);
+                        $this->_data[$field]->val($value);
                     }
                 } else {
                     $this->trigger(Event::EXCEPTION);
                     throw new \Exception("Invalid value for field $field");
                 }
-            } elseif (isset( $this->data[$field] )
-                && $this->data[$field] instanceof IVal
-                && ($this->data[$field]->isValid($value)
-                    || ($value === null && isset($this->nullableFields[$field]))) ) {
+            } elseif (isset( $this->_data[$field] )
+                && $this->_data[$field] instanceof IVal
+                && ($this->_data[$field]->isValid($value)
+                    || ($value === null && isset($this->_nullableFields[$field]))) ) {
                 if ( Val::isNull($value) ) {
-                    $this->data[$field]->clear();
+                    $this->_data[$field]->clear();
                 } else {
-                    $this->data[$field]->val($value);
+                    $this->_data[$field]->val($value);
                 }
             } else {
-                $this->data[$field] = $value;
+                $this->_data[$field] = $value;
             }
 
             return $this;
         } else {
-            $value = $this->data[$field] ?? null;
+            $value = $this->_data[$field] ?? null;
             if ( $value instanceof IVal ) {
-                $value = $this->exposeValueObject
-                    ? ($this->immutable ? $value->copy() : $value)
+                $value = $this->_exposeValueObject
+                    ? ($this->_immutable ? $value->copy() : $value)
                     : $value->val();
             }
         }
@@ -128,17 +128,17 @@ trait HasProperties
 
     protected function addField($name, $default = null, $type = null): IObj
     {
-        if (!isset($this->data[$name])) {
-            $this->data[$name] = $default;
+        if (!isset($this->_data[$name])) {
+            $this->_data[$name] = $default;
 
             if (Val::is($type)) {
-                $this->types[$name] = $type;
+                $this->_types[$name] = $type;
             }
         } else {
             $this->trigger(Event::EXCEPTION, new Meta(
                 when: Event::EXCEPTION,
                 info: 'Cannot add field: field name already exists.',
-                data: [$this->data->keys(), $name],
+                data: [$this->_data->keys(), $name],
                 src: $this
             ));
             throw new \Exception("Cannot add field: field name already exists.");
@@ -149,13 +149,13 @@ trait HasProperties
 
     protected function updateField($name, $type): IObj
     {
-        if (isset($this->data[$name])) {
-            $this->types[$name] = $type;
+        if (isset($this->_data[$name])) {
+            $this->_types[$name] = $type;
         } else {
             $this->trigger(Event::EXCEPTION, new Meta(
                 when: Event::EXCEPTION,
                 info: 'Cannot update field: field name doesn\'t exists.',
-                data: [$this->data->keys(), $name],
+                data: [$this->_data->keys(), $name],
                 src: $this
             ));
             throw new \Exception("Cannot update field: field name doesn\'t exists.");
@@ -166,7 +166,7 @@ trait HasProperties
 
     protected function addOrUpdateField($name, $default = null, $type = null): IObj
     {
-        if (!isset($this->data[$name])) {
+        if (!isset($this->_data[$name])) {
             return $this->addField($name, $default, $type);
         } else {
             return $this->updateField($name, $type);
@@ -180,12 +180,12 @@ trait HasProperties
      */
     public function constraint( callable $callable ): IObj
     {
-        if ( $this->immutable ) {
+        if ( $this->_immutable ) {
             $this->trigger(Event::EXCEPTION);
             throw new \Exception("Cannot constrain: object is immutable");
         }
 
-        $this->data->constraint( $callable );
+        $this->_data->constraint( $callable );
 
         return $this;
     }
@@ -198,7 +198,7 @@ trait HasProperties
      */
     public function exposeValueObject( bool $expose = true ): IObj
     {
-        $this->exposeValueObject = $expose;
+        $this->_exposeValueObject = $expose;
 
         return $this;
     }
@@ -210,7 +210,7 @@ trait HasProperties
      */
     public function isImmutable(): bool
     {
-        return $this->immutable;
+        return $this->_immutable;
     }
 
     /**
@@ -219,17 +219,17 @@ trait HasProperties
      */
     public function clear(): IObj
     {
-        if ( $this->immutable ) {
+        if ( $this->_immutable ) {
             $this->trigger(Event::EXCEPTION);
             throw new \Exception("Cannot clear: object is immutable");
         }
 		
-        foreach ( $this->data as $key => &$value ) {
+        foreach ( $this->_data as $key => &$value ) {
             if ( $value instanceof IVal ) {
                 $value->clear();
             } else {
                 $value = null;
-                $this->data[$key] = $value;
+                $this->_data[$key] = $value;
             }
         };
 
@@ -244,15 +244,15 @@ trait HasProperties
      */
     public function data(): mixed
     {
-        if ($this->immutable) {
+        if ($this->_immutable) {
             return Arr::make($this->toArray());
         }
 
-        if ($this->data instanceof IVal) {
-            return $this->data->val();
+        if ($this->_data instanceof IVal) {
+            return $this->_data->val();
         }
 
-        return $this->data ?? [];
+        return $this->_data ?? [];
     }
 
     /**
@@ -264,7 +264,7 @@ trait HasProperties
      */
     public function assign( $data ): IObj
     {		
-        if ( $this->immutable ) {
+        if ( $this->_immutable ) {
             $this->trigger(Event::EXCEPTION);
             throw new \Exception("Cannot assign: object is immutable");
         }
@@ -295,12 +295,12 @@ trait HasProperties
             $this->trigger(Event::ACTION_PERFORMED);
 
             return call_user_func_array([$this, $method], $args);
-        } elseif ( Arr::hasKey($this->data, $method) ) {
+        } elseif ( Arr::hasKey($this->_data, $method) ) {
             $output = call_user_func_array(function() use ( $method ) {
-                return $this->data[$method];
+                return $this->_data[$method];
             }, $args);
 
-            if ($this->immutable && $output instanceof IVal) {
+            if ($this->_immutable && $output instanceof IVal) {
                 $output = $output->copy();
             }
             
@@ -339,7 +339,7 @@ trait HasProperties
      */
     public function __isset( $field ): bool
     {
-        return isset ( $this->data[$field] );
+        return isset ( $this->_data[$field] );
     }
 
     /**
@@ -348,12 +348,12 @@ trait HasProperties
      */
     public function __unset( $field ): void
     {
-        if ( $this->immutable ) {
+        if ( $this->_immutable ) {
             $this->trigger(Event::EXCEPTION);
             throw new \Exception("Cannot unset field: object is immutable");
         }
 
-        unset ( $this->data[$field] );
+        unset ( $this->_data[$field] );
     }
 
     /**
@@ -367,12 +367,12 @@ trait HasProperties
         return [
             'version' => 1,
             'data' => $this->toArray(),
-            'types' => $this->types,
-            'type' => $this->type,
-            'exposeValueObject' => $this->exposeValueObject,
-            'lockDataType' => $this->lockDataType,
-            'immutable' => $this->immutable,
-            'nullableFields' => $this->nullableFields,
+            'types' => $this->_types,
+            'type' => $this->_type,
+            'exposeValueObject' => $this->_exposeValueObject,
+            'lockDataType' => $this->_lockDataType,
+            'immutable' => $this->_immutable,
+            'nullableFields' => $this->_nullableFields,
         ];
     }
 
@@ -386,16 +386,16 @@ trait HasProperties
     {
         if (array_key_exists('version', $data)) {
             if ($data['version'] !== 1 || !is_array($data['data'] ?? null)) {
-                throw new \\UnexpectedValueException('Unsupported Obj serialization payload');
+                throw new \UnexpectedValueException('Unsupported Obj serialization payload');
             }
 
             $values = $data['data'];
-            $this->types = is_array($data['types'] ?? null) ? $data['types'] : [];
-            $this->type = is_string($data['type'] ?? null) ? $data['type'] : '';
-            $this->exposeValueObject = (bool)($data['exposeValueObject'] ?? false);
-            $this->lockDataType = (bool)($data['lockDataType'] ?? false);
+            $this->_types = is_array($data['types'] ?? null) ? $data['types'] : [];
+            $this->_type = is_string($data['type'] ?? null) ? $data['type'] : '';
+            $this->_exposeValueObject = (bool)($data['exposeValueObject'] ?? false);
+            $this->_lockDataType = (bool)($data['lockDataType'] ?? false);
             $immutable = (bool)($data['immutable'] ?? false);
-            $this->nullableFields = is_array($data['nullableFields'] ?? null) ? $data['nullableFields'] : [];
+            $this->_nullableFields = is_array($data['nullableFields'] ?? null) ? $data['nullableFields'] : [];
         } else {
             // Previous releases serialized the protected property names with
             // their leading underscores. Also accept the short-lived unprefixed
@@ -415,31 +415,25 @@ trait HasProperties
             }
 
             if (!is_array($values)) {
-                throw new \\UnexpectedValueException('Invalid legacy Obj serialization payload');
+                throw new \UnexpectedValueException('Invalid legacy Obj serialization payload');
             }
 
-            $this->types = is_array($data['_types'] ?? $data['types'] ?? null)
-                ? ($data['_types'] ?? $data['types'])
-                : [];
-            $this->type = is_string($data['_type'] ?? $data['type'] ?? null)
-                ? ($data['_type'] ?? $data['type'])
-                : '';
-            $this->exposeValueObject = (bool)($data['_exposeValueObject'] ?? $data['exposeValueObject'] ?? false);
-            $this->lockDataType = (bool)($data['_lockDataType'] ?? $data['lockDataType'] ?? false);
-            $immutable = (bool)($data['_immutable'] ?? $data['immutable'] ?? false);
-            $this->nullableFields = is_array($data['_nullableFields'] ?? $data['nullableFields'] ?? null)
-                ? ($data['_nullableFields'] ?? $data['nullableFields'])
-                : [];
+            $this->_types = is_array($data['types'] ?? null) ? $data['types'] : $this->_types;
+            $this->_type = is_string($data['type'] ?? null) ? $data['type'] : $this->_type;
+            $this->_exposeValueObject = (bool)($data['exposeValueObject'] ?? false);
+            $this->_lockDataType = (bool)($data['lockDataType'] ?? false);
+            $immutable = (bool)($data['immutable'] ?? false);
+            $this->_nullableFields = [];
         }
 
         // Rebuild runtime handlers without invoking the host constructor.
         // Calling __construct() here would replace restored configuration and
         // other constructor-defined state with defaults.
-        $this->immutable = false;
-        $this->data = $values;
+        $this->_immutable = false;
+        $this->_data = $values;
         $this->initializeBehavioralRuntime();
         $this->initializeProperties();
-        $this->immutable = $immutable;
+        $this->_immutable = $immutable;
     }
 
     /**
@@ -447,7 +441,7 @@ trait HasProperties
      */
     public function __toString(): string
     {
-        return $this->type;
+        return $this->_type;
     }  
 
     /**
@@ -457,7 +451,7 @@ trait HasProperties
      */
     public function toArray(): array
     {
-        $array = $this->data->toArray();
+        $array = $this->_data->toArray();
         foreach ( $array as $key => $value ) {
             if ( $value instanceof IVal ) {
                 $array[$key] = $value->val();
@@ -483,7 +477,7 @@ trait HasProperties
      */
     public function serialize(): string
     {
-        return serialize($this->data);
+        return serialize($this->_data);
     }
 
     /**
@@ -494,11 +488,11 @@ trait HasProperties
      */
     public function unserialize($data): void
     {
-        if ( $this->immutable ) {
+        if ( $this->_immutable ) {
             $this->trigger(Event::EXCEPTION);
             throw new \Exception("Cannot unserialize: object is immutable");
         }
 
-        $this->data = unserialize($data);
+        $this->_data = unserialize($data);
     }
 }

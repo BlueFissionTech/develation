@@ -2,65 +2,51 @@
 
 namespace BlueFission\Cli\Args;
 
-use BlueFission\Arr;
-use BlueFission\Flag;
-use BlueFission\Obj;
-use BlueFission\Str;
-use BlueFission\DataTypes;
+use BlueFission\{Arr, Flag, Obj, Str, DataTypes};
+use BlueFission\Behavioral\{IConfigurable, Configurable};
 use BlueFission\DevElation as Dev;
 
-class OptionDefinition extends Obj
+class OptionDefinition extends Obj implements IConfigurable
 {
-    protected $_data = [
-        'name' => '',
-        'short' => [],
+    use Configurable;
+
+    protected $_defaults = [
         'type' => 'string',
-        'default' => null,
         'required' => false,
         'repeatable' => false,
         'env' => '',
-        'description' => '',
-        'aliases' => [],
-    ];
-
-    protected $_types = [
-        'name' => DataTypes::STRING,
-        'short' => DataTypes::ARRAY,
-        'type' => DataTypes::STRING,
-        'required' => DataTypes::BOOLEAN,
-        'repeatable' => DataTypes::BOOLEAN,
-        'env' => DataTypes::STRING,
-        'description' => DataTypes::STRING,
-        'aliases' => DataTypes::ARRAY,
     ];
 
     public function __construct(string $name, array $config = [])
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'name' => '',
+                'short' => [],
+                'default' => null,
+                'description' => '',
+                'aliases' => [],
+            ],
+            types: [
+                'name' => DataTypes::STRING,
+                'short' => DataTypes::ARRAY,
+                'description' => DataTypes::STRING,
+                'aliases' => DataTypes::ARRAY,
+            ]
+        );
 
         $name = Dev::apply('_in', $name);
         $config = Dev::apply('_in', $config);
-        $config = Arr::make($config);
 
-        $short = $config->hasKey('short') ? $config['short'] : [];
-        if (!Arr::is($short)) {
-            $short = [$short];
-        }
+        $this->initializeConfigurable($config);
 
-        $aliases = $config->hasKey('aliases') ? $config['aliases'] : [];
-        if (!Arr::is($aliases)) {
-            $aliases = [$aliases];
-        }
+        $data = Arr::make($this->data());
 
         $this->assign([
-            'name' => Str::make($name)->trim()->val(),
+            'name' => Str::make($data['name'])->trim()->val(),
             'short' => $short ?? [],
-            'type' => $config->hasKey('type') ? (string)$config['type'] : 'string',
-            'default' => $config->hasKey('default') ? $config['default'] : null,
-            'required' => Flag::parseBool($config->hasKey('required') ? $config['required'] : false),
-            'repeatable' => Flag::parseBool($config->hasKey('repeatable') ? $config['repeatable'] : false),
-            'env' => $config->hasKey('env') ? (string)$config['env'] : '',
-            'description' => $config->hasKey('description') ? (string)$config['description'] : '',
+            'default' => $data->hasKey('default') ? $data['default'] : null,
+            'description' => $data->hasKey('description') ? (string)$data['description'] : '',
             'aliases' => $aliases ?? [],
         ]);
 

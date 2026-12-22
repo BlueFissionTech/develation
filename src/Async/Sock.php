@@ -2,17 +2,18 @@
 
 namespace BlueFission\Async;
 
-use BlueFission\Behavioral\Configurable;
-use BlueFission\Behavioral\IConfigurable;
-use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\{IBehavioral, Behaves, Configurable, IConfigurable, IDispatcher, Dispatches};
 use BlueFission\Behavioral\Behaviors\Event;
 
 /**
  * Sock class sets up a WebSocket server using Ratchet.
  * It supports configuration for host, port, and handler class.
  */
-class Sock implements IDispatcher, IConfigurable
+class Sock implements IDispatcher, IBehavioral, IConfigurable
 {
+    use Behaves {
+        Behaves::__construct as private initializeBehavioralRuntime;
+    } 
     use Configurable;
 
     private const TRANSPORT_CLASSES = [
@@ -25,7 +26,7 @@ class Sock implements IDispatcher, IConfigurable
     private $_server;
     private $_port;
 
-    protected array $_config = [
+    protected array $_defaults = [
         'host' => 'localhost',
         'port' => 8080,
         'path' => null, // Optional path for advanced routing
@@ -40,6 +41,7 @@ class Sock implements IDispatcher, IConfigurable
      */
     public function __construct(int $port = 8080, array $config = [])
     {
+        $this->initializeBehavioralRuntime();
         $this->initializeConfigurable($config);
 
         $this->_port = $port;

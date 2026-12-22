@@ -40,7 +40,7 @@ class Curl extends Connection implements IConfigurable
      *
      * @var array
      */
-    protected $_config = [
+    protected $_defaults = [
         'target' => '',
         'username' => '',
         'password' => '',
@@ -53,19 +53,6 @@ class Curl extends Connection implements IConfigurable
         'timeout' => 5,
         'connect_timeout' => 3,
     ];
-
-    /**
-     * Constructor that sets the configuration data.
-     *
-     * @param array|null $config Configuration data.
-     */
-    public function __construct($config = null)
-    {
-        parent::__construct();
-        if (Arr::is($config)) {
-            $this->config($config);
-        }
-    }
 
     /**
      * Normalize header inputs into a list of header strings.

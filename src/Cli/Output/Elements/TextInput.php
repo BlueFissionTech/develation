@@ -28,7 +28,7 @@ class TextInput extends Obj implements IRenderable, IConfigurable
     use Configurable;
     use Renders;
 
-    protected $_config = [
+    protected $_defaults = [
         'placeholder' => '',
         'outline' => false,
         'color' => null,
@@ -37,20 +37,20 @@ class TextInput extends Obj implements IRenderable, IConfigurable
         'overflow' => 'clip',
     ];
 
-    protected $_data = [
-        'value' => '',
-        'caret' => 0,
-    ];
-
-    protected $_types = [
-        'value' => DataTypes::STRING,
-        'caret' => DataTypes::INTEGER,
-    ];
-
     public function __construct(string $value = '', array $config = [])
     {
+        parent::__construct(
+            data:  [
+                'value' => '',
+                'caret' => 0,
+            ],
+            types: [
+                'value' => DataTypes::STRING,
+                'caret' => DataTypes::INTEGER,
+            ]
+        );
+        
         $this->initializeConfigurable($config);
-        parent::__construct();
 
         $overflow = Str::make((string)$this->config('overflow'))->lower()->val();
         if (!Arr::make(['clip', 'scroll'])->has($overflow)) {

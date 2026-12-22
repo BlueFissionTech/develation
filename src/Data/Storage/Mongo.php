@@ -18,22 +18,12 @@ class Mongo extends Storage
     private $_collection;
 
     /**
-     * @var array $_config The configuration options for the Mongo storage class.
+     * @var array $_defaults The configuration options for the Mongo storage class.
      */
-    protected $_config = [
+    protected $_defaults = [
         'location' => '',
         'name' => '',
     ];
-
-    /**
-     * Mongo constructor.
-     *
-     * @param null $config The configuration options for the Mongo storage class.
-     */
-    public function __construct($config = null)
-    {
-        parent::__construct($config);
-    }
 
     /**
      * Activates the Mongo storage class and sets up the connection to the MongoDB database.

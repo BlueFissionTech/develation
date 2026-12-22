@@ -96,7 +96,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 	 *
 	 * @var array
 	 */
-	protected $_config = array(
+	protected $_defaults = array(
 		'template'=>'',
 		'storage'=>'',
 		'name'=>'Application',

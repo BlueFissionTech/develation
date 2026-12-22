@@ -21,7 +21,7 @@ use BlueFission\Net\Email;
 class Log extends Data implements iData
 {
     /**
-     * @var array $_config - Configuration options for the Log class.
+     * @var array $_defaults - Configuration options for the Log class.
      *      storage - The destination where the log data should be stored.
      *      file - The file path where log data should be stored.
      *      email - The email address where log data should be sent.
@@ -30,7 +30,15 @@ class Log extends Data implements iData
      *      max_logs - The maximum number of logs that should be stored.
      *      instant - Whether to write the log data immediately or store it until write() is called.
      */
-    protected $_config = array('storage' => '', 'file' => 'application.log', 'email' => '', 'subject' => '', 'from' => '', 'max_logs' => 100, 'instant' => false);
+    protected $_defaults = [
+        'storage' => '', 
+        'file' => 'application.log', 
+        'email' => '', 
+        'subject' => '', 
+        'from' => '', 
+        'max_logs' => 100, 
+        'instant' => false
+    ];
 
     /**
      * @var array $_messages - An array to store log data.
@@ -64,14 +72,12 @@ class Log extends Data implements iData
      */
     public function __construct($config = null)
     {
-        parent::__construct();
-        if (Arr::is($config)) {
-            $this->config($config);
-        }
+        parent::__construct($config);
 
         if (!$this->config('storage')) {
             $this->config('storage', self::FILE);
         }
+        
         self::$_messages = array();
     }
 

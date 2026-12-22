@@ -24,7 +24,7 @@ class Disk extends Storage implements IData, IMountable
 	 * 
 	 * @var array 
 	 */
-	protected $_config = [ 
+	protected $_default = [ 
 		'location'=>null, 
 		'name'=>null 
 	];
@@ -37,15 +37,6 @@ class Disk extends Storage implements IData, IMountable
 	private bool $_sourceWriteConfirmed = false;
 	private ?object $_observedReadSource = null;
 	private bool $_sourceReadConfirmed = false;
-		
-	/**
-	 * Constructor method for the disk storage object.
-	 * 
-	 * @param array|null $config 
-	 */
-	public function __construct( $config = null ) {
-		parent::__construct( $config );
-	}
 
 	public function contents($data = null): mixed
 	{

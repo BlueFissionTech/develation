@@ -101,9 +101,14 @@ class InstTest extends TestCase
     public function testDeclaredNullableObjectFieldCanReturnToNull(): void
     {
         $obj = new class extends Obj {
-            protected $_data = ['payload' => null];
-            protected $_types = ['payload' => DataTypes::OBJECT];
-            protected $_lockDataType = true;
+            
+            public function __contruct() {
+                parent::__construct(
+                    data: ['payload' => null],
+                    types: ['payload' => DataTypes::OBJECT],
+                    lockDataType: true
+                );
+            }
         };
 
         $this->assertNull($obj->payload);

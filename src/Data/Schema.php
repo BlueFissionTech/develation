@@ -11,41 +11,37 @@ use BlueFission\Val;
 use BlueFission\DataTypes;
 use BlueFission\ValFactory;
 use BlueFission\Data\Schema\FieldDefinition;
+use BlueFission\Behavioral\{Configurable, IConfigurable};
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\State;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\DevElation as Dev;
 
-class Schema extends Obj
+class Schema extends Obj implements IConfigurable
 {
-    protected $_data = [
-        'fields' => [],
-        'strict' => false,
-        'errors' => [],
-        'cast' => true,
-    ];
+    use Configurable;
 
-    protected $_types = [
-        'fields' => DataTypes::ARRAY,
-        'strict' => DataTypes::BOOLEAN,
-        'errors' => DataTypes::ARRAY,
-        'cast' => DataTypes::BOOLEAN,
-    ];
+    protected $_defaults = [
+        'strict' => false,
+        'cast' => true,
+    ]
 
     public function __construct(array $fields = [], array $config = [])
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'fields' => [],
+                'errors' => [],
+            ],
+            types: [
+                'fields' => DataTypes::ARRAY,
+                'errors' => DataTypes::ARRAY,
+            ]
+        );
 
         $config = Dev::apply('_in', $config);
-        if (Arr::isAssoc($config)) {
-            if (Arr::hasKey($config, 'strict')) {
-                $this->setValue('strict', (bool)$config['strict']);
-            }
-            if (Arr::hasKey($config, 'cast')) {
-                $this->setValue('cast', (bool)$config['cast']);
-            }
-        }
+        $this->initializeConfigurable($config);
 
         if (Arr::isNotEmpty($fields)) {
             $this->defineMany($fields);
@@ -133,21 +129,21 @@ class Schema extends Obj
     public function strict(?bool $value = null): bool
     {
         if (Val::isNull($value)) {
-            return (bool)$this->field('strict');
+            return (bool)$this->config('strict', $value);
         }
 
-        $this->setValue('strict', (bool)$value);
-        return (bool)$this->field('strict');
+        $this->config('strict', (bool)$value);
+        return (bool)$this->config('strict');
     }
 
     public function castSetting(?bool $value = null): bool
     {
         if (Val::isNull($value)) {
-            return (bool)$this->field('cast');
+            return (bool)$this->config('cast');
         }
 
-        $this->setValue('cast', (bool)$value);
-        return (bool)$this->field('cast');
+        $this->config('cast', (bool)$value);
+        return (bool)$this->config('cast');
     }
 
     public function apply($data, ?bool $strict = null, ?bool $cast = null): array

@@ -2,56 +2,44 @@
 
 namespace BlueFission\Cli;
 
-use BlueFission\Obj;
-use BlueFission\Arr;
-use BlueFission\Flag;
-use BlueFission\Num;
-use BlueFission\Str;
-use BlueFission\Val;
-use BlueFission\DataTypes;
-use BlueFission\Behavioral\Behaviors\Action;
-use BlueFission\Behavioral\Behaviors\Event;
-use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\{Arr, Flag, Num, Str, Val, Obj, DataTypes};
+use BlueFission\Behavioral\{IConfigurable, Configurable};
+use BlueFission\Behavioral\Behaviors\{Action, Event, Meta};
 use BlueFission\Cli\Args\OptionDefinition;
 use BlueFission\DevElation as Dev;
 
-class Args extends Obj
+class Args extends Obj implements IConfigurable
 {
-    protected $_data = [
-        'definitions' => [],
-        'options' => [],
-        'positionals' => [],
-        'unknown' => [],
+    use Configurable;
+
+    protected $_defaults = [
         'allowUnknown' => true,
         'autoHelp' => true,
         'strictBooleans' => false,
-        'command' => '',
-    ];
-
-    protected $_types = [
-        'definitions' => DataTypes::ARRAY,
-        'options' => DataTypes::ARRAY,
-        'positionals' => DataTypes::ARRAY,
-        'unknown' => DataTypes::ARRAY,
-        'allowUnknown' => DataTypes::BOOLEAN,
-        'autoHelp' => DataTypes::BOOLEAN,
-        'strictBooleans' => DataTypes::BOOLEAN,
-        'command' => DataTypes::STRING,
     ];
 
     public function __construct(array $config = [])
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'definitions' => [],
+                'options' => [],
+                'positionals' => [],
+                'unknown' => [],
+                'command' => '',
+            ],
+            types: [
+                'definitions' => DataTypes::ARRAY,
+                'options' => DataTypes::ARRAY,
+                'positionals' => DataTypes::ARRAY,
+                'unknown' => DataTypes::ARRAY,
+                'command' => DataTypes::STRING,
+            ]
+        );
 
-        $config = Arr::make(Dev::apply('_in', $config));
+        $this->initializeConfigurable($config);
 
-        $this->assign([
-            'allowUnknown' => $config->hasKey('allowUnknown') ? Flag::parseBool($config['allowUnknown'], true) : true,
-            'autoHelp' => $config->hasKey('autoHelp') ? Flag::parseBool($config['autoHelp'], true) : true,
-            'strictBooleans' => $config->hasKey('strictBooleans') ? Flag::parseBool($config['strictBooleans']) : false,
-        ]);
-
-        if ($this->field('autoHelp')) {
+        if ($this->config('autoHelp')) {
             $this->addOption(new OptionDefinition('help', [
                 'short' => ['h'],
                 'type' => 'bool',
@@ -82,7 +70,7 @@ class Args extends Obj
 
     public function parse(array $argv): self
     {
-        if ($this->field('strictBooleans')) {
+        if ($this->config('strictBooleans')) {
             // A failed subsequent parse must not leave a previous authorization usable.
             $this->field('options', []);
             $this->field('positionals', []);
@@ -149,7 +137,7 @@ class Args extends Obj
         $this->applyEnvFallbacks($options, $definitions);
         $this->validateRequired($options, $definitions);
 
-        if (!$this->field('allowUnknown') && $unknown->isNotEmpty()) {
+        if (!$this->config('allowUnknown') && $unknown->isNotEmpty()) {
             throw new \RuntimeException('Unknown arguments: ' . $unknown->join(', ')->val());
         }
 
@@ -238,7 +226,7 @@ class Args extends Obj
         if (Str::pos($name, 'no-') === 0) {
             $candidate = Str::make($name)->sub(3);
             if (isset($map['long'][$candidate])) {
-                if ($this->field('strictBooleans')) {
+                if ($this->config('strictBooleans')) {
                     if ($map['long'][$candidate]->type() !== 'bool' || $value !== null) {
                         throw new \InvalidArgumentException('Negated option ' . $candidate . ' must be a bare boolean flag.');
                     }
@@ -306,7 +294,7 @@ class Args extends Obj
         }
 
         if ($allBooleans) {
-            if ($this->field('strictBooleans')) {
+            if ($this->config('strictBooleans')) {
                 $this->rejectAmbiguousBooleanFollower($argv, $index, $arg);
             }
             foreach ($letters as $letter) {
@@ -376,7 +364,7 @@ class Args extends Obj
     protected function assignOption(array &$options, OptionDefinition $definition, $value): void
     {
         $name = $definition->name();
-        if ($this->field('strictBooleans') && $definition->type() === 'bool' && Arr::hasKey($options, $name)) {
+        if ($this->config('strictBooleans') && $definition->type() === 'bool' && Arr::hasKey($options, $name)) {
             throw new \InvalidArgumentException('Duplicate boolean option ' . $name . ' is not allowed in strict mode.');
         }
         $cast = $this->castValue($definition->type(), $value, $name);
@@ -402,7 +390,7 @@ class Args extends Obj
     protected function castValue(string $type, $value, string $name = '')
     {
         if ($type === 'bool') {
-            if ($this->field('strictBooleans')) {
+            if ($this->config('strictBooleans')) {
                 return $this->strictBoolean($value, $name);
             }
             return Flag::parseBool($value);
@@ -457,7 +445,7 @@ class Args extends Obj
 
     protected function booleanFollower(array $argv, int &$index, string $name)
     {
-        if (!$this->field('strictBooleans')) {
+        if (!$this->config('strictBooleans')) {
             return true;
         }
         $next = $argv[$index + 1] ?? null;
@@ -491,7 +479,7 @@ class Args extends Obj
         foreach ($definitions as $definition) {
             $name = $definition->name();
             if (!Arr::hasKey($options, $name) && Val::isNotNull($definition->defaultValue())) {
-                $options[$name] = $this->field('strictBooleans') && $definition->type() === 'bool'
+                $options[$name] = $this->config('strictBooleans') && $definition->type() === 'bool'
                     ? $this->castValue('bool', $definition->defaultValue(), $name)
                     : $definition->defaultValue();
             }

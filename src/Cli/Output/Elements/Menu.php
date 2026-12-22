@@ -23,7 +23,7 @@ class Menu extends Obj implements IConfigurable
 {
     use UsesAnsiColors, Configurable;
 
-    protected $_config = [
+    protected $_defaults = [
         'orientation' => 'vertical',
         'separator' => '  ',
         'colors' => [
@@ -35,20 +35,19 @@ class Menu extends Obj implements IConfigurable
             'items' => [],
         ],
     ];
-
-    protected $_data = [
-        'items' => [],
-    ];
-
-    protected $_types = [
-        'items' => DataTypes::ARRAY,
-    ];
-
+    
     public function __construct(array $items = [], array $config = [])
     {
         $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'items' => [],
+            ],
+            types: [
+                'items' => DataTypes::ARRAY,
+            ]
+        );
 
         foreach ($items as $item) {
             $this->addItem($item);

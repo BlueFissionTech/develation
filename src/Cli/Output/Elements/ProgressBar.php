@@ -22,7 +22,7 @@ class ProgressBar extends Obj implements IConfigurable
     use ManagesUtilityState, UsesAnsiColors, Configurable;
 
     // property to store the configurations
-    protected $_config = [
+    protected $_defaults = [
         'colors' => [
             'fill' => 'cyan',
             'pending' => 'gray',
@@ -30,35 +30,34 @@ class ProgressBar extends Obj implements IConfigurable
         ]
     ];
 
-    protected $_data = [
-        'total' => 0,
-        'current' => 0,
-        'width' => 40,
-        'fillChar' => '#', // TODO: use unicode ▓ when available
-        'emptyChar' => '-', // TODO: use unicode ░ when available
-        'pendingChar' => '=', // TODO: use unicode ▒ when available
-        'activeChar' => '>', // TODO: use unicode ▓ when available
-        'showPercent' => true,
-        'showCount' => true,
-    ];
-
-    protected $_types = [
-        'total' => DataTypes::INTEGER,
-        'current' => DataTypes::INTEGER,
-        'width' => DataTypes::INTEGER,
-        'fillChar' => DataTypes::STRING,
-        'emptyChar' => DataTypes::STRING,
-        'pendingChar' => DataTypes::STRING,
-        'activeChar' => DataTypes::STRING,
-        'showPercent' => DataTypes::BOOLEAN,
-        'showCount' => DataTypes::BOOLEAN,
-    ];
-
     public function __construct(int $total, int $width = 40, ?string $fillChar = null, ?string $emptyChar = null, ?string $pendingChar = null, ?string $activeChar = null, ?array $config = null)
     {
         $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'total' => 0,
+                'current' => 0,
+                'width' => 40,
+                'fillChar' => '#', // TODO: use unicode ▓ when available
+                'emptyChar' => '-', // TODO: use unicode ░ when available
+                'pendingChar' => '=', // TODO: use unicode ▒ when available
+                'activeChar' => '>', // TODO: use unicode ▓ when available
+                'showPercent' => true,
+                'showCount' => true,
+            ],
+            types: [
+                'total' => DataTypes::INTEGER,
+                'current' => DataTypes::INTEGER,
+                'width' => DataTypes::INTEGER,
+                'fillChar' => DataTypes::STRING,
+                'emptyChar' => DataTypes::STRING,
+                'pendingChar' => DataTypes::STRING,
+                'activeChar' => DataTypes::STRING,
+                'showPercent' => DataTypes::BOOLEAN,
+                'showCount' => DataTypes::BOOLEAN,
+            ]
+        );
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);

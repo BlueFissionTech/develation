@@ -39,7 +39,7 @@ class FileSystem extends Data implements IGlob {
 	private static array $_lockRegistry = [];
 
 	/** Configuration options for this filesystem instance. */
-	protected $_config = [
+	protected $_defaults = [
 		'mode' => 'r',
 		'filter' => ['..', '.htm', '.html', '.pl', '.txt'],
 		'root' => '',
@@ -49,22 +49,6 @@ class FileSystem extends Data implements IGlob {
 		'atomicReplace' => false,
 	];
 
-	/** Data stored for the file being processed. */
-	protected $_data = [
-		'filename' => '',
-		'basename' => '',
-		'extension' => '',
-		'dirname' => '',
-	];
-
-	/** Datatypes for local properties. */
-	protected $_types = [
-		'filename' => DataTypes::STRING,
-		'basename' => DataTypes::STRING,
-		'extension' => DataTypes::STRING,
-		'dirname' => DataTypes::STRING,
-	];
-
 	/**
 	 * Constructor for the FileSystem class.
 	 *
@@ -72,7 +56,21 @@ class FileSystem extends Data implements IGlob {
 	 */
 	public function __construct($config = null)
 	{
-		parent::__construct();
+		parent::__construct(
+			/** Data stored for the file being processed. */
+			data: [
+				'filename' => '',
+				'basename' => '',
+				'extension' => '',
+				'dirname' => '',
+			],
+			types: [
+				'filename' => DataTypes::STRING,
+				'basename' => DataTypes::STRING,
+				'extension' => DataTypes::STRING,
+				'dirname' => DataTypes::STRING,
+			]
+		);
 
 		if (Val::isNotNull($config)) {
 			if (Arr::isAssoc($config)) {

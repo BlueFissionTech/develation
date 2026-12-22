@@ -20,7 +20,6 @@ use BlueFission\Behavioral\Behaviors\State;
 trait Programmable
 {
 	use Configurable {
-        Configurable::behavior as private configBehavior;
         Configurable::field as private configField;
     }
 
@@ -95,7 +94,7 @@ trait Programmable
 			}
 		}
 
-		$this->configBehavior($behavior, $callback);
+		parent::behavior($behavior, $callback);
 
 		return $this;
 	}

@@ -26,7 +26,7 @@ class Panel extends Obj implements IRenderable, IConfigurable
 {
     use UsesAnsiColors, Configurable, Renders;
 
-    protected $_config = [
+    protected $_defaults = [
         'title' => '',
         'collapsible' => false,
         'collapsed' => false,

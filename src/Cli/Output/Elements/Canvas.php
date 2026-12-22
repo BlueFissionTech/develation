@@ -19,23 +19,23 @@ class Canvas extends Obj implements IRenderable
 {
     use Renders;
 
-    protected $_data = [
-        'width' => 0,
-        'height' => 0,
-        'fill' => ' ',
-    ];
-
-    protected $_types = [
-        'width' => DataTypes::INTEGER,
-        'height' => DataTypes::INTEGER,
-        'fill' => DataTypes::STRING,
-    ];
-
     protected array $_buffer = [];
 
     public function __construct(int $width, int $height, string $fill = ' ')
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'width' => 0,
+                'height' => 0,
+                'fill' => ' ',
+            ],
+            types: 
+            [
+                'width' => DataTypes::INTEGER,
+                'height' => DataTypes::INTEGER,
+                'fill' => DataTypes::STRING,
+            ]
+        );
 
         $width = Dev::apply('_in', $width);
         $height = Dev::apply('_in', $height);

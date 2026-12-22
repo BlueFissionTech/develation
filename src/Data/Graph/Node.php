@@ -16,25 +16,23 @@ class Node extends Obj
     use HasNodeIdentity;
     use HasNodeEdges;
 
-    protected $_data = [
-        'id' => '',
-        'edges' => [],
-        'data' => null,
-        'meta' => [],
-    ];
-
-    protected $_types = [
-        'id' => DataTypes::STRING,
-        'edges' => DataTypes::ARRAY,
-        'data' => DataTypes::GENERIC,
-        'meta' => DataTypes::ARRAY,
-    ];
-
-    protected $_lockDataType = true;
-
     public function __construct(string $id, $data = null, array $edges = [], array $meta = [])
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'id' => '',
+                'edges' => [],
+                'data' => null,
+                'meta' => [],
+            ],
+            types: [
+                'id' => DataTypes::STRING,
+                'edges' => DataTypes::ARRAY,
+                'data' => DataTypes::GENERIC,
+                'meta' => DataTypes::ARRAY,
+            ],
+            lockDataType = true
+        );
 
         $this->exposeValueObject(true);
         $this->id->constraint(function (&$value): bool {

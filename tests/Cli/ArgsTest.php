@@ -10,7 +10,7 @@ class ArgsTest extends \PHPUnit\Framework\TestCase
     public function testParsesOptionsAndPositionals()
     {
         $parser = new Args();
-        $parser->addOption(new OptionDefinition('count', [
+        $parser->addOption(new OptionDefinition('count', [  
             'short' => 'c',
             'type' => 'int',
             'default' => 1,
@@ -22,7 +22,7 @@ class ArgsTest extends \PHPUnit\Framework\TestCase
 
         $parser->parse(['tool.php', '--count=3', '-v', 'file.txt']);
 
-        $this->assertSame(3, $parser->options()['count']);
+        $this->assertSame(3, $parser->options()->count());
         $this->assertTrue($parser->options()['verbose']);
         $this->assertSame(['file.txt'], $parser->positionals());
     }

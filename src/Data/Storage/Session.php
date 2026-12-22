@@ -21,28 +21,18 @@ class Session extends Storage implements IData
     protected static $_id;
 
     /**
-     * @var array $_config An array of configuration options for the session.
+     * @var array $_defaults An array of configuration options for the session.
      * 'location': the path to the session.
      * 'name': the name of the session.
      * 'expire': the time in seconds for the session to expire.
      * 'secure': a boolean indicating if the session should be secure.
      */
-    protected $_config = [
+    protected $_defaults = [
         'location' => '',
         'name' => '',
         'expire' => '3600',
         'secure' => false,
     ];
-
-    /**
-     * Session constructor.
-     *
-     * @param array|null $config An array of configuration options for the session.
-     */
-    public function __construct($config = null)
-    {
-        parent::__construct($config);
-    }
 
     /**
      * Activates the session.

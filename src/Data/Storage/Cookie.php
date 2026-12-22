@@ -23,21 +23,11 @@ class Cookie extends Storage implements IData
      *
      * @var array
      */
-    protected $_config = [ 'location' => '',
+    protected $_default = [ 'location' => '',
         'name' => 'storage',
         'expire' => '3600',
         'secure' => false,
     ];
-
-    /**
-     * Constructor for the Cookie class.
-     *
-     * @param null|array $config Configuration for the cookie.
-     */
-    public function __construct($config = null)
-    {
-        parent::__construct($config);
-    }
 
     /**
      * Activates the cookie.

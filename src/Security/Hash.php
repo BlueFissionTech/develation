@@ -20,21 +20,20 @@ use BlueFission\DevElation as Dev;
 
 class Hash extends Obj
 {
-    protected $_data = [
-        'algo' => 'sha256',
-        'last' => '',
-        'errors' => [],
-    ];
-
-    protected $_types = [
-        'algo' => DataTypes::STRING,
-        'last' => DataTypes::STRING,
-        'errors' => DataTypes::ARRAY,
-    ];
-
     public function __construct(?string $algo = null)
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'algo' => 'sha256',
+                'last' => '',
+                'errors' => [],
+            ],
+            types: [
+                'algo' => DataTypes::STRING,
+                'last' => DataTypes::STRING,
+                'errors' => DataTypes::ARRAY,
+            ]
+        );
 
         if (Val::isNotNull($algo)) {
             $this->setValue('algo', Str::make($algo)->val());

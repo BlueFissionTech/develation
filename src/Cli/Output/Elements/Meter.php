@@ -21,39 +21,13 @@ class Meter extends Obj implements IConfigurable
 {
     use ManagesUtilityState, UsesAnsiColors, Configurable;
 
-    protected $_config = [
+    protected $_defaults = [
         'colors' => [
             'filled' => 'yellow',
             'reserve' => 'yellow',
             'boundary' => 'red',
             'overflow' => 'red',
         ]
-    ];
-
-    protected $_data = [
-        'total' => 100,
-        'current' => 0,
-        'width' => 7,
-        'overflowWidth' => 3,
-        'filledChar' => '',
-        'remainingChar' => '',
-        'boundaryChar' => '',
-        'showOverflow' => true,
-        'showPercent' => true,
-        'showCount' => false,
-    ];
-
-    protected $_types = [
-        'total' => DataTypes::INTEGER,
-        'current' => DataTypes::INTEGER,
-        'width' => DataTypes::INTEGER,
-        'overflowWidth' => DataTypes::INTEGER,
-        'filledChar' => DataTypes::STRING,
-        'remainingChar' => DataTypes::STRING,
-        'boundaryChar' => DataTypes::STRING,
-        'showOverflow' => DataTypes::BOOLEAN,
-        'showPercent' => DataTypes::BOOLEAN,
-        'showCount' => DataTypes::BOOLEAN,
     ];
 
     public function __construct(
@@ -67,7 +41,32 @@ class Meter extends Obj implements IConfigurable
     ) {
         $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'total' => 100,
+                'current' => 0,
+                'width' => 7,
+                'overflowWidth' => 3,
+                'filledChar' => '',
+                'remainingChar' => '',
+                'boundaryChar' => '',
+                'showOverflow' => true,
+                'showPercent' => true,
+                'showCount' => false,
+            ],
+            types: [
+                'total' => DataTypes::INTEGER,
+                'current' => DataTypes::INTEGER,
+                'width' => DataTypes::INTEGER,
+                'overflowWidth' => DataTypes::INTEGER,
+                'filledChar' => DataTypes::STRING,
+                'remainingChar' => DataTypes::STRING,
+                'boundaryChar' => DataTypes::STRING,
+                'showOverflow' => DataTypes::BOOLEAN,
+                'showPercent' => DataTypes::BOOLEAN,
+                'showCount' => DataTypes::BOOLEAN,
+            ]
+        );
 
         $total = Dev::apply('_in', $total);
         $width = Dev::apply('_in', $width);

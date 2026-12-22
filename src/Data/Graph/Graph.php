@@ -18,25 +18,23 @@ class Graph extends Obj
     use HasGraphTraversal;
     use LoadsGraph;
 
-    protected $_data = [
-        'nodes' => [],
-        'edges' => [],
-        'directed' => true,
-        'meta' => [],
-    ];
-
-    protected $_types = [
-        'nodes' => DataTypes::ARRAY,
-        'edges' => DataTypes::ARRAY,
-        'directed' => DataTypes::BOOLEAN,
-        'meta' => DataTypes::ARRAY,
-    ];
-
-    protected $_lockDataType = true;
-
     public function __construct(array $graph = [], bool $directed = true)
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'nodes' => [],
+                'edges' => [],
+                'directed' => true,
+                'meta' => [],
+            ],
+            types: [
+                'nodes' => DataTypes::ARRAY,
+                'edges' => DataTypes::ARRAY,
+                'directed' => DataTypes::BOOLEAN,
+                'meta' => DataTypes::ARRAY,
+            ],
+            lockDataType: true
+        );
 
         $this->exposeValueObject(true);
         $this->nodes->constraint(function (&$value): bool {

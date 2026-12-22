@@ -21,7 +21,7 @@ class GangNpc implements \BlueFission\Behavioral\IDispatcher
         Behaves::__construct as private __behavesConstruct;
     }
 
-    protected array $_config = [];
+    protected array $_defaults = [];
 
     private string $name;
     private int $territory = 1;

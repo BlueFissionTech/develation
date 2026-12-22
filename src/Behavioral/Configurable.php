@@ -27,9 +27,9 @@ use BlueFission\Behavioral\Behaviors\Meta;
 trait Configurable
 {
     /**
-     * @var array $_defaults The configuration for the object.
+     * @var array $_config The active configuration for the object.
      */
-    protected $_defaults;
+    protected $_config;
 
     /**
      * @var array $_status The current status of the object.
@@ -48,7 +48,9 @@ trait Configurable
             $this->_config = [];
         }
 
-        $this->_defaults = $this->_config;
+        if ( !isset($this->_defaults)) {
+            $this->_defaults = $this->_config;
+        }
 
         if (!Val::is($this->_status)) {
             $this->_status = [];
@@ -74,7 +76,10 @@ trait Configurable
     public function config($config = null, $value = null): mixed
     {
         if (Val::isNull($config)) {
-            return $this->_config;
+            return array_replace_recursive(
+                $this->_defaults ?? [],
+                $this->_config ?? []
+            );
         } elseif (Str::is($config)) {
             if (Val::isNull($value)) {
                 // return $this->_config[$config] ?? null;
@@ -159,7 +164,7 @@ trait Configurable
             if (!$this->is(State::READONLY)) {
                 if ($this->is(State::DRAFT)) {
                     parent::field($field, $value);
-                } elseif (Arr::hasKey($this->data, $field)) {
+                } elseif (Arr::hasKey($this->_data, $field)) {
                     parent::field($field, $value);
                 }
             }

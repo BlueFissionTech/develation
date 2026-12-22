@@ -24,11 +24,11 @@ class Spreadsheet extends Storage implements IData
     private $_index;
 
     /**
-     * @var array $_config The configuration of the spreadsheet.
+     * @var array $_defaults The configuration of the spreadsheet.
      * @property string 'location' The location of the spreadsheet.
      * @property string 'name' The name of the spreadsheet.
      */
-    protected $_config = [
+    protected $_defaults = [
         'location' => '',
         'name' => ''
     ];

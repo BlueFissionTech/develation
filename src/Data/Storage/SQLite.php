@@ -43,7 +43,7 @@ class SQLite extends Storage implements IData, IMountable
     use BuildsQueryFragments;
     use IsMountable;
 
-    protected $_config = [
+    protected $_defaults = [
         'location' => null,
         'name' => '',
         'fields' => '',
@@ -70,16 +70,6 @@ class SQLite extends Storage implements IData, IMountable
 
     protected $_row_start = 0;
     protected $_row_end = 1;
-
-    /**
-     * SQLite constructor.
-     *
-     * @param mixed $config An array or object that contains the configuration options for the SQLite class.
-     */
-    public function __construct($config = null)
-    {
-        parent::__construct($config);
-    }
 
     /**
      * Activates the object by initializing the database connection and loading the object fields and related data.

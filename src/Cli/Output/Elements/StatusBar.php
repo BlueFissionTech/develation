@@ -21,7 +21,7 @@ class StatusBar extends Obj implements IConfigurable, IRenderable
     use ManagesUtilityState, UsesAnsiColors, Configurable, Renders;
 
     // property to store the configurations
-    protected $_config = [
+    protected $_defaults = [
         'colors' => [
             'text' => 'gray',
             'section' => null,
@@ -42,24 +42,23 @@ class StatusBar extends Obj implements IConfigurable, IRenderable
         ]
     ];
 
-    protected $_data = [
-        'items' => [],
-        'separator' => ' | ',
-        'spacer' => ': ',
-        'width' => 0,
-    ];
-
-    protected $_types = [
-        'items' => DataTypes::ARRAY,
-        'separator' => DataTypes::STRING,
-        'width' => DataTypes::INTEGER,
-    ];
-
     public function __construct(?array $config = null)
     {
         $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'items' => [],
+                'separator' => ' | ',
+                'spacer' => ': ',
+                'width' => 0,
+            ],
+            types: [
+                'items' => DataTypes::ARRAY,
+                'separator' => DataTypes::STRING,
+                'width' => DataTypes::INTEGER,
+            ]
+        );
         if ($config !== null) { $this->config($config); }
     }
 

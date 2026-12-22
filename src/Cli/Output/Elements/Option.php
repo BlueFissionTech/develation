@@ -23,24 +23,11 @@ class Option extends Obj implements IConfigurable
 {
     use Configurable;
 
-    protected $_config = [
+    protected $_defaults = [
         'unicode' => null,
         'color' => null,
         'selected_color' => null,
         'spacing' => ' ',
-    ];
-
-    protected $_data = [
-        'number' => 1,
-        'label' => '',
-        'value' => null,
-        'selected' => false,
-    ];
-
-    protected $_types = [
-        'number' => DataTypes::INTEGER,
-        'label' => DataTypes::STRING,
-        'selected' => DataTypes::BOOLEAN,
     ];
 
     public function __construct(
@@ -51,7 +38,19 @@ class Option extends Obj implements IConfigurable
         array $config = []
     ) {
         $this->initializeConfigurable($config);
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'number' => 1,
+                'label' => '',
+                'value' => null,
+                'selected' => false,
+            ],
+            types: [
+                'number' => DataTypes::INTEGER,
+                'label' => DataTypes::STRING,
+                'selected' => DataTypes::BOOLEAN,
+            ]
+        );
 
         $this->setNumber($number);
         $this->setLabel($label);

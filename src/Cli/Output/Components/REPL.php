@@ -5,12 +5,14 @@ namespace BlueFission\Cli\Output\Components;
 use BlueFission\Cli\Output\Stage;
 use BlueFission\Cli\Output\Components\Caret;
 use BlueFission\Behavioral\Behaviors\{Event, Action, Meta};
-use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\{IDispatcher, Dispatches};
 use BlueFission\{Str, Num, Arr, IObj};
 use BlueFission\Cli\Tools\Suggester;
 
 class REPL implements IObj, IDrawable, IDispatcher
 {
+    use Dispatches;
+
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;
         Traits\Drawable::setStage as private componentSetStage;

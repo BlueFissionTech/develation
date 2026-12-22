@@ -29,20 +29,6 @@ class Block extends Obj {
     use Dispatches {
         Dispatches::__construct as private __dispatchConstruct;
     }
-
-    protected $_types = [
-        'vars' => DataTypes::ARRAY,
-        'index' => DataTypes::ARRAY,
-    ];
-
-    protected $_data = [
-        'vars' => [],
-        'index' => [],
-    ];
-
-    protected $_lockDataType = true;
-
-    protected $_exposeValueObject = true;
     
     public Block $block;
     public string $content = '';
@@ -60,7 +46,18 @@ class Block extends Obj {
 
     public function __construct(string $content = '', $closed = false, $open = null, $close = null)
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'vars' => [],
+                'index' => [],
+            ],
+            type: [
+                'vars' => DataTypes::ARRAY,
+                'index' => DataTypes::ARRAY,
+            ],
+            lockDataType: true,
+            exposeValueObject: true,
+        );
         $this->__dispatchConstruct();
         $this->content = $content;
         $this->closed = $closed;

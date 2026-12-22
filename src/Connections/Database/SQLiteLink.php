@@ -37,7 +37,7 @@ class SQLiteLink extends Connection implements IConfigurable
     private bool $_connection_acquired = false;
 
     // property to store the configuration
-    protected $_config = [
+    protected $_defaults = [
         'database' => '',
         'table' => '',
         'key' => '_rowid',

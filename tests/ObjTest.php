@@ -291,11 +291,11 @@ class ImmutableObjFixture extends Obj
 
 class ImmutableConfigurableObjFixture extends Obj
 {
-    use Configurable {
-        Configurable::__construct as private __configConstruct;
-    }
+    use Configurable;
+
     public function __construct()
     {
+        // $this->initializeConfigurable();
         parent::__construct(
             data: ['name' => 'Ada'],
             immutable: true,
