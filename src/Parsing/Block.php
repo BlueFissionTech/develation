@@ -26,9 +26,7 @@ use BlueFission\DevElation as Dev;
  * Represents a logical block of content, used for root or element scope
  */
 class Block extends Obj {
-    use Dispatches {
-        Dispatches::__construct as private __dispatchConstruct;
-    }
+    use Dispatches;
     
     public Block $block;
     public string $content = '';
