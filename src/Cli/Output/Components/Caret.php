@@ -18,6 +18,11 @@ class Caret extends Cursor implements IDrawable
 
     public function __construct(int $x = 0, int $y = 0, int $zIndex = 0, bool $visible = true)
     {
+        // Caret reuses Cursor's behavioral API but replaces its immutable data model
+        // with the movable drawable component state.
+        parent::__construct(1, 1, $visible);
+        $this->_immutable = false;
+
         // Set ANSI color
         $this->setColor('white');
         $this->__componentConstruct($x, $y, 1, 1, '%', $zIndex);

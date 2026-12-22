@@ -3,7 +3,7 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
-use BlueFission\Cli\Output\Console;
+use BlueFission\Cli\Output\Stage;
 use BlueFission\Behavioral\{IDispatcher, Dispatches};
 use BlueFission\{Arr, IObj};
 
@@ -42,7 +42,7 @@ class TextOutput implements IObj, IDrawable, IDispatcher
         $this->_sequence++;
         $this->addChild(new Text(0, 0, $this->getWidth(), 1, $line, $this->_sequence, true, false));
 
-        if ( $this->_stage?->getDisplayMode() == Console::DYNAMIC_MODE ) {
+        if ( $this->_stage?->getDisplayMode() == Stage::DYNAMIC_MODE ) {
             $this->_scrollTop = $this->calculateScrollTop();
             $this->update();
         }
@@ -51,7 +51,7 @@ class TextOutput implements IObj, IDrawable, IDispatcher
     public function addChild(IDrawable $child): void
     {
         $this->componentAddChild($child);
-        if ( $this->_stage?->getDisplayMode() == Console::STATIC_MODE ) {
+        if ( $this->_stage?->getDisplayMode() == Stage::STATIC_MODE ) {
             $child->update();
             $output = $child->draw();
             $this->_stage->send(Arr::join($output, PHP_EOL));
