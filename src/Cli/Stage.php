@@ -6,7 +6,7 @@ use BlueFission\Cli\Input\Managers\KeyInputManager;
 use BlueFission\Cli\Output\Managers\DisplayManager;
 use BlueFission\Cli\Output\Components\{IDrawable, Cursor, Prompt};
 use BlueFission\Cli\Output\Support\Draw;
-use BlueFission\Cli\Tools\{IPromptHinter, Suggester};
+use BlueFission\Cli\Tools\{IPromptCompleter, IPromptHinter};
 use BlueFission\Behavioral\{Behaves, IDispatcher, IBehavioral};
 use BlueFission\Behavioral\Behaviors\{Event, Action, State, Meta};
 use BlueFission\Collections\Collection;
@@ -37,6 +37,7 @@ class Stage implements IDispatcher, IBehavioral
     protected ?Cursor $_activeCursor = null;
     protected ?Prompt $_activePrompt = null;
     protected ?IPromptHinter $_promptHinter = null;
+    protected ?IPromptCompleter $_promptCompleter = null;
 
     public function __construct(DisplayManager $displayManager, KeyInputManager $keyInputManager)
     {
@@ -48,6 +49,20 @@ class Stage implements IDispatcher, IBehavioral
         $this->_displayMode = self::STATIC_MODE;
 
         $this->__bConstruct();
+    }
+
+    public function setPromptHinter(?IPromptHinter $hinter): Stage
+    {
+        $this->_promptHinter = $hinter;
+
+        return $this;
+    }
+
+    public function setPromptCompleter(?IPromptCompleter $completer): Stage
+    {
+        $this->_promptCompleter = $completer;
+
+        return $this;
     }
 
     public function setDisplayMode($mode): void
@@ -352,10 +367,12 @@ class Stage implements IDispatcher, IBehavioral
         }
 
         if ( $this->inputStartsWith($input, $this->_specialChars->flip()->get('TAB')) ) {
-            $completion = $this->commandSuggester()->hint($this->_buffer);
-            if ($completion && $completion !== $this->_buffer) {
-                $this->_buffer = $completion;
-                $this->trigger(Event::RECEIVED, new Meta(data: new Message( channel: 'stdio', content: $this->_buffer)));
+            if ($this->_promptCompleter) {
+                $completion = $this->_promptCompleter->complete($this->_buffer);
+                if ($completion !== $this->_buffer) {
+                    $this->_buffer = $completion;
+                    $this->trigger(Event::RECEIVED, new Meta(data: new Message( channel: 'stdio', content: $this->_buffer)));
+                }
             }
             return;
         }
@@ -423,15 +440,6 @@ class Stage implements IDispatcher, IBehavioral
                 $component->requestRedraw();
             }
         }
-    }
-
-    private function commandSuggester(): IPromptHinter
-    {
-        if (!$this->_promptHinter) {
-            $this->_promptHinter = new Suggester();
-        }
-
-        return $this->_promptHinter;
     }
 
     private function inputStartsWith(string $input, ?string $prefix): bool
