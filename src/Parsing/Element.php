@@ -44,7 +44,7 @@ class Element extends Obj {
     public function __construct(string $tag, string $match, string $raw, array $attributes = [])
     {
         parent::__construct();
-        $this->__dispatchConstruct();
+        $this->initializeDispatches();
         $this->tag = $tag;
         $this->match = $match;
         $this->raw = Dev::apply('_in', $raw);
