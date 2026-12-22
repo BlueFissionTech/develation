@@ -29,9 +29,7 @@ use InvalidArgumentException;
  */
 trait Behaves
 {
-    use Dispatches {
-        Dispatches::__construct as private __dispatchesConstruct;
-    }
+    use Dispatches;
     /**
      * Collection to store history of performed behaviors.
      *
@@ -54,18 +52,40 @@ trait Behaves
     protected $_multistate = true;
 
     /**
-     * Behavioral constructor.
+     * Whether behavioral capabilities have been initialized.
      */
-    public function __construct()
-    {
-        $this->__dispatchesConstruct();
+    protected bool $_behavesInitialized = false;
 
+    /**
+     * Initialize behavioral capabilities after the host has established its
+     * own foundational state.
+     */
+    public function initializeBehaves(?\BlueFission\Behavioral\Behaviors\HandlerCollection $handlers = null): static
+    {
+        if ($this->_behavesInitialized) {
+            return $this;
+        }
+
+        $this->initializeDispatches($handlers);
         $this->_history = new Collection();
         $this->_state = new Collection();
 
+        // Register built-in and host-overridable behaviors before LOAD.
         $this->init();
-
         $this->perform(State::DRAFT);
+        $this->dispatch(Event::LOAD);
+
+        $this->_behavesInitialized = true;
+
+        return $this;
+    }
+
+    /**
+     * Explicitly finalize behavioral and dispatcher capabilities.
+     */
+    public function finalizeBehaves(): static
+    {
+        return $this->finalizeDispatches();
     }
 
     /**
