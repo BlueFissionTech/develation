@@ -164,7 +164,7 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
         ) extends Obj {
             public function replaceValueObject(Str $value): void
             {
-                $this->data['name'] = $value;
+                $this->_data['name'] = $value;
             }
         };
 
