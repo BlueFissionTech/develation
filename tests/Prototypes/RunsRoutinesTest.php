@@ -158,6 +158,11 @@ final class RunsRoutinesTest extends TestCase
 class RoutineRunner implements IBehavioral, IDispatcher
 {
     use Behaves, RunsRoutines;
+
+    public function __construct()
+    {
+        $this->initializeBehaves();
+    }
 }
 
 
