@@ -23,7 +23,7 @@ class Parser implements IDispatcher {
      */
     public function __construct(string $input, string $open = '{', string $close = '}')
     {
-        $this->__dispatchConstruct();
+        $this->initializeDispatches();
         $input = Dev::apply('_in', $input);
         Dev::do('_before', [$input, $open, $close]);
         $this->root = new Root($input, $open, $close);
