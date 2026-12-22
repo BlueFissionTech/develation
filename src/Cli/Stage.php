@@ -6,7 +6,7 @@ use BlueFission\Cli\Input\Managers\KeyInputManager;
 use BlueFission\Cli\Output\Managers\DisplayManager;
 use BlueFission\Cli\Output\Components\{IDrawable, Cursor, Prompt};
 use BlueFission\Cli\Output\Support\Draw;
-use BlueFission\Cli\Tools\{IPromptCompleter, IPromptHinter};
+use BlueFission\Cli\Tools\IPromptCompleter;
 use BlueFission\Behavioral\{Behaves, IDispatcher, IBehavioral};
 use BlueFission\Behavioral\Behaviors\{Event, Action, State, Meta};
 use BlueFission\Collections\Collection;
@@ -36,7 +36,6 @@ class Stage implements IDispatcher, IBehavioral
 
     protected ?Cursor $_activeCursor = null;
     protected ?Prompt $_activePrompt = null;
-    protected ?IPromptHinter $_promptHinter = null;
     protected ?IPromptCompleter $_promptCompleter = null;
 
     public function __construct(DisplayManager $displayManager, KeyInputManager $keyInputManager)
@@ -49,13 +48,6 @@ class Stage implements IDispatcher, IBehavioral
         $this->_displayMode = self::STATIC_MODE;
 
         $this->__bConstruct();
-    }
-
-    public function setPromptHinter(?IPromptHinter $hinter): Stage
-    {
-        $this->_promptHinter = $hinter;
-
-        return $this;
     }
 
     public function setPromptCompleter(?IPromptCompleter $completer): Stage
