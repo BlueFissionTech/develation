@@ -14,9 +14,7 @@ use Exception;
  * The Val class is meant to be inherited.
  */
 class Val implements IVal, IDispatcher {
-	use Dispatches {
-        Dispatches::__construct as private __tConstruct;
-    }
+	use Dispatches;
 
 	/**
 	 * @var mixed $_data
