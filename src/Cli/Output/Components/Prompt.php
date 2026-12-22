@@ -14,6 +14,7 @@ class Prompt implements IDrawable, IDispatcher, IObj
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;
         Traits\Drawable::update as private componentUpdate;
+        Traits\Drawable::getWidth as private componentGetWidth;
     }
     use Traits\CanMove;
     use Traits\CanResize;
@@ -71,7 +72,8 @@ class Prompt implements IDrawable, IDispatcher, IObj
 
     public function getWidth(): int
     {
-        return $this->getWidth() ? $this->getWidth() : $this->getPrefixLength();
+        $width = $this->componentGetWidth();
+        return $width > 0 ? $width : $this->getPrefixLength();
     }
 
     public function setActive(bool $active): void
