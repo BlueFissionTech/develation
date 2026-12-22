@@ -3,7 +3,7 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Behavioral\{IDispatcher, Dispatches};
-use BlueFission\{Arr, IObj};
+use BlueFission\{Arr, IObj, Str};
 
 class Prompt implements IDrawable, IDispatcher, IObj
 {
@@ -29,15 +29,8 @@ class Prompt implements IDrawable, IDispatcher, IObj
         $this->_context = getcwd();
     }
 
-    public function setListener(callable $listener): void
-    {
-        $this->_listener = $listener;
-    }
-
-    public function updateContent(string $content): void
-    {
-        $this->setContent($content);
-    }
+    public function setListener(callable $listener): void { $this->_listener = $listener; }
+    public function updateContent(string $content): void { $this->setContent($content); }
 
     public function update(): void
     {
@@ -48,7 +41,7 @@ class Prompt implements IDrawable, IDispatcher, IObj
     protected function calculateOverflow(): void
     {
         $width = $this->getWidth();
-        $lines = Str::split(wordwrap($this->_content->val(), $width, PHP_EOL, $width > 0 ? true : false), PHP_EOL);
+        $lines = Str::split(wordwrap($this->_content->val(), $width, PHP_EOL, $width > 0), PHP_EOL);
         $numLines = Arr::size($lines);
 
         if ($numLines > $this->getHeight()) {
@@ -61,40 +54,20 @@ class Prompt implements IDrawable, IDispatcher, IObj
         $prompt = $this->render();
         $lines = Str::split(wordwrap($prompt, $this->_parent ? $this->_parent->getWidth() : $this->getLength(), "\n", true), "\n");
         $this->_needsRedraw = false;
-
         return $lines;
     }
 
-    public function getWidth(): int
-    {
-        return $this->getWidth() ? $this->getWidth() : $this->getPrefixLength();
-    }
-
-    public function setActive(bool $active): void
-    {
-        $this->_active = $active;
-    }
-
-    public function getActive(): bool
-    {
-        return $this->_active;
-    }
-
-    public function setContext(string $path): bool
-    {
-        $this->_context = $path;
-        return true;
-    }
+    public function getWidth(): int { return $this->getWidth() ? $this->getWidth() : $this->getPrefixLength(); }
+    public function setActive(bool $active): void { $this->_active = $active; }
+    public function getActive(): bool { return $this->_active; }
+    public function setContext(string $path): bool { $this->_context = $path; return true; }
 
     public function getLength(): int
     {
         return mb_strlen(preg_replace('/\e[[][A-Za-z0-9];?[0-9]*m?/', '', $this->render()));
     }
 
-    public function getPrefixLength(): int
-    {
-        return mb_strlen($this->getPrefix());
-    }
+    public function getPrefixLength(): int { return mb_strlen($this->getPrefix()); }
 
     protected function getPrefix()
     {
