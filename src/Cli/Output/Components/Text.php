@@ -2,6 +2,7 @@
 
 namespace BlueFission\Cli\Output\Components;
 
+use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Behavioral\{IDispatcher, Dispatches};
 use BlueFission\{Arr, IObj, Str};
 
@@ -10,6 +11,7 @@ class Text implements IDrawable, IObj, IDispatcher
     use Dispatches {
         Dispatches::__construct as private initializeDispatches;
     }
+
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;
         Traits\Drawable::update as private componentUpdate;
@@ -27,18 +29,18 @@ class Text implements IDrawable, IObj, IDispatcher
         $this->_responsive = $responsive;
         $this->_overflow = $overflow;
 
-        if ($this->_overflow) {
+        if ( $this->_overflow ) {
             $this->calculateOverflow();
         }
     }
-
+    
     public function update(): void
     {
-        if ($this->_responsive) {
+        if ( $this->_responsive ) {
             $newWidth = $this->getWidth();
             $newHeight = $this->getHeight();
 
-            if ($this->_parent) {
+            if ( $this->_parent ) {
                 $newWidth = $this->_parent->getWidth();
                 $newHeight = $this->_parent->getHeight();
             }
@@ -46,7 +48,7 @@ class Text implements IDrawable, IObj, IDispatcher
             $this->setDimensions($newWidth, $newHeight);
         }
 
-        if ($this->_overflow) {
+        if ( $this->_overflow ) {
             $this->calculateOverflow();
         }
 
@@ -56,11 +58,11 @@ class Text implements IDrawable, IObj, IDispatcher
     protected function calculateOverflow(): void
     {
         $width = $this->getWidth();
-        $lines = Str::split(wordwrap($this->_content(), $width, PHP_EOL, $width > 0), PHP_EOL);
+        $lines = Str::split(wordwrap($this->_content(), $width, PHP_EOL, $width > 0 ? true : false), PHP_EOL);
         $numLines = Arr::size($lines);
 
-        if ($numLines > $this->getHeight()) {
-            $this->setHeight($numLines);
+        if ( $numLines > $this->getHeight() ) {
+            $this->setHeight( $numLines );
         }
     }
 }
