@@ -19,6 +19,11 @@ use BlueFission\Behavioral\Behaviors\Action;
  */
 class System implements IDispatcher {
 	use Dispatches;
+
+    public function __construct()
+    {
+        $this->initializeDispatches();
+    }
 	
 	/**
 	 * @var string $_response The output of the command
