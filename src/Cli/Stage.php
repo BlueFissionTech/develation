@@ -15,9 +15,7 @@ use BlueFission\{Str, Arr};
 
 class Stage implements IDispatcher, IBehavioral
 {
-    use Behaves {
-        Behaves::__construct as private __bConstruct;
-    }
+    use Behaves;
 
     const STATIC_MODE = 'static';
     const DYNAMIC_MODE = 'dynamic';
@@ -47,7 +45,7 @@ class Stage implements IDispatcher, IBehavioral
 
         $this->_displayMode = self::STATIC_MODE;
 
-        $this->__bConstruct();
+        $this->initializeBehaves();
     }
 
     public function setPromptCompleter(?IPromptCompleter $completer): Stage
