@@ -183,37 +183,6 @@ trait Behaves
     }
 
     /**
-     * Relay selected behavior notifications through this behavioral object.
-     *
-     * Source event arguments are intentionally not forwarded.
-     *
-     * @param IDispatcher $otherObject The source dispatcher.
-     * @param mixed $behaviors The behaviors to relay.
-     */
-    public function relay(IDispatcher $otherObject, $behaviors): IDispatcher
-    {
-        if (!is_array($behaviors)) {
-            $behaviors = [$behaviors];
-        }
-
-        foreach ($behaviors as $behavior) {
-            $otherObject->when($behavior, function () use ($behavior) {
-                $this->perform($behavior);
-            });
-        }
-
-        return $this;
-    }
-
-    /**
-     * Backwards-compatible alias for relay().
-     */
-    public function echo(IDispatcher $otherObject, $behaviors): IDispatcher
-    {
-        return $this->relay($otherObject, $behaviors);
-    }
-
-    /**
      * Check if the behavior can be performed.
      *
      * @param string $behaviorName The name of the behavior.

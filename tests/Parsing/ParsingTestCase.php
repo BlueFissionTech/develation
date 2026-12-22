@@ -13,6 +13,8 @@ use BlueFission\Parsing\Contracts\IGenerator;
 use BlueFission\Parsing\Element;
 use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Dispatches;
+use BlueFission\Behavioral\IBehavioral;
+use BlueFission\Behavioral\Behaves;
 
 abstract class ParsingTestCase extends TestCase
 {
@@ -28,15 +30,15 @@ abstract class ParsingTestCase extends TestCase
     }
 }
 
-class StubGenerator implements IGenerator, IDispatcher
+class StubGenerator implements IGenerator, IBehavioral, IDispatcher
 {
-    use Dispatches {
-        Dispatches::__construct as private __dispatchConstruct;
-    }
+    use Dispatches;
+    use Behaves;
 
     public function __construct()
     {
-        $this->__dispatchConstruct();
+        $this->initializeBehaves();
+        $this->initializeDispatches();
     }
 
     public function generate(Element $element): string

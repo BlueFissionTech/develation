@@ -31,9 +31,7 @@ use Exception;
  * @package BlueFission\Services
  */
 class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral {
-	use Programmable {
-        Programmable::__construct as private __tConstruct;
-    }
+	use Programmable;
 
 	/**
 	 * Application instances grouped by concrete application class and name.
