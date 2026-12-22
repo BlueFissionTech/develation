@@ -96,7 +96,7 @@ class Val implements IVal, IDispatcher {
 	 * @param mixed $value
 	 */
 	public function __construct( $value = null, bool $takeSnapshot = true, bool $cast = false ) {
-		$this->__tConstruct();
+		$this->initializeDispatches();
 
 		if ( $value instanceof IVal ) {
 			$value = $value->val();
