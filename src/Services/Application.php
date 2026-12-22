@@ -240,7 +240,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
         $name = Arr::hasKey($config, 'name') ? $config['name'] : $calledClass;
 
         parent::__construct();
-        $this->__tConstruct(); // Call trait constructor
+        $this->initializeProgrammable();
         $this->config($config);
         $this->_services = new Collection();
         $this->_broadcastedEvents[$name] = [];
