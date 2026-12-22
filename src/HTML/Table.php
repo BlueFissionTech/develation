@@ -26,9 +26,9 @@ class Table extends Obj
     protected $_content;
 
     /**
-     * @var array $_config The default configuration options for the table
+     * @var array $_default The default configuration options for the table
      */
-    protected $_config = [
+    protected $_default = [
         'columns' => '',
         'href' => '',
         'query' => '',

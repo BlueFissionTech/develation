@@ -56,21 +56,21 @@ class FileSystem extends Data implements IGlob {
 	 */
 	public function __construct($config = null)
 	{
-		parent::__construct(
-			/** Data stored for the file being processed. */
-			data: [
-				'filename' => '',
-				'basename' => '',
-				'extension' => '',
-				'dirname' => '',
-			],
-			types: [
-				'filename' => DataTypes::STRING,
-				'basename' => DataTypes::STRING,
-				'extension' => DataTypes::STRING,
-				'dirname' => DataTypes::STRING,
-			]
-		);
+		/** Data stored for the file being processed. */
+		$this->_data = [
+			'filename' => '',
+			'basename' => '',
+			'extension' => '',
+			'dirname' => '',
+		];
+		$this->_types = [
+			'filename' => DataTypes::STRING,
+			'basename' => DataTypes::STRING,
+			'extension' => DataTypes::STRING,
+			'dirname' => DataTypes::STRING,
+		];
+
+		parent::__construct($config);
 
 		if (Val::isNotNull($config)) {
 			if (Arr::isAssoc($config)) {

@@ -25,7 +25,7 @@ class Schema extends Obj implements IConfigurable
     protected $_defaults = [
         'strict' => false,
         'cast' => true,
-    ]
+    ];
 
     public function __construct(array $fields = [], array $config = [])
     {

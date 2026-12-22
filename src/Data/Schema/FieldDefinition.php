@@ -11,34 +11,33 @@ use BlueFission\DevElation as Dev;
 
 class FieldDefinition extends Obj
 {
-    protected $_data = [
-        'name' => '',
-        'type' => '',
-        'required' => false,
-        'nullable' => false,
-        'default' => null,
-        'hasDefault' => false,
-        'cast' => true,
-        'constraints' => [],
-        'items' => null,
-        'schema' => null,
-        'source' => '',
-    ];
-
-    protected $_types = [
-        'name' => DataTypes::STRING,
-        'type' => DataTypes::STRING,
-        'required' => DataTypes::BOOLEAN,
-        'nullable' => DataTypes::BOOLEAN,
-        'cast' => DataTypes::BOOLEAN,
-        'constraints' => DataTypes::ARRAY,
-        'source' => DataTypes::STRING,
-        'hasDefault' => DataTypes::BOOLEAN,
-    ];
-
     public function __construct(string $name, array $config = [])
     {
-        parent::__construct();
+        parent::__construct(
+            data: [
+                'name' => '',
+                'type' => '',
+                'required' => false,
+                'nullable' => false,
+                'default' => null,
+                'hasDefault' => false,
+                'cast' => true,
+                'constraints' => [],
+                'items' => null,
+                'schema' => null,
+                'source' => '',
+            ],
+            types: [
+                'name' => DataTypes::STRING,
+                'type' => DataTypes::STRING,
+                'required' => DataTypes::BOOLEAN,
+                'nullable' => DataTypes::BOOLEAN,
+                'cast' => DataTypes::BOOLEAN,
+                'constraints' => DataTypes::ARRAY,
+                'source' => DataTypes::STRING,
+                'hasDefault' => DataTypes::BOOLEAN,
+            ]
+        );
 
         $config = Dev::apply('_in', $config);
         $type = $config['type'] ?? '';

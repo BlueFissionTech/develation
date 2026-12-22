@@ -4,7 +4,7 @@ namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Cli\Output\Console;
-use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\{IDispatcher, Dispatches};
 use BlueFission\{Arr, IObj};
 
 class TextOutput implements IObj, IDrawable, IDispatcher
@@ -18,6 +18,7 @@ class TextOutput implements IObj, IDrawable, IDispatcher
     use Traits\CanResize;
     use Traits\Collides;
     use Traits\CollidesChildren;
+    use Dispatches;
 
     protected int $_bufferSize;
     protected Arr $_lines;

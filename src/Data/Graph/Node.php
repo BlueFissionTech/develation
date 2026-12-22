@@ -31,7 +31,7 @@ class Node extends Obj
                 'data' => DataTypes::GENERIC,
                 'meta' => DataTypes::ARRAY,
             ],
-            lockDataType = true
+            lockDataType: true
         );
 
         $this->exposeValueObject(true);
