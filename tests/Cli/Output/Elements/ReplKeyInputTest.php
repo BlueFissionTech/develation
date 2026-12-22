@@ -70,14 +70,14 @@ final class ReplKeyInputTest extends TestCase
         $console->addComponent($repl);
         $console->listen();
 
-        $cursorProperty = new ReflectionProperty($repl, '_cursor');
-        $cursor = $cursorProperty->getValue($repl);
-        $before = [$repl->inputValue(), $cursor->getX(), $cursor->getY()];
+        $caretProperty = new ReflectionProperty($repl, '_caret');
+        $caret = $caretProperty->getValue($repl);
+        $before = [$repl->inputValue(), $caret->getX(), $caret->getY()];
 
         $updateHint = new ReflectionMethod($repl, 'updateHint');
         $updateHint->invoke($repl, 'show');
 
-        $this->assertSame($before, [$repl->inputValue(), $cursor->getX(), $cursor->getY()]);
+        $this->assertSame($before, [$repl->inputValue(), $caret->getX(), $caret->getY()]);
     }
 
     public function testTabCompletesPromptBuffer(): void

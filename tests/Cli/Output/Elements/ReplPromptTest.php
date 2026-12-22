@@ -24,8 +24,8 @@ final class ReplPromptTest extends TestCase
         $this->assertSame($initialCount, $childrenAfterSecond->count());
 
         $prompt = $this->getProperty($repl, '_prompt');
-        $cursor = $this->getProperty($repl, '_cursor');
-        $this->assertSame($prompt->getY(), $cursor->getY());
+        $caret = $this->getProperty($repl, '_caret');
+        $this->assertSame($prompt->getY(), $caret->getY());
         $this->assertSame($repl->getHeight() - 1, $prompt->getY());
     }
 

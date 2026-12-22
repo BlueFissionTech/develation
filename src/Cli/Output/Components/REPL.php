@@ -24,7 +24,7 @@ class REPL implements IObj, IDrawable, IDispatcher
     
     protected TextOutput $_textOutput;
     protected Prompt $_prompt;
-    protected Caret $_cursor;
+    protected Caret $_caret;
     protected Text $_hint;
     protected Suggester $_suggester;
     protected string $_hintContent = '';

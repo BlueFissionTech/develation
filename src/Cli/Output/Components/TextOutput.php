@@ -3,7 +3,7 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
-use BlueFission\Cli\Output\Stage;
+use BlueFission\Cli\Stage;
 use BlueFission\Behavioral\{IDispatcher, Dispatches};
 use BlueFission\{Arr, IObj};
 
@@ -112,7 +112,7 @@ class TextOutput implements IObj, IDrawable, IDispatcher
 
     public function getCharacterAtPosition(int $x, int $y): string
     {
-        $line = ConsoleDisplayUtil::parseAnsiCodes($this->_lines[$y] ?? '')['content'] ?? '';
+        $line = Draw::parseAnsiCodes($this->_lines[$y] ?? '')['content'] ?? '';
         return $line[$x] ?? ' ';
     }
 
