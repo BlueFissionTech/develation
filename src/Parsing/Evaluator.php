@@ -42,7 +42,7 @@ class Evaluator implements IDispatcher
             throw new \InvalidArgumentException("Evaluator requires an instance of Element.");
         }
 
-        $this->__dispatchConstruct();
+        $this->initializeDispatches();
         $this->element = $element;
         $generator = GeneratorRegistry::get();
         if ($generator && method_exists($generator, 'registerEchoes')) {
