@@ -21,9 +21,7 @@ use BlueFission\DevElation as Dev;
  * Represents a matched element in the template
  */
 class Element extends Obj {
-    use Dispatches {
-        Dispatches::__construct as private __dispatchConstruct;
-    }
+    use Dispatches;
 
     protected const ATTRIBUTE_INTERPOLATION_PATTERN = '/\[\[\s*(.*?)\s*\]\]/';
 
