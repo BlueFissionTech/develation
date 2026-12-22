@@ -125,7 +125,7 @@ class XML extends Obj {
 	 *
 	 * @return void
 	 */
-		public function startHandler($parser, $name = null, $attributes = null) {
+	public function startHandler($parser, $name = null, $attributes = null) {
 		$node = ['name' => $name];
 		if (!empty($attributes)) {
 			$node['attributes'] = $attributes;
@@ -189,7 +189,7 @@ class XML extends Obj {
 	 * @param integer $indent
 	 * @return string
 	 */
-		public function buildXML($data = null, $indent = 0) {
+	public function buildXML($data = null, $indent = 0) {
 		if ($data instanceof Arr) {
 			$data = $data->toArray();
 		} elseif ($data === null) {
