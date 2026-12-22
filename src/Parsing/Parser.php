@@ -12,9 +12,7 @@ use BlueFission\DevElation as Dev;
  * Orchestrates loading input and initializing the parsing process
  */
 class Parser implements IDispatcher {
-    use Dispatches {
-        Dispatches::__construct as private __dispatchConstruct;
-    }
+    use Dispatches;
 
     public Root $root;
 
