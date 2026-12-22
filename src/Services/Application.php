@@ -903,6 +903,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 			$object = new class extends Obj {
 				use Programmable;
 			};
+			$object->initializeProgrammable();
 			$object->config( $configuration );
 			if (Val::isNotNull($data)) {
 				$object->assign( $data );
