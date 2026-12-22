@@ -58,7 +58,7 @@ class Block extends Obj {
             lockDataType: true,
             exposeValueObject: true,
         );
-        $this->__dispatchConstruct();
+        $this->initializeDispatches();
         $this->content = $content;
         $this->closed = $closed;
 
