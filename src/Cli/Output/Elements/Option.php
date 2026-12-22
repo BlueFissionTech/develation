@@ -37,7 +37,6 @@ class Option extends Obj implements IConfigurable
         bool $selected = false,
         array $config = []
     ) {
-        $this->initializeConfigurable($config);
         parent::__construct(
             data: [
                 'number' => 1,
@@ -51,6 +50,7 @@ class Option extends Obj implements IConfigurable
                 'selected' => DataTypes::BOOLEAN,
             ]
         );
+        $this->initializeConfigurable($config);
 
         $this->setNumber($number);
         $this->setLabel($label);

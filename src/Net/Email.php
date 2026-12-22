@@ -90,7 +90,6 @@ class Email extends Obj implements IConfigurable, IEmail
      */
     public function __construct($recipient = null, $from = null, $subject = null, $message = null, $cc = null, $bcc = null, $html = false, $headers_r = null, $additional = null, $attachments = null)
     {
-		$this->initializeConfigurable($config);
 		parent::__construct(
 			data: [
 		        'from'=>'',
@@ -105,6 +104,8 @@ class Email extends Obj implements IConfigurable, IEmail
 				'additional'=>DataTypes::STRING
 		    ]
 		);
+
+		$this->initializeConfigurable();
 
 		$this->_config = Arr::make($this->_config);
 		$this->_headers = Arr::make();

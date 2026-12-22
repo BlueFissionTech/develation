@@ -31,7 +31,6 @@ abstract class SelectionControl extends Obj implements IConfigurable
 
     public function __construct(string $label = '', bool $selected = false, array $config = [])
     {
-        $this->initializeConfigurable($config);
         parent::__construct(
             data: [
                 'label' => '',
@@ -42,6 +41,7 @@ abstract class SelectionControl extends Obj implements IConfigurable
                 'selected' => DataTypes::BOOLEAN,
             ]
         );
+        $this->initializeConfigurable($config);
 
         $this->setLabel($label);
         $this->setSelected($selected);

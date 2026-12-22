@@ -76,15 +76,14 @@ class Authenticator extends Service
      */
     public function __construct(Storage $session, Storage $datasource, $config = null, ?Storage $loginAttempts = null)
     {
+        parent::__construct();
         $this->initializeConfigurable($config);
-        parent::__construct(
-            data: [
-                'id' => '',
-                'username' => '',
-                'displayname' => '',
-                'remember' => '',
-            ]
-        );
+        $this->assign([
+            'id' => '',
+            'username' => '',
+            'displayname' => '',
+            'remember' => '',
+        ]);
         $this->_datasource = $datasource;
         $this->_loginAttempts = $loginAttempts;
 

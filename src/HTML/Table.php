@@ -50,6 +50,7 @@ class Table extends Obj
      */
     public function __construct($config = null)
     {
+        parent::__construct();
         $this->initializeConfigurable($config);
     }
 

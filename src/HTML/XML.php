@@ -50,8 +50,8 @@ class XML extends Obj {
 	 */
 	public function __construct($file = null) 
 	{
-		$this->initializeConfigurable($config);
 		parent::__construct();
+		$this->initializeConfigurable();
 		$this->_parser = \xml_parser_create();
 		\xml_parser_set_option($this->_parser, XML_OPTION_CASE_FOLDING, true);
 		\xml_set_object($this->_parser, $this);

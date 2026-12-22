@@ -33,6 +33,10 @@ class Credentials extends Obj
 
     public function __construct()
     {
+        parent::__construct(data: [
+            'username' => '',
+            'password' => '',
+        ]);
         $this->initializeConfigurable();
     }
 
