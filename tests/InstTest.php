@@ -103,7 +103,7 @@ class InstTest extends TestCase
     {
         $obj = new class extends Obj {
             
-            public function __contruct() {
+            public function __construct() {
                 parent::__construct(
                     data: ['payload' => null],
                     types: ['payload' => DataTypes::OBJECT],
