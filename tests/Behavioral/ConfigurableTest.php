@@ -22,6 +22,9 @@ class ConfigurableTest extends BehavioralTest
 	        };
 	    ");
         $this->object->initializeConfigurable();
+        if (method_exists($this->object, 'initializeProgrammable')) {
+            $this->object->initializeProgrammable();
+        }
     }
 
     public function testAssocArrayAssignment()
