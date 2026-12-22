@@ -11,9 +11,7 @@ use BlueFission\Cli\Tools\IPromptHinter;
 
 class REPL implements IObj, IDrawable, IDispatcher
 {
-    use Dispatches {
-        Dispatches::__construct as private initializeDispatches;
-    }
+    use Dispatches;
 
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;
