@@ -5,6 +5,7 @@ namespace BlueFission\Tests\Behavioral;
 use BlueFission\Behavioral\Dispatches;
 use BlueFission\Behavioral\IPCDispatches;
 use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\IPC\IIPC;
 
 class DispatcherTest extends \PHPUnit\Framework\TestCase
@@ -63,6 +64,19 @@ class DispatcherTest extends \PHPUnit\Framework\TestCase
         });
 
         $this->object->dispatch('testBehavior', "This Manual Event Was Dispatched");
+    }
+
+    public function testDispatcherFinalizationIsExplicitAndIdempotent()
+    {
+        $unloaded = 0;
+        $this->object->behavior(Event::UNLOAD, function () use (&$unloaded) {
+            $unloaded++;
+        });
+
+        $this->object->finalizeDispatches();
+        $this->object->finalizeDispatches();
+
+        $this->assertSame(1, $unloaded);
     }
 
     public function testDispatchesDoesNotExposeIPCByDefault()
