@@ -431,7 +431,7 @@ trait HasProperties
         // other constructor-defined state with defaults.
         $this->_immutable = false;
         $this->_data = $values;
-        $this->initializeBehavioralRuntime();
+        $this->initializeBehaves();
         $this->initializeProperties();
         $this->_immutable = $immutable;
     }
