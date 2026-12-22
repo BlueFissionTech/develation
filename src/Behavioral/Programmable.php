@@ -31,31 +31,33 @@ trait Programmable
 	protected $_tasks;
 
 	/**
-	 * Programmable constructor.
-	 * 
-	 * Calls the parent constructor and initializes the `$_tasks` array.
-	 */
-	public function __construct()
-	{
-		parent::__construct();
-		$this->initializeConfigurable();
-		$this->_tasks = new Arr();
-		$this->echo($this->_tasks, [Event::CHANGE]);
-	}
+     * Whether programmable capabilities have been initialized.
+     */
+    protected bool $_programmableInitialized = false;
 
-	/**
-	 * Overrides the default behavior of calling a method on an object.
-	 * 
-	 * If the called method exists within the object, it will be executed. If the method does not exist, but it is defined in the `$_tasks` array, it will be executed. Otherwise, a `RuntimeException` is thrown.
-	 * 
-	 * @param string $name The name of the method being called.
-	 * @param array $args An array of arguments to pass to the method.
-	 * 
-	 * @throws \RuntimeException if the method does not exist in the object or in the `$_tasks` array.
-	 * 
-	 * @return mixed The result of the method call.
-	 */
-	public function __call($name, $args) 
+    /**
+     * Initialize task storage after behavioral state is available.
+     */
+    public function initializeProgrammable(): static
+    {
+        if ($this->_programmableInitialized) {
+            return $this;
+        }
+
+        if (!isset($this->_behavesInitialized) || !$this->_behavesInitialized) {
+            throw new \LogicException(
+                'Programmable requires initializeBehaves() before initializeProgrammable().'
+            );
+        }
+
+        $this->initializeConfigurable();
+        $this->_tasks = new Arr();
+        $this->_programmableInitialized = true;
+
+        return $this;
+    }
+
+    public function __call($name, $args) 
 	{
 		if (method_exists ( $this , $name ))
 		{
