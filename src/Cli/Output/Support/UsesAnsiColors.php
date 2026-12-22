@@ -16,9 +16,8 @@ trait UsesAnsiColors
 
     protected function initializeAnsiColors(): void
     {
-        $this->_defaultColors = Arr::is($this->_config['colors'] ?? null)
-            ? $this->_config['colors']
-            : [];
+        $colors = $this->config('colors');
+        $this->_defaultColors = Arr::is($colors) ? $colors : [];
     }
 
     /**
@@ -29,7 +28,7 @@ trait UsesAnsiColors
      */
     protected function colorConfiguration(): array
     {
-        $configured = $this->_config['colors'] ?? [];
+        $configured = $this->config('colors');
 
         return $this->mergeColorSettings(
             $this->_defaultColors,
