@@ -25,9 +25,7 @@ use BlueFission\Data\Exceptions\FileReadException;
 
 class File extends Hierarchical implements IDispatcher, IBlob
 {
-    use Dispatches {
-        Dispatches::__construct as private __dispatchesConstruct;
-    }
+    use Dispatches;
     use ResolvesFilesystemPath;
 
     /**
