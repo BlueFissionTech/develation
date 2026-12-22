@@ -21,9 +21,7 @@ class Obj implements IObj, IDispatcher, IBehavioral
     use HasPropertyState;
     use HasProperties;
 
-    use Behaves {
-        Behaves::__construct as private initializeBehavioralRuntime;
-    }
+    use Behaves;
 
 
     /**
@@ -48,7 +46,7 @@ class Obj implements IObj, IDispatcher, IBehavioral
         $this->_immutable = $immutable;
         $this->_nullableFields = $nullableFields;
 
-        $this->initializeBehavioralRuntime();
+        $this->initializeBehaves();
         $this->initializeProperties();
     }
 }
