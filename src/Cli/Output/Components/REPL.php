@@ -7,7 +7,7 @@ use BlueFission\Cli\Output\Components\Caret;
 use BlueFission\Behavioral\Behaviors\{Event, Action, Meta};
 use BlueFission\Behavioral\{IDispatcher, Dispatches};
 use BlueFission\{Str, Num, Arr, IObj};
-use BlueFission\Cli\Tools\Suggester;
+use BlueFission\Cli\Tools\IPromptHinter;
 
 class REPL implements IObj, IDrawable, IDispatcher
 {
@@ -26,7 +26,7 @@ class REPL implements IObj, IDrawable, IDispatcher
     protected Prompt $_prompt;
     protected Caret $_caret;
     protected Text $_hint;
-    protected Suggester $_suggester;
+    protected ?IPromptHinter $_promptHinter = null;
     protected string $_hintContent = '';
     protected bool $_inputSuspended = false;
 
@@ -38,7 +38,6 @@ class REPL implements IObj, IDrawable, IDispatcher
         $this->_prompt = new Prompt(0, $this->getHeight() - 1, $this->getWidth(), '', 1, true);
         $this->_hint = new Text(0, $this->getHeight() - 1, $this->getWidth(), 1, '', 2, false, false);
         $this->_caret = new Caret($this->_prompt->getLength(), $this->getHeight() - 1, 3);
-        $this->_suggester = new Suggester();
 
         if ($content != '') {
             $this->addContent($content);
@@ -96,6 +95,14 @@ class REPL implements IObj, IDrawable, IDispatcher
         });
 
         return $this->componentSetStage($stage);
+    }
+
+    public function setPromptHinter(?IPromptHinter $hinter): static
+    {
+        $this->_promptHinter = $hinter;
+        $this->updateHint($this->inputValue());
+
+        return $this;
     }
 
     public function updatePromptContent(string $content): void
@@ -218,7 +225,7 @@ class REPL implements IObj, IDrawable, IDispatcher
 
     private function updateHint(string $input): void
     {
-        $hint = $this->_suggester->hint($input);
+        $hint = $this->_promptHinter?->hint($input) ?? '';
         $this->updateHintPosition();
 
         $rendered = $this->formatHintOutput($hint);
