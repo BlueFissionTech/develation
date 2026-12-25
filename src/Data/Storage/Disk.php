@@ -317,7 +317,7 @@ class Disk extends Storage implements IData, IMountable
     }
 
 	/**
-	 * Close the connection to the underlying source and call parent destructor
+	 * Close the connection to the underlying source and finalize this storage object
 	 *
 	 * @return void
 	 */
