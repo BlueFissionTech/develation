@@ -321,10 +321,15 @@ class Disk extends Storage implements IData, IMountable
 	 *
 	 * @return void
 	 */
-	public function __destruct() {
-		if (Val::is($this->_source)) {
-			$this->_source->close();
-		}
-	}
+	public function __destruct()
+    {
+        try {
+            if (Val::is($this->_source)) {
+                $this->_source->close();
+            }
+        } finally {
+            $this->finalizeBehaves();
+        }
+    }
 
 }
