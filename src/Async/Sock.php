@@ -127,8 +127,9 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
         if ($this->_server) {
             $this->_server->socket->close();
             $this->_server = null;
-            $this->perform(Event::FINALIZED);
             $this->status("WebSocket server stopped.");
         }
+
+        $this->finalizeBehaves();
     }
 }
