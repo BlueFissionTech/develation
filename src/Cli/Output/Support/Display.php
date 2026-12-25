@@ -11,6 +11,11 @@ class Display implements IDispatcher
 {
     use Dispatches;
 
+    public function __construct()
+    {
+        $this->initializeDispatches();
+    }
+
     public static function clearLine(): string
     {
         $display = new self();
