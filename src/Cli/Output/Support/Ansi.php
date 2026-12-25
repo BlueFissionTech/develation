@@ -18,6 +18,11 @@ class Ansi implements IDispatcher, IBehavioral
 
     use Behaves;
 
+    public function __construct()
+    {
+        $this->initializeBehaves();
+    }
+
     protected static array $colors = [
         'black' => 30,
         'red' => 31,
