@@ -1372,9 +1372,14 @@ class FileSystem extends Data implements IGlob {
 	 *
 	 * @return void
 	 */
-	public function __destruct() {
-		$this->close();
-	}
+	public function __destruct()
+    {
+        try {
+            $this->close();
+        } finally {
+            $this->finalizeBehaves();
+        }
+    }
 
 	/**
 	 * Create a new directory.
