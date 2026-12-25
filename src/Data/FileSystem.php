@@ -1374,7 +1374,6 @@ class FileSystem extends Data implements IGlob {
 	 */
 	public function __destruct() {
 		$this->close();
-		parent::__destruct();
 	}
 
 	/**

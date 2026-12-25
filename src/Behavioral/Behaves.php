@@ -73,9 +73,9 @@ trait Behaves
         // Register built-in and host-overridable behaviors before LOAD.
         $this->init();
         $this->perform(State::DRAFT);
+        $this->_behavesInitialized = true;
         $this->dispatch(Event::LOAD);
 
-        $this->_behavesInitialized = true;
 
         return $this;
     }

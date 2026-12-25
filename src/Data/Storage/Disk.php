@@ -325,7 +325,6 @@ class Disk extends Storage implements IData, IMountable
 		if (Val::is($this->_source)) {
 			$this->_source->close();
 		}
-		parent::__destruct();
 	}
 
 }
