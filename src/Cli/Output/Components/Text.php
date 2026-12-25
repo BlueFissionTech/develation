@@ -8,9 +8,7 @@ use BlueFission\{Arr, IObj, Str};
 
 class Text implements IDrawable, IObj, IDispatcher
 {
-    use Dispatches {
-        Dispatches::__construct as private initializeDispatches;
-    }
+    use Dispatches;
 
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;

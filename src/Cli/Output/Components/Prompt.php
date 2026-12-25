@@ -7,9 +7,7 @@ use BlueFission\{Arr, IObj, Str};
 
 class Prompt implements IDrawable, IDispatcher, IObj
 {
-    use Dispatches {
-        Dispatches::__construct as private initializeDispatches;
-    }
+    use Dispatches;
 
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;

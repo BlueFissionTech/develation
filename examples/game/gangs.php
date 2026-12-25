@@ -17,9 +17,7 @@ class GangNpc implements \BlueFission\Behavioral\IDispatcher
 {
     // Behaves pulls in Dispatches/behavior engine; we alias its constructor
     // so we can initialize behavioral state before our own setup.
-    use Behaves {
-        Behaves::__construct as private __behavesConstruct;
-    }
+    use Behaves;
 
     protected array $_defaults = [];
 
@@ -29,9 +27,10 @@ class GangNpc implements \BlueFission\Behavioral\IDispatcher
     public function __construct(string $name)
     {
         // Initialize the Behaves/Dispatches engine.
-        $this->__behavesConstruct();
         $this->name = $name;
 
+        $this->initializeBehaves();
+        
         // Configure basic behaviors for the NPC so states can be performed/halted.
         $this->behavior(State::PROCESSING);
         $this->behavior(State::CREATING);
