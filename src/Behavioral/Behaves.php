@@ -85,6 +85,13 @@ trait Behaves
      */
     public function finalizeBehaves(): static
     {
+        if (!$this->_behavesInitialized || $this->_dispatchesFinalized) {
+            return $this;
+        }
+
+        $this->perform(State::FINALIZING);
+        $this->dispatch(Event::FINALIZED);
+
         return $this->finalizeDispatches();
     }
 
