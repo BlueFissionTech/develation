@@ -429,6 +429,12 @@ class Process implements IDispatcher
             }
         }
 
+        try {
+            $this->finalizeDispatches();
+        } catch (\Throwable $exception) {
+            $failure ??= $exception;
+        }
+
         if ($failure) {
             throw $failure;
         }
