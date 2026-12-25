@@ -18,9 +18,11 @@ class Ansi implements IDispatcher, IBehavioral
 
     use Behaves;
 
-    public function __construct()
+    public function __construct(bool $initialize = true)
     {
-        $this->initializeBehaves();
+        if ($initialize) {
+            $this->initializeBehaves();
+        }
     }
 
     protected static array $colors = [
@@ -59,13 +61,13 @@ class Ansi implements IDispatcher, IBehavioral
 
     public static function supportsColors(?bool $isTty = null): bool
     {
-        $ansi = new self();
+        $ansi = new self(false);
         return $ansi->supportsColorsCheck($isTty);
     }
 
     public static function colorize(string $text, ?string $color = null, array $styles = [], ?bool $force = null): string
     {
-        $ansi = new self();
+        $ansi = new self(false);
         return $ansi->colorizeText($text, $color, $styles, $force);
     }
 
@@ -81,19 +83,19 @@ class Ansi implements IDispatcher, IBehavioral
 
     public static function dim(string $text, ?bool $force = null): string
     {
-        $ansi = new self();
+        $ansi = new self(false);
         return $ansi->colorizeText($text, null, ['dim'], $force);
     }
 
     public static function gray(string $text, ?bool $force = null): string
     {
-        $ansi = new self();
+        $ansi = new self(false);
         return $ansi->colorizeText($text, 'gray', [], $force);
     }
 
     public static function strip(string $text): string
     {
-        $ansi = new self();
+        $ansi = new self(false);
         return $ansi->stripText($text);
     }
 
