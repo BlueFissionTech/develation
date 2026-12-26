@@ -185,7 +185,14 @@ trait Configurable
                 sprintf('%s requires a parent class providing field() and assign().', __TRAIT__)
             );
         }
-    }
+
+        foreach (['perform', 'is', 'halt'] as $method) {
+            if (!method_exists($this, $method)) {
+                throw new \\LogicException(
+                    sprintf('%s requires a behavioral host providing %s().', __TRAIT__, $method)
+                );
+            }
+        }    }
 
     /**
      * Get or set the value of a field.
