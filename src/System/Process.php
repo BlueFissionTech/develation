@@ -227,6 +227,16 @@ class Process implements IDispatcher
             $this->trigger(Action::CONNECT);
 
             if (Ref::is($this->_process)) {
+                $this->trigger(Event::LOAD, new Meta(
+                    when: Event::LOAD,
+                    info: 'Operating-system process resource loaded.',
+                    data: [
+                        'capability' => 'process',
+                        'stage' => 'loaded',
+                        'operation' => 'start',
+                    ],
+                    src: $this
+                ));
                 $this->trigger(Event::STARTED);
                 // Make the streams non-blocking
                 if (Arr::hasKey($this->_pipes, 1) && Ref::is($this->_pipes[1])) {
@@ -385,6 +395,21 @@ class Process implements IDispatcher
             } catch (\Throwable $exception) {
                 $failure ??= $exception;
             }
+
+            try {
+                $this->trigger(Event::UNLOAD, new Meta(
+                    when: Event::UNLOAD,
+                    info: 'Operating-system process resource unloaded after stop.',
+                    data: [
+                        'capability' => 'process',
+                        'stage' => 'unloaded',
+                        'operation' => 'stop',
+                    ],
+                    src: $this
+                ));
+            } catch (\Throwable $exception) {
+                $failure ??= $exception;
+            }
         }
 
         if ($failure) {
@@ -437,6 +462,36 @@ class Process implements IDispatcher
             } catch (\Throwable $exception) {
                 $failure ??= $exception;
             }
+
+            try {
+                $this->trigger(Event::UNLOAD, new Meta(
+                    when: Event::UNLOAD,
+                    info: 'Operating-system process resource unloaded after close.',
+                    data: [
+                        'capability' => 'process',
+                        'stage' => 'unloaded',
+                        'operation' => 'close',
+                    ],
+                    src: $this
+                ));
+            } catch (\Throwable $exception) {
+                $failure ??= $exception;
+            }
+        }
+
+        try {
+            $this->trigger(Event::FINALIZED, new Meta(
+                when: Event::FINALIZED,
+                info: 'Process wrapper finalized.',
+                data: [
+                    'capability' => 'process',
+                    'stage' => 'finalized',
+                    'operation' => 'close',
+                ],
+                src: $this
+            ));
+        } catch (\Throwable $exception) {
+            $failure ??= $exception;
         }
 
         try {
