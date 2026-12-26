@@ -201,9 +201,25 @@ Classes that only use `Dispatches` may register a narrower set.
 | `Event::FINALIZED` | `OnFinalized` | Finalization completed. |
 | `Event::PROCESSED` | `OnProcessed` | Processing completed with output. |
 | `Event::STOPPED` | `OnStopped` | Process stopped. |
-| `Event::ACTION_PERFORMED` | `OnActionPerformed` | Action handler ran. |
-| `Event::ACTION_FAILED` | `OnActionFailed` | Action handler failed. |
+| `Event::ACTION_INITIATED` | `OnActionInitiated` | An action intent began execution. |
+| `Event::ACTION_PERFORMED` | `OnActionPerformed` | Action handler completed successfully. |
+| `Event::ACTION_FAILED` | `OnActionFailed` | Action handler or dispatch failed. |
 | `Event::ITEM_ADDED` | `OnItemAdded` | Collection or item addition occurred. |
+
+### State And Action Execution
+
+`Action` behaviors represent intent and are not persistent states. Performing
+an action emits `OnActionInitiated`, enters `IsPerformingAction`, and
+dispatches the registered action handler. Successful execution emits
+`OnActionPerformed` and enters `IsActionCompleted`. A missing handler
+or thrown exception emits `OnActionFailed` and enters `IsErrorState`.
+Action outcome events are emitted independently of whether observers are
+registered.
+
+Persistent `State` behaviors emit `OnStateChanged` when entered or
+removed. Its `Meta` payload includes the prior state set, resulting state
+set or entered state, initiating behavior, stage, operation, and source object.
+State removal through `halt()` is observable through the same event.
 
 ## Base Actions
 
