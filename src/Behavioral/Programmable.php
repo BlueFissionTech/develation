@@ -50,9 +50,22 @@ trait Programmable
             );
         }
 
-        $this->initializeConfigurable();
+        // Prepare task storage before Configurable emits its initialization
+        // event so observers never see a partially initialized capability.
         $this->_tasks = new Arr();
+        $this->initializeConfigurable();
         $this->_programmableInitialized = true;
+
+        $this->perform(Event::INITIALIZED, new Meta(
+            when: Event::INITIALIZED,
+            info: 'Programmable capability initialized.',
+            data: [
+                'capability' => 'programmable',
+                'stage' => 'initialized',
+                'operation' => 'initialize',
+            ],
+            src: $this
+        ));
 
         return $this;
     }
