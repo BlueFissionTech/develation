@@ -1,5 +1,5 @@
 <?php
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Cli;
 
 use BlueFission\Cli\Args;
 use BlueFission\Cli\Args\OptionDefinition;
