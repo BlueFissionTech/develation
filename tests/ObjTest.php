@@ -39,7 +39,7 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
             }
         };
 
-        $this->expectException(\Exception::class);
+        $this->expectException(\BadMethodCallException::class);
         $object->internalOperation();
     }
 
