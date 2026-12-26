@@ -74,8 +74,10 @@ trait Dispatches
     }
 
     /**
-     * Finalize dispatcher capabilities exactly once.
+     * Make one dispatcher finalization attempt.
      *
+     * The finalized flag is set before handlers are notified. If a handler throws,
+     * the exception propagates and the finalization event is not retried.
      * Hosts should call this from their own explicit shutdown lifecycle.
      */
     public function finalizeDispatches(): static
