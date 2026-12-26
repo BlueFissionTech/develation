@@ -44,65 +44,43 @@ trait StateMachine
      *
      * @return bool True if the behavior is denied, false otherwise
      */
-    private function behaviorIsDenied($behaviorName)
+    private function behaviorIsDenied($behaviorName): bool
     {
-        foreach ($this->_state as $state => $args) {
-            if ((Val::is($this->_deniedBehaviors[$state]) && Arr::size($this->_deniedBehaviors[$state] > 0)) &&
-                Arr::has($behaviorName, $this->_deniedBehaviors[$state])) {
+        foreach ($this->_state->toArray() as $state) {
+            $denied = $this->_deniedBehaviors[$state] ?? [];
+
+            if (is_array($denied) && in_array($behaviorName, $denied, true)) {
                 return true;
             }
         }
+
         return false;
     }
 
     /**
-     * Checks if a behavior is allowed in a state
-     *
-     * @param string $behaviorName The name of the behavior to check
-     *
-     * @return bool True if the behavior is allowed, false otherwise
+     * Determine whether a behavior is permitted by every active state's allow-list.
      */
-    private function behaviorIsAllowed($behaviorName)
+    private function behaviorIsAllowed($behaviorName): bool
     {
-        if (Val::isNot($this->_allowedBehaviors[$state]) || !Arr::size($this->_allowedBehaviors[$state])) {
-            return true;
-        }
-        
-        foreach ($this->_state as $state => $args) {
-            if (!Arr::has($behaviorName, $this->_allowedBehaviors[$state])) {
+        foreach ($this->_state->toArray() as $state) {
+            $allowed = $this->_allowedBehaviors[$state] ?? [];
+
+            if (is_array($allowed) && $allowed !== [] && !in_array($behaviorName, $allowed, true)) {
                 return false;
             }
         }
+
         return true;
     }
 
     /**
-     * Determines if a behavior can be performed based on its allowed/denied state
-     *
-     * @param string $behaviorName The name of the behavior to check
-     *
-     * @return bool True if the behavior can be performed, false otherwise
+     * Determines if a behavior can be performed based on its allowed/denied state.
      */
-    public function can($behaviorName)
+    public function can($behaviorName): bool
     {
-        if (!parent::can($behaviorName)) {
-            return false;
-        }
-
-        $states = $this->_state->contents();
-        foreach ($states as $state => $value) {
-            $denied = $this->_deniedBehaviors[$state] ?? [];
-            if (Arr::is($denied) && Arr::has($denied, $behaviorName)) {
-                return false;
-            }
-
-            $allowed = $this->_allowedBehaviors[$state] ?? [];
-            if (Arr::is($allowed) && Arr::size($allowed) > 0 && !Arr::has($allowed, $behaviorName)) {
-                return false;
-            }
-        }
-
-        return true;
+        return parent::can($behaviorName)
+            && !$this->behaviorIsDenied($behaviorName)
+            && $this->behaviorIsAllowed($behaviorName);
     }
 
     /**
@@ -140,7 +118,7 @@ trait StateMachine
 
         if ($this->can($behaviorName)) {
             $behavior = ($behavior instanceof Behavior) ? $behavior : new Behavior($behaviorName);
-            $this->_deniedBehaviors[$behaviorName] = [];
+            $this->_allowedBehaviors[$behaviorName] = [];
             foreach ($behavioral_implication as $implication) {
                 $impliedBehaviorName = ($implication instanceof Behavior) ? $implication->name() : $implication;
 
