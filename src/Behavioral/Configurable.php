@@ -62,7 +62,11 @@ trait Configurable
         }
 
         $this->config($config);
-        $this->dispatch(State::NORMAL);
+
+        // Configuration is established while the object is still draft;
+        // only then does the capability enter its normal operating state.
+        $this->halt(State::DRAFT);
+        $this->perform(State::NORMAL);
 
         if (!$this->_configurableInitialized) {
             $this->_configurableInitialized = true;
