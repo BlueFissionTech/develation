@@ -68,6 +68,6 @@ class Action extends Behavior
      */
     public function __construct(string $name)
     {
-        parent::__construct($name, 0, false, true);
+        parent::__construct($name, 0, false, false);
     }
 }
