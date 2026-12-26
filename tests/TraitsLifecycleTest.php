@@ -102,6 +102,78 @@ class TraitsLifecycleTest extends TestCase
         self::assertSame(0, $object->unloads);
     }
 
+
+    public function testStateTransitionsCarryBeforeAndAfterMetadata(): void
+    {
+        $object = new Obj();
+        $transitions = [];
+
+        $object->behavior(new Event(Event::STATE_CHANGED), function ($behavior, $meta) use (&$transitions): void {
+            $transitions[] = $meta;
+        });
+
+        $object->perform(State::RUNNING);
+
+        self::assertCount(1, $transitions);
+        self::assertSame(Event::STATE_CHANGED, $transitions[0]->when->name());
+        self::assertContains(State::DRAFT, $transitions[0]->data['from']);
+        self::assertSame(State::RUNNING, $transitions[0]->data['to']);
+        self::assertSame(State::RUNNING, $transitions[0]->data['initiated_by']);
+        self::assertSame('changed', $transitions[0]->data['stage']);
+        self::assertSame($object, $transitions[0]->src);
+        self::assertTrue($object->is(State::RUNNING));
+    }
+
+    public function testActionIntentEmitsCompletionAndTransitionsState(): void
+    {
+        $object = new Obj();
+        $events = [];
+        $object->behavior(new Event(Event::ACTION_PERFORMED), function ($behavior, $meta) use (&$events): void {
+            $events[] = [$behavior->name(), $meta];
+        });
+        $object->behavior(new Action(Action::RUN), function ($behavior, $meta) use (&$events): void {
+            $events[] = ['handler', $meta];
+        });
+
+        $object->perform(Action::RUN, new Meta(data: ['source' => 'test']));
+
+        self::assertSame('handler', $events[0][0]);
+        self::assertSame(Event::ACTION_PERFORMED, $events[1][0]);
+        self::assertSame(Action::RUN, $events[1][1]->data['action']);
+        self::assertSame('completed', $events[1][1]->data['stage']);
+        self::assertFalse($object->is(State::PERFORMING_ACTION));
+        self::assertTrue($object->is(State::ACTION_COMPLETED));
+        self::assertFalse($object->is(Action::RUN));
+    }
+
+    public function testActionWithoutHandlerEmitsFailureAndDoesNotReportCompletion(): void
+    {
+        $object = new Obj();
+        $failures = 0;
+        $completed = 0;
+
+        $object->behavior(new Event(Event::ACTION_FAILED), function ($behavior, $meta) use (&$failures): void {
+            $failures++;
+            self::assertSame(Action::STOP, $meta->data['action']);
+            self::assertSame('failed', $meta->data['stage']);
+        });
+        $object->behavior(new Event(Event::ACTION_PERFORMED), function () use (&$completed): void {
+            $completed++;
+        });
+
+        try {
+            $object->perform(Action::STOP);
+            self::fail('An action without a handler should not complete successfully.');
+        } catch (\\BlueFission\\Exceptions\\NotImplementedException $exception) {
+            self::assertStringContainsString('has no registered handler', $exception->getMessage());
+        }
+
+        self::assertSame(1, $failures);
+        self::assertSame(0, $completed);
+        self::assertFalse($object->is(State::PERFORMING_ACTION));
+        self::assertTrue($object->is(State::ERROR_STATE));
+    }
+
     public function testConfigurableInitializationEmitsCapabilityMetadataOnce(): void
     {
         $object = new LifecycleConfigurableFixture();
