@@ -123,6 +123,14 @@ class TraitsLifecycleTest extends TestCase
         self::assertSame('changed', $transitions[0]->data['stage']);
         self::assertSame($object, $transitions[0]->src);
         self::assertTrue($object->is(State::RUNNING));
+
+        $object->halt(State::RUNNING);
+
+        self::assertCount(2, $transitions);
+        self::assertSame([State::DRAFT, State::RUNNING], $transitions[1]->data['from']);
+        self::assertSame([State::DRAFT], $transitions[1]->data['to']);
+        self::assertSame('state_halt', $transitions[1]->data['operation']);
+        self::assertFalse($object->is(State::RUNNING));
     }
 
     public function testActionIntentEmitsCompletionAndTransitionsState(): void
