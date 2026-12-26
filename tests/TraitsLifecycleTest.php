@@ -180,6 +180,16 @@ class TraitsLifecycleTest extends TestCase
         self::assertTrue($object->is(State::ERROR_STATE));
     }
 
+    public function testDrawablePropertiesAddedAfterParentInitializationAreValueObjects(): void
+    {
+        $caret = new \\BlueFission\\Cli\\Output\\Components\\Caret();
+
+        self::assertInstanceOf(\\BlueFission\\IVal::class, $caret->x);
+        self::assertInstanceOf(\\BlueFission\\IVal::class, $caret->width);
+        self::assertSame(0, $caret->x->val());
+        self::assertSame(1, $caret->width->val());
+    }
+
     public function testConfigurableInitializationEmitsCapabilityMetadataOnce(): void
     {
         $object = new LifecycleConfigurableFixture();
