@@ -291,7 +291,7 @@ trait Behaves
 
                     $this->trigger(Event::ACTION_PERFORMED, $outcomeMeta);
                     $this->perform(State::ACTION_COMPLETED, $outcomeMeta);
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     $failureMeta = new Meta(
                         when: Event::ACTION_FAILED,
                         info: 'Action execution failed.',
