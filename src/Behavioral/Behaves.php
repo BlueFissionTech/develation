@@ -284,9 +284,18 @@ trait Behaves
                 }
 
                 try {
-                    // Dispatch remains responsible for invoking any registered
-                    // handlers and the host's optional _dispatch() implementation.
-                    // An action need not have a direct handler to be implemented.
+                    // A host-level _dispatch() implementation may handle actions
+                    // without a registered callback. Otherwise, a direct handler
+                    // is required for the action to count as implemented.
+                    if (
+                        !$this->_handlers->has($behaviorName)
+                        && !method_exists($this, '_dispatch')
+                    ) {
+                        throw new NotImplementedException(
+                            "Action '{$behaviorName}' has no registered handler in " . get_class($this)
+                        );
+                    }
+
                     $this->dispatch($behavior, $actionArguments);
                 } catch (\Throwable $exception) {
                     $failureMeta = new Meta(
