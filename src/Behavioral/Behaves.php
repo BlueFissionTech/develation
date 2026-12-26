@@ -203,30 +203,118 @@ trait Behaves
 
             $this->_history->add($behaviorName, $behaviorName);
 
-            // Handle States
-            if ($this->_behaviors->has($behaviorName) && $this->_behaviors->get($behaviorName)->is_persistent()) {
-                $this->dispatch(State::STATE_CHANGING);
-                if (!$this->_multistate) {
-                    $this->_state->clear();
-                }
-                $this->_state->add($behaviorName, $behaviorName);
-                $this->dispatch(Event::STATE_CHANGED);
-            }
-
-            if (count($args) == 1 && $args[0] instanceof Meta) {
+            if (count($args) === 1 && $args[0] instanceof Meta) {
                 $args = $args[0];
             }
 
-            // Perform the behavior
-            $this->dispatch($behavior, $args);
+            // State behaviors describe state, while actions describe intent. They
+            // must not share the same persistence semantics.
+            if ($behavior instanceof State && $behavior->is_persistent()) {
+                $previousStates = array_values($this->_state->toArray());
+                $alreadyActive = $this->_state->has($behaviorName);
 
-            // Handle Actions
-            if ($this->_behaviors->has($behaviorName) && !$this->_behaviors->get($behaviorName)->is_passive()) {
-                // Check if this action has a function in the handler
-                if ($this->_handlers->has($behaviorName)) {
-                    $this->trigger(Event::ACTION_PERFORMED);
+                if (!$alreadyActive) {
+                    $changingMeta = new Meta(
+                        when: State::STATE_CHANGING,
+                        info: 'Object state transition started.',
+                        data: [
+                            'from' => $previousStates,
+                            'to' => $behaviorName,
+                            'initiated_by' => $behaviorName,
+                            'stage' => 'changing',
+                            'operation' => 'state_transition',
+                        ],
+                        src: $this
+                    );
+
+                    $this->dispatch(State::STATE_CHANGING, $changingMeta);
+
+                    if (!$this->_multistate) {
+                        $this->_state->clear();
+                    }
+
+                    $this->_state->add($behaviorName, $behaviorName);
+
+                    $changedMeta = new Meta(
+                        when: Event::STATE_CHANGED,
+                        info: 'Object state transition completed.',
+                        data: [
+                            'from' => $previousStates,
+                            'to' => $behaviorName,
+                            'initiated_by' => $behaviorName,
+                            'stage' => 'changed',
+                            'operation' => 'state_transition',
+                        ],
+                        src: $this
+                    );
+
+                    $this->dispatch(Event::STATE_CHANGED, $changedMeta);
                 }
             }
+
+            if ($behavior instanceof Action) {
+                $actionArguments = $args;
+                $intentMeta = new Meta(
+                    when: $behaviorName,
+                    info: 'Action intent initiated.',
+                    data: [
+                        'action' => $behaviorName,
+                        'stage' => 'initiated',
+                        'operation' => 'perform',
+                    ],
+                    src: $this
+                );
+
+                $this->perform(State::PERFORMING_ACTION, $intentMeta);
+
+                try {
+                    if (!$this->_handlers->has($behaviorName)) {
+                        throw new NotImplementedException(
+                            "Action '{$behaviorName}' has no registered handler in " . get_class($this) . "."
+                        );
+                    }
+
+                    $this->dispatch($behavior, $actionArguments);
+
+                    $outcomeMeta = new Meta(
+                        when: Event::ACTION_PERFORMED,
+                        info: 'Action completed successfully.',
+                        data: [
+                            'action' => $behaviorName,
+                            'stage' => 'completed',
+                            'operation' => 'perform',
+                        ],
+                        src: $this
+                    );
+
+                    $this->trigger(Event::ACTION_PERFORMED, $outcomeMeta);
+                    $this->perform(State::ACTION_COMPLETED, $outcomeMeta);
+                } catch (\\Throwable $exception) {
+                    $failureMeta = new Meta(
+                        when: Event::ACTION_FAILED,
+                        info: 'Action execution failed.',
+                        data: [
+                            'action' => $behaviorName,
+                            'stage' => 'failed',
+                            'operation' => 'perform',
+                            'exception' => get_class($exception),
+                            'message' => $exception->getMessage(),
+                        ],
+                        src: $this
+                    );
+
+                    $this->trigger(Event::ACTION_FAILED, $failureMeta);
+                    $this->perform(State::ERROR_STATE, $failureMeta);
+
+                    throw $exception;
+                }
+
+                return $this;
+            }
+
+            // Events and ordinary behaviors are dispatched without action
+            // completion semantics.
+            $this->dispatch($behavior, $args);
 
         } else {
             $this->trigger([Event::EXCEPTION]);
@@ -243,8 +331,12 @@ trait Behaves
      */
     public function can($behaviorName)
     {
-        $can = (($this->_behaviors->has($behaviorName) || $this->is(State::DRAFT)) && !$this->is(State::BUSY));
-        return $can;
+        if (!$this->_behavesInitialized || !$this->_behaviors || !$this->_state) {
+            return false;
+        }
+
+        return ($this->_behaviors->has($behaviorName) || $this->is(State::DRAFT))
+            && !$this->is(State::BUSY);
     }
 
     /**
@@ -258,11 +350,15 @@ trait Behaves
      */
     public function is($behaviorName = null)
     {
+        if (!$this->_state) {
+            return false;
+        }
+
         if ($behaviorName) {
             return $this->_state->has($behaviorName);
-        } else {
-            return $this->_state->last();
         }
+
+        return $this->_state->last();
     }
 
     /**
