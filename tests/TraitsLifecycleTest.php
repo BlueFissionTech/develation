@@ -53,6 +53,65 @@ class TraitsLifecycleTest extends TestCase
         self::assertSame($dispatcher, $events[1][1]->src);
     }
 
+    public function testBehavioralInitializationFailureCannotBeRetried(): void
+    {
+        $object = new class implements IDispatcher, \\BlueFission\\Behavioral\\IBehavioral {
+            use \\BlueFission\\Behavioral\\Behaves;
+
+            public int $initCalls = 0;
+
+            protected function init(): void
+            {
+                $this->initCalls++;
+                throw new \\RuntimeException('Initialization failed.');
+            }
+        };
+
+        try {
+            $object->initializeBehaves();
+            self::fail('Initialization failure should propagate.');
+        } catch (\\RuntimeException $exception) {
+            self::assertSame('Initialization failed.', $exception->getMessage());
+        }
+
+        self::assertSame(1, $object->initCalls);
+
+        $this->expectException(\\LogicException::class);
+        $object->initializeBehaves();
+    }
+
+    public function testBehavioralFinalizationFailureStillFinalizesDispatchesExactlyOnce(): void
+    {
+        $object = new Obj();
+        $behaviorFinalized = 0;
+        $dispatchesFinalized = 0;
+
+        $object->behavior(new Event(Event::FINALIZED), function ($behavior, $meta) use (&$behaviorFinalized, &$dispatchesFinalized): void {
+            $capability = $meta->data['capability'] ?? null;
+
+            if ($capability === 'behaves') {
+                $behaviorFinalized++;
+                throw new \\RuntimeException('Behavioral finalization failed.');
+            }
+
+            if ($capability === 'dispatches') {
+                $dispatchesFinalized++;
+            }
+        });
+
+        try {
+            $object->finalizeBehaves();
+            self::fail('Behavioral finalization failure should propagate.');
+        } catch (\\RuntimeException $exception) {
+            self::assertSame('Behavioral finalization failed.', $exception->getMessage());
+        }
+
+        $object->finalizeBehaves();
+
+        self::assertSame(1, $behaviorFinalized);
+        self::assertSame(1, $dispatchesFinalized);
+    }
+
     public function testBehavesAndPropertiesInitializationAreDistinctAndIdempotent(): void
     {
         $object = new LifecycleObjFixture();
