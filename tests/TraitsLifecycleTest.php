@@ -161,16 +161,39 @@ class TraitsLifecycleTest extends TestCase
         self::assertFalse($object->is(Action::RUN));
     }
 
-    public function testActionWithoutHandlerEmitsFailureAndDoesNotReportCompletion(): void
+    public function testActionWithoutHandlerCompletesAsHostOwnedOperation(): void
     {
         $object = new Obj();
-        $failures = 0;
+        $completed = [];
+
+        $object->behavior(new Event(Event::ACTION_PERFORMED), function ($behavior, $meta) use (&$completed): void {
+            $completed[] = $meta;
+        });
+
+        $object->perform(Action::STOP);
+
+        self::assertCount(1, $completed);
+        self::assertSame(Action::STOP, $completed[0]->data['action']);
+        self::assertSame('completed', $completed[0]->data['stage']);
+        self::assertFalse($object->is(State::PERFORMING_ACTION));
+        self::assertTrue($object->is(State::ACTION_COMPLETED));
+        self::assertFalse($object->is(State::ERROR_STATE));
+    }
+
+    public function testActionHandlerFailureEmitsFailureAndDoesNotReportCompletion(): void
+    {
+        $object = new Obj();
+        $failures = [];
         $completed = 0;
 
+        $object->behavior(new Action(Action::STOP), function (): void {
+            throw new \\RuntimeException('Action handler failed.');
+        });
         $object->behavior(new Event(Event::ACTION_FAILED), function ($behavior, $meta) use (&$failures): void {
-            $failures++;
+            $failures[] = $meta;
             self::assertSame(Action::STOP, $meta->data['action']);
             self::assertSame('failed', $meta->data['stage']);
+            self::assertSame(\\RuntimeException::class, $meta->data['exception']);
         });
         $object->behavior(new Event(Event::ACTION_PERFORMED), function () use (&$completed): void {
             $completed++;
@@ -178,12 +201,12 @@ class TraitsLifecycleTest extends TestCase
 
         try {
             $object->perform(Action::STOP);
-            self::fail('An action without a handler should not complete successfully.');
-        } catch (\BlueFission\Exceptions\NotImplementedException $exception) {
-            self::assertStringContainsString('has no registered handler', $exception->getMessage());
+            self::fail('A failing action handler must propagate its exception.');
+        } catch (\\RuntimeException $exception) {
+            self::assertSame('Action handler failed.', $exception->getMessage());
         }
 
-        self::assertSame(1, $failures);
+        self::assertCount(1, $failures);
         self::assertSame(0, $completed);
         self::assertFalse($object->is(State::PERFORMING_ACTION));
         self::assertTrue($object->is(State::ERROR_STATE));
