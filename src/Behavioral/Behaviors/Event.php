@@ -55,6 +55,7 @@ class Event extends Behavior
     // Custom application logic
     public const PROCESSED = 'OnProcessed';
     public const STOPPED = 'OnStopped';
+    public const ACTION_INITIATED = 'OnActionInitiated';
     public const ACTION_PERFORMED = 'OnActionPerformed';
     public const ACTION_FAILED = 'OnActionFailed';
 
