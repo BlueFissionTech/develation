@@ -59,6 +59,17 @@ trait Dispatches
         $this->_dispatchesInitialized = true;
         $this->_dispatchesFinalized = false;
 
+        $this->trigger(Event::INITIALIZED, new Meta(
+            when: Event::INITIALIZED,
+            info: 'Dispatcher capability initialized.',
+            data: [
+                'capability' => 'dispatches',
+                'stage' => 'initialized',
+                'operation' => 'initialize',
+            ],
+            src: $this
+        ));
+
         return $this;
     }
 
@@ -74,7 +85,17 @@ trait Dispatches
         }
 
         $this->_dispatchesFinalized = true;
-        $this->trigger(Event::UNLOAD);
+
+        $this->trigger(Event::FINALIZED, new Meta(
+            when: Event::FINALIZED,
+            info: 'Dispatcher capability finalized.',
+            data: [
+                'capability' => 'dispatches',
+                'stage' => 'finalized',
+                'operation' => 'finalize',
+            ],
+            src: $this
+        ));
 
         return $this;
     }
