@@ -93,7 +93,6 @@ trait StateMachine
         $behavioral_implication = Arr::toArray($behavioral_implication);
 
         if ($this->can($behaviorName)) {
-            $behavior = ($behavior instanceof Behavior) ? $behavior : new Behavior($behaviorName);
             $this->_deniedBehaviors[$behaviorName] = [];
             foreach ($behavioral_implication as $implication) {
                 $impliedBehaviorName = ($implication instanceof Behavior) ? $implication->name() : $implication;
@@ -115,7 +114,6 @@ trait StateMachine
         $behavioral_implication = Arr::toArray($behavioral_implication);
 
         if ($this->can($behaviorName)) {
-            $behavior = ($behavior instanceof Behavior) ? $behavior : new Behavior($behaviorName);
             $this->_allowedBehaviors[$behaviorName] = [];
             foreach ($behavioral_implication as $implication) {
                 $impliedBehaviorName = ($implication instanceof Behavior) ? $implication->name() : $implication;
