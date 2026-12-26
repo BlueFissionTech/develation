@@ -318,7 +318,7 @@ trait HasProperties
     }
 
     /**
-     * Expose field-backed callables or IVal members when called as methods.
+     * Expose field-backed values or public methods through dynamic dispatch.
      *
      * @param string $method
      * @param array $args
@@ -334,7 +334,7 @@ trait HasProperties
             );
         }
 
-        if ( method_exists($this, $method) ) {
+        if ( method_exists($this, $method) && (new \\ReflectionMethod($this, $method))->isPublic() ) {
             $this->trigger(Event::ACTION_PERFORMED);
 
             return call_user_func_array([$this, $method], $args);
