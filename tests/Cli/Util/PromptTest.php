@@ -1,5 +1,5 @@
 <?php
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Cli\Util;
 
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Cli\Output\Prompt;
