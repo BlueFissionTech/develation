@@ -30,6 +30,19 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
         $this->object->__destruct();
     }
 
+    public function testDynamicDispatchDoesNotExposeProtectedMethods(): void
+    {
+        $object = new class extends Obj {
+            protected function internalOperation(): string
+            {
+                return 'private implementation';
+            }
+        };
+
+        $this->expectException(\Exception::class);
+        $object->internalOperation();
+    }
+
 	public function testUndefinedAccessReturnsNull()
 	{
 		$this->assertNull($this->object->testValue);
