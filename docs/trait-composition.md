@@ -23,6 +23,7 @@ Obj
 ## Initialization and failure policy
 
 - Initialization is explicit and idempotent after successful completion.
+- Dispatcher collections are marked initialized before the INITIALIZED notification. If one of those handlers throws, the exception propagates but the collections remain allocated and the notification is not replayed.
 - Behavioral initialization is guarded against re-entrancy.
 - If behavioral initialization throws, the host is marked as failed and cannot be safely initialized again. Construct a new host rather than retrying partially established state.
 - Finalization is an at-most-once attempt. Finalization flags are set before notifying handlers; exceptions propagate.
