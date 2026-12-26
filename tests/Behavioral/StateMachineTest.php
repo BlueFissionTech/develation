@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\\Tests\\Behavioral;
+namespace BlueFission\Tests\Behavioral;
 
-use BlueFission\\Behavioral\\Behaviors\\State;
-use BlueFission\\Behavioral\\StateMachine;
-use BlueFission\\Obj;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Behavioral\Behaviors\State;
+use BlueFission\Behavioral\StateMachine;
+use BlueFission\Obj;
+use PHPUnit\Framework\TestCase;
 
 class StateMachineTest extends TestCase
 {
