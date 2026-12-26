@@ -3,13 +3,11 @@
 namespace BlueFission\Behavioral;
 
 use BlueFission\Arr;
-use BlueFission\Val;
 use BlueFission\Behavioral\Programmable;
 use BlueFission\Behavioral\Behaviors\Behavior;
 use BlueFission\Behavioral\Behaviors\State;
-use BlueFission\Behavioral\Behaviors\Action;
-use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Handler;
+use InvalidArgumentException;
 
 /**
  * Class StateMachine
