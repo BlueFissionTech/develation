@@ -70,6 +70,12 @@ class LifecycleObjFixture extends Obj
     public int $unloads = 0;
     public array $shutdownEvents = [];
 
+    // Isolate Behaves from Obj's separate property initialization, which
+    // also emits LOAD as part of the property lifecycle.
+    protected function initializeProperties(): void
+    {
+    }
+
     protected function init()
     {
         $this->initializations++;
