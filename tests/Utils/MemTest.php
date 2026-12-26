@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Utils\Tests;
+namespace BlueFission\Tests\Utils;
 
 use PHPUnit\Framework\TestCase;
 use BlueFission\Utils\Mem;
