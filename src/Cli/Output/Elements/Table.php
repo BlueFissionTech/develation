@@ -53,10 +53,12 @@ class Table extends Obj implements IConfigurable
 
     public function __construct(?array $config = null)
     {
+        // Establish Obj's behavioral and property runtime before invoking
+        // Configurable, whose state transitions depend on that runtime.
+        parent::__construct();
+
         $this->initializeConfigurable($config);
         $this->initializeAnsiColors();
-
-        parent::__construct();
     }
 
     /**
