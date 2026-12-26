@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Tests\Cli\Output\Components;
+namespace BlueFission\Tests\Cli\Output\Elements;
 
 use BlueFission\Cli\Output\Components\REPL;
 use PHPUnit\Framework\TestCase;
