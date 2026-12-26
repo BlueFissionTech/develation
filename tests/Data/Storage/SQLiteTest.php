@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Data\Storage;
 
 use BlueFission\Data\Storage\SQLite;
 use BlueFission\Connections\Database\SQLiteBlob;
