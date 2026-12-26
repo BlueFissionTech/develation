@@ -1,5 +1,6 @@
 <?php
 
+namespace BlueFission\Tests\System;
 use BlueFission\System\System;
 use PHPUnit\Framework\TestCase;
 
