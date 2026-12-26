@@ -40,7 +40,7 @@ class StateMachineTest extends TestCase
         $object->denies(State::NORMAL, 'operation');
 
         $object->perform(State::NORMAL);
-        $object->perform(State::BUSY);
+        $object->perform(State::RUNNING);
 
         self::assertFalse($object->can('operation'));
     }
