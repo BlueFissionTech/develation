@@ -26,7 +26,7 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 
     public function testDynamicDestructorInvocationIsRejected(): void
     {
-        $this->expectException(\\BadMethodCallException::class);
+        $this->expectException(\BadMethodCallException::class);
         $this->object->__destruct();
     }
 
