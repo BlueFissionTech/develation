@@ -58,7 +58,7 @@ class TraitsLifecycleTest extends TestCase
 
         $object->initializeBehaves();
         $object->initializeBehaves();
-        $object->initializeProperties();
+        $object->reinitializeProperties();
 
         self::assertSame(1, $object->initializations);
         self::assertCount(2, $object->initializedEvents);
@@ -121,6 +121,11 @@ class LifecycleObjFixture extends Obj
     public int $loads = 0;
     public int $unloads = 0;
     public array $initializedEvents = [];
+
+    public function reinitializeProperties(): void
+    {
+        $this->initializeProperties();
+    }
     public array $shutdownEvents = [];
 
     protected function init()
