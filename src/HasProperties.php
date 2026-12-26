@@ -344,7 +344,7 @@ trait HasProperties
             $this->trigger(Event::ACTION_PERFORMED);
 
             return call_user_func_array([$this, $method], $args);
-        }elseif ( Arr::hasKey($this->_data, $method) ) {
+        } elseif (Arr::hasKey($this->_data, $method)) {
             $output = call_user_func_array(function() use ( $method ) {
                 return $this->_data[$method];
             }, $args);
