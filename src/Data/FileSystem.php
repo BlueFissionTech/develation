@@ -56,7 +56,11 @@ class FileSystem extends Data implements IGlob {
 	 */
 	public function __construct($config = null)
 	{
-		/** Data stored for the file being processed. */
+		parent::__construct($config);
+
+		// Obj initializes its property store in the parent constructor. Define
+		// FileSystem's fields afterwards, then initialize the expanded schema;
+		// assigning these before parent::__construct() causes Obj to replace them.
 		$this->_data = [
 			'filename' => '',
 			'basename' => '',
@@ -69,8 +73,7 @@ class FileSystem extends Data implements IGlob {
 			'extension' => DataTypes::STRING,
 			'dirname' => DataTypes::STRING,
 		];
-
-		parent::__construct($config);
+		$this->initializeProperties();
 
 		if (Val::isNotNull($config)) {
 			if (Arr::isAssoc($config)) {
