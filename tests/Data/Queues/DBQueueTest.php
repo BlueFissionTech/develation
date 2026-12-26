@@ -1,5 +1,7 @@
 <?php
 
+namespace BlueFission\Tests\Data\Queues;
+
 use PHPUnit\Framework\TestCase;
 use BlueFission\Data\Storage\MySql;
 use BlueFission\Data\Queues\DBQueue;
