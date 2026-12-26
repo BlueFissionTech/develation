@@ -171,12 +171,6 @@ trait Behaves
      */
     private function _execute($behavior, $args = [])
     {
-        if ($this->is(State::BUSY)) {
-            $this->dispatch([Event::BLOCKED, Event::MESSAGE], new Meta(info: "Object is busy"));
-
-            return;
-        }
-
         if (Str::is($behavior)) {
             $behaviorName = Str::grab();
         } elseif (!($behavior instanceof Behavior)) {
@@ -184,6 +178,18 @@ trait Behaves
             throw new InvalidArgumentException("Invalid Behavior Type");
         } else {
             $behaviorName = $behavior->name();
+        }
+
+        $registeredBehavior = $behavior instanceof Behavior
+            ? $behavior
+            : ($this->_behaviors ? $this->_behaviors->get($behaviorName) : null);
+
+        // State transitions remain legal while busy so an executing action
+        // can still report its terminal state. New actions remain blocked.
+        if ($this->is(State::BUSY) && !($registeredBehavior instanceof State)) {
+            $this->dispatch([Event::BLOCKED, Event::MESSAGE], new Meta(info: "Object is busy"));
+
+            return;
         }
 
         if ($this->can($behaviorName)) {
@@ -337,8 +343,11 @@ trait Behaves
             return false;
         }
 
-        return ($this->_behaviors->has($behaviorName) || $this->is(State::DRAFT))
-            && !$this->is(State::BUSY);
+        $registeredBehavior = $this->_behaviors->get($behaviorName);
+        $isState = $registeredBehavior instanceof State;
+
+        return ($registeredBehavior !== null || $this->is(State::DRAFT))
+            && (!$this->is(State::BUSY) || $isState);
     }
 
     /**
