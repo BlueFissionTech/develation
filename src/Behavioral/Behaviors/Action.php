@@ -5,7 +5,8 @@ namespace BlueFission\Behavioral\Behaviors;
 /**
  * Class Action
  *
- * Represents a behavior that performs an action in response to an event.
+ * Represents an active intent. Actions are dispatched for execution but do not
+ * persist as object states.
  */
 class Action extends Behavior
 {
