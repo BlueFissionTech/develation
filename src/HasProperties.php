@@ -345,9 +345,7 @@ trait HasProperties
 
             return call_user_func_array([$this, $method], $args);
         } elseif (Arr::hasKey($this->_data, $method)) {
-            $output = call_user_func_array(function() use ( $method ) {
-                return $this->_data[$method];
-            }, $args);
+            $output = $this->_data[$method];
 
             if ($this->_immutable && $output instanceof IVal) {
                 $output = $output->copy();
