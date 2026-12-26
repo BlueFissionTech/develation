@@ -128,6 +128,9 @@ class TraitsLifecycleTest extends TestCase
     {
         $object = new Obj();
         $events = [];
+        $object->behavior(new Event(Event::ACTION_INITIATED), function ($behavior, $meta) use (&$events): void {
+            $events[] = [$behavior->name(), $meta];
+        });
         $object->behavior(new Event(Event::ACTION_PERFORMED), function ($behavior, $meta) use (&$events): void {
             $events[] = [$behavior->name(), $meta];
         });
@@ -137,10 +140,13 @@ class TraitsLifecycleTest extends TestCase
 
         $object->perform(Action::RUN, new Meta(data: ['source' => 'test']));
 
-        self::assertSame('handler', $events[0][0]);
-        self::assertSame(Event::ACTION_PERFORMED, $events[1][0]);
-        self::assertSame(Action::RUN, $events[1][1]->data['action']);
-        self::assertSame('completed', $events[1][1]->data['stage']);
+        self::assertSame(Event::ACTION_INITIATED, $events[0][0]);
+        self::assertSame(Action::RUN, $events[0][1]->data['action']);
+        self::assertSame('initiated', $events[0][1]->data['stage']);
+        self::assertSame('handler', $events[1][0]);
+        self::assertSame(Event::ACTION_PERFORMED, $events[2][0]);
+        self::assertSame(Action::RUN, $events[2][1]->data['action']);
+        self::assertSame('completed', $events[2][1]->data['stage']);
         self::assertFalse($object->is(State::PERFORMING_ACTION));
         self::assertTrue($object->is(State::ACTION_COMPLETED));
         self::assertFalse($object->is(Action::RUN));
