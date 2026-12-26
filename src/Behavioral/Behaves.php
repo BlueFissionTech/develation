@@ -72,7 +72,7 @@ trait Behaves
     public function initializeBehaves(?\BlueFission\Behavioral\Behaviors\HandlerCollection $handlers = null): static
     {
         if ($this->_behavesInitializing) {
-            throw new \\LogicException('Behavioral initialization is already in progress.');
+            throw new \LogicException('Behavioral initialization is already in progress.');
         }
 
         if ($this->_behavesInitialized) {
@@ -83,10 +83,6 @@ trait Behaves
             throw new \LogicException(
                 'Behavioral initialization previously failed; this object cannot be safely reinitialized.'
             );
-        }
-
-        if ($this->_behavesInitializing) {
-            throw new \LogicException('Behavioral initialization is already in progress.');
         }
 
         $this->_behavesInitializing = true;
