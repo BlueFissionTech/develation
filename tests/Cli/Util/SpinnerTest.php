@@ -1,5 +1,5 @@
 <?php
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Cli\Util;
 
 use BlueFission\Cli\Output\Elements\Spinner;
 use BlueFission\Behavioral\Behaviors\Event;
