@@ -333,7 +333,7 @@ trait Behaves
      */
     public function can($behaviorName)
     {
-        if (!$this->_behavesInitialized || !$this->_behaviors || !$this->_state) {
+        if (!$this->_behaviors || !$this->_state) {
             return false;
         }
 
@@ -514,6 +514,7 @@ trait Behaves
         $this->behavior(new Event(Event::PROCESSED), function ($behavior) {
             $this->halt(State::PROCESSING);
         });
+        $this->behavior(new Event(Event::ACTION_INITIATED));
         $this->behavior(new Event(Event::ACTION_PERFORMED), function ($behavior) {
             $this->halt(State::PERFORMING_ACTION);
         });
