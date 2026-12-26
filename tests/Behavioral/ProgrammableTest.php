@@ -35,6 +35,27 @@ class ProgrammableTest extends ConfigurableTest
         $object->learn('task', fn () => null);
     }
 
+    public function testDynamicDispatchDoesNotExposeProtectedMethods(): void
+    {
+        $object = new class extends Obj {
+            use Programmable;
+
+            public function __construct()
+            {
+                parent::__construct();
+                $this->initializeProgrammable();
+            }
+
+            protected function internalOperation(): string
+            {
+                return 'private implementation';
+            }
+        };
+
+        $this->expectException(\RuntimeException::class);
+        $object->internalOperation();
+    }
+
     public function testAddMethodWithLearn()
     {
         $this->expectOutputString('This is a test');
