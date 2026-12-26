@@ -143,6 +143,24 @@ $object->perform(Action::PROCESS, new Meta(data: $payload));
 Use `Meta` when handlers need structured context such as `data`, `info`,
 `when`, or `src`.
 
+Lifecycle events use a consistent metadata envelope:
+
+- `when` identifies the emitted event or state behavior.
+- `src` identifies the object emitting the event.
+- `info` describes the completed or commencing lifecycle stage.
+- `data.capability` identifies the participating trait or subsystem.
+- `data.stage` identifies the stage (for example, `initializing`,
+  `initialized`, `finalizing`, or `finalized`).
+- `data.operation` identifies the lifecycle operation (`initialize` or
+  `finalize`).
+
+A composed object may therefore emit `Event::INITIALIZED` or
+`Event::FINALIZED` more than once. Consumers should distinguish those events
+using their `Meta` payload rather than assuming one event per host object.
+Initialization and finalization do not imply loading or unloading;
+`Event::LOAD` and `Event::UNLOAD` are reserved for actual resource or data
+load/unload operations.
+
 ## Base Events
 
 `BlueFission\Behavioral\Behaviors\Event` defines the common event names below.
