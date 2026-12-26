@@ -68,15 +68,15 @@ class DispatcherTest extends \PHPUnit\Framework\TestCase
 
     public function testDispatcherFinalizationIsExplicitAndIdempotent()
     {
-        $unloaded = 0;
-        $this->object->behavior(Event::UNLOAD, function () use (&$unloaded) {
-            $unloaded++;
+        $finalized = 0;
+        $this->object->behavior(Event::FINALIZED, function () use (&$finalized) {
+            $finalized++;
         });
 
         $this->object->finalizeDispatches();
         $this->object->finalizeDispatches();
 
-        $this->assertSame(1, $unloaded);
+        $this->assertSame(1, $finalized);
     }
 
     public function testDispatchesDoesNotExposeIPCByDefault()
