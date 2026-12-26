@@ -279,15 +279,14 @@ trait Behaves
 
                 $this->trigger(Event::ACTION_INITIATED, $intentMeta);
                 $this->halt([State::ACTION_COMPLETED, State::ERROR_STATE]);
-                $this->perform(State::PERFORMING_ACTION, $intentMeta);
+                if (!$this->is(State::PERFORMING_ACTION)) {
+                    $this->perform(State::PERFORMING_ACTION, $intentMeta);
+                }
 
                 try {
-                    if (!$this->_handlers->has($behaviorName)) {
-                        throw new NotImplementedException(
-                            "Action '{$behaviorName}' has no registered handler in " . get_class($this) . "."
-                        );
-                    }
-
+                    // Dispatch remains responsible for invoking any registered
+                    // handlers and the host's optional _dispatch() implementation.
+                    // An action need not have a direct handler to be implemented.
                     $this->dispatch($behavior, $actionArguments);
                 } catch (\Throwable $exception) {
                     $failureMeta = new Meta(
