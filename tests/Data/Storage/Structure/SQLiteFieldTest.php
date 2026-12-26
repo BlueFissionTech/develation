@@ -1,5 +1,5 @@
 <?php
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Data\Storage\Structure;
 
 use BlueFission\Data\Storage\Structure\SQLiteField;
 
