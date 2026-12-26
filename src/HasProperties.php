@@ -326,6 +326,14 @@ trait HasProperties
      */
     public function __call( $method, $args )
     {
+        if (in_array(strtolower($method), ['__construct', '__destruct'], true)) {
+            $this->trigger(Event::EXCEPTION);
+            
+            throw new \BadMethodCallException(
+                sprintf('Cannot dynamically invoke lifecycle method %s.', $method)
+            );
+        }
+
         if ( method_exists($this, $method) ) {
             $this->trigger(Event::ACTION_PERFORMED);
 
