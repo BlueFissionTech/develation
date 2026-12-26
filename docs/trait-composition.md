@@ -34,7 +34,7 @@ Obj
 
 - `HasProperties` and `Programmable` reject dynamic fallback calls to PHP constructor/destructor lifecycle names.
 - Dynamic dispatch does not expose private or protected methods. A method reached through `__call()` must be public to be invoked as a method.
-- `HasProperties` may expose a stored field by method-like access; this is a value lookup, not an invocation of the field's value.
+- `HasProperties` may expose a stored field by method-like access; this is a value lookup, not an invocation of the field's value. Arguments supplied to this field-backed lookup are ignored.
 - `Programmable` task dispatch is unavailable until `initializeProgrammable()` completes. Learning, forgetting, assigning callable tasks, and invoking tasks all require that initialization.
 - A trait that defines `__call()` overrides another trait or inherited `__call()`. Composition reviews must explicitly account for that precedence.
 
