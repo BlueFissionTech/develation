@@ -60,7 +60,7 @@ class TraitsLifecycleTest extends TestCase
 
             public int $initCalls = 0;
 
-            protected function init(): void
+            protected function init()
             {
                 $this->initCalls++;
                 throw new \RuntimeException('Initialization failed.');
