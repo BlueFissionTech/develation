@@ -8,6 +8,7 @@ use BlueFission\Arr;
 use BlueFission\ValFactory as Factory;
 
 use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Behavioral\Behaviors\State;
 
 /**
@@ -21,12 +22,21 @@ use BlueFission\Behavioral\Behaviors\State;
 trait HasProperties
 {
     /**
+     * Whether property storage has been initialized.
+     */
+    protected bool $_propertiesInitialized = false;
+
+    /**
      * Initialize the property storage after the host has established its runtime capabilities.
      *
      * The consuming class must provide the property fields and behavioral methods used here.
      */
     protected function initializeProperties(): void
     {
+        if ($this->_propertiesInitialized) {
+            return;
+        }
+
         if ( !Val::is($this->_types) ) {
             $this->_types = [];
         } elseif ( Arr::is($this->_types) ) {
@@ -69,7 +79,18 @@ trait HasProperties
         }
 
         $this->echo($this->_data, [Event::CHANGE]);
-        $this->trigger(Event::LOAD);
+
+        $this->_propertiesInitialized = true;
+        $this->trigger(Event::INITIALIZED, new Meta(
+            when: Event::INITIALIZED,
+            info: 'Property storage initialized.',
+            data: [
+                'capability' => 'properties',
+                'stage' => 'initialized',
+                'operation' => 'initialize',
+            ],
+            src: $this
+        ));
     }
 
     /**
