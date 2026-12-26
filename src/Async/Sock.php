@@ -4,6 +4,7 @@ namespace BlueFission\Async;
 
 use BlueFission\Behavioral\{IBehavioral, Behaves, Configurable, IConfigurable, IDispatcher, Dispatches};
 use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Meta;
 
 /**
  * Sock class sets up a WebSocket server using Ratchet.
@@ -113,7 +114,28 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
 
         $this->_server = $server;
 
-        $this->perform(Event::INITIALIZED);
+        $this->perform(Event::LOAD, new Meta(
+            when: Event::LOAD,
+            info: 'WebSocket server resource loaded.',
+            data: [
+                'capability' => 'sock',
+                'stage' => 'loaded',
+                'operation' => 'start',
+                'port' => $this->config('port'),
+                'host' => $this->config('host'),
+            ],
+            src: $this
+        ));
+        $this->perform(Event::INITIALIZED, new Meta(
+            when: Event::INITIALIZED,
+            info: 'WebSocket server initialized and ready to run.',
+            data: [
+                'capability' => 'sock',
+                'stage' => 'initialized',
+                'operation' => 'start',
+            ],
+            src: $this
+        ));
         $server->run();
     }
 
@@ -124,12 +146,27 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
      */
     public function stop(): void
     {
-        if ($this->_server) {
+        $wasLoaded = $this->_server !== null;
+
+        if ($wasLoaded) {
             $this->_server->socket->close();
             $this->_server = null;
             $this->status("WebSocket server stopped.");
         }
 
         $this->finalizeBehaves();
+
+        if ($wasLoaded) {
+            $this->perform(Event::UNLOAD, new Meta(
+                when: Event::UNLOAD,
+                info: 'WebSocket server resource unloaded.',
+                data: [
+                    'capability' => 'sock',
+                    'stage' => 'unloaded',
+                    'operation' => 'stop',
+                ],
+                src: $this
+            ));
+        }
     }
 }

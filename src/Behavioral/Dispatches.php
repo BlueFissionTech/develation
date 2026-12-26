@@ -45,8 +45,8 @@ trait Dispatches
     /**
      * Initialize dispatcher capabilities.
      *
-     * Lifecycle timing belongs to the consuming object. This method only
-     * prepares the collections; it does not emit LOAD.
+     * This method prepares the collections and emits a capability-scoped
+     * INITIALIZED event. It does not imply that a resource or payload was loaded.
      */
     public function initializeDispatches(?HandlerCollection $handlers = null): static
     {
@@ -58,6 +58,17 @@ trait Dispatches
         $this->_handlers = $handlers ?? new HandlerCollection();
         $this->_dispatchesInitialized = true;
         $this->_dispatchesFinalized = false;
+
+        $this->trigger(Event::INITIALIZED, new Meta(
+            when: Event::INITIALIZED,
+            info: 'Dispatcher capability initialized.',
+            data: [
+                'capability' => 'dispatches',
+                'stage' => 'initialized',
+                'operation' => 'initialize',
+            ],
+            src: $this
+        ));
 
         return $this;
     }
@@ -74,7 +85,17 @@ trait Dispatches
         }
 
         $this->_dispatchesFinalized = true;
-        $this->trigger(Event::UNLOAD);
+
+        $this->trigger(Event::FINALIZED, new Meta(
+            when: Event::FINALIZED,
+            info: 'Dispatcher capability finalized.',
+            data: [
+                'capability' => 'dispatches',
+                'stage' => 'finalized',
+                'operation' => 'finalize',
+            ],
+            src: $this
+        ));
 
         return $this;
     }

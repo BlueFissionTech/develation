@@ -62,6 +62,18 @@ abstract class Async extends Obj implements IAsync, IObj, IBehavioral
         // Initializing the task queue (class name used for static queue operations)
         self::$_tasks = self::getQueue();
         self::$_config = self::getConfig();
+
+        $this->perform(Event::LOAD, new Meta(
+            when: Event::LOAD,
+            info: 'Asynchronous task queue loaded and configured.',
+            data: [
+                'capability' => 'async',
+                'stage' => 'loaded',
+                'operation' => 'load',
+                'queue' => is_object(self::$_tasks) ? get_class(self::$_tasks) : get_debug_type(self::$_tasks),
+            ],
+            src: $this
+        ));
     }
 
     /**
@@ -124,7 +136,16 @@ abstract class Async extends Obj implements IAsync, IObj, IBehavioral
     {
         if (self::$_instance === null) {
             self::$_instance = new static();
-            self::$_instance->perform(Event::INITIALIZED);
+            self::$_instance->perform(Event::INITIALIZED, new Meta(
+                when: Event::INITIALIZED,
+                info: 'Asynchronous singleton initialized.',
+                data: [
+                    'capability' => 'async',
+                    'stage' => 'singleton_initialized',
+                    'operation' => 'initialize',
+                ],
+                src: self::$_instance
+            ));
         }
         return self::$_instance;
     }
@@ -306,13 +327,41 @@ abstract class Async extends Obj implements IAsync, IObj, IBehavioral
     public function __destruct()
     {
         try {
-            $this->perform(State::FINALIZING);
             self::run();
-            $this->perform(Event::FINALIZED);
         } catch (\Exception $e) {
-            $this->perform(Event::ERROR, new Meta(info: $e->getMessage()));
+            $this->perform(Event::ERROR, new Meta(
+                when: Event::ERROR,
+                info: $e->getMessage(),
+                data: [
+                    'capability' => 'async',
+                    'stage' => 'error',
+                    'operation' => 'run',
+                ],
+                src: $this
+            ));
             $this->perform(State::ERROR_STATE);
+        } finally {
+            $this->finalizeBehaves();
+            $this->perform(Event::FINALIZED, new Meta(
+                when: Event::FINALIZED,
+                info: 'Asynchronous subsystem finalized.',
+                data: [
+                    'capability' => 'async',
+                    'stage' => 'finalized',
+                    'operation' => 'finalize',
+                ],
+                src: $this
+            ));
+            $this->perform(Event::UNLOAD, new Meta(
+                when: Event::UNLOAD,
+                info: 'Asynchronous task queue unloaded.',
+                data: [
+                    'capability' => 'async',
+                    'stage' => 'unloaded',
+                    'operation' => 'unload',
+                ],
+                src: $this
+            ));
         }
-        $this->perform(Event::UNLOAD);
     }
 }

@@ -37,6 +37,11 @@ trait Configurable
     protected $_status;
 
     /**
+     * Whether configuration capability initialization has completed.
+     */
+    protected bool $_configurableInitialized = false;
+
+    /**
      * Initialize configuration state after the host object's constructor.
      *
      * The consuming class owns construction and must provide the behavioral
@@ -58,6 +63,20 @@ trait Configurable
 
         $this->config($config);
         $this->dispatch(State::NORMAL);
+
+        if (!$this->_configurableInitialized) {
+            $this->_configurableInitialized = true;
+            $this->perform(Event::INITIALIZED, new Meta(
+                when: Event::INITIALIZED,
+                info: 'Configuration capability initialized.',
+                data: [
+                    'capability' => 'configurable',
+                    'stage' => 'initialized',
+                    'operation' => 'initialize',
+                ],
+                src: $this
+            ));
+        }
 
         return $this;
     }

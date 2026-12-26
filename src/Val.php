@@ -3,6 +3,7 @@
 namespace BlueFission;
 
 use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Dispatches;
 use BlueFission\Behavioral\IDispatcher;
@@ -109,7 +110,17 @@ class Val implements IVal, IDispatcher {
 			$this->snapshot();
 		}
 
-		$this->trigger(Event::LOAD);
+		$this->trigger(Event::LOAD, new Meta(
+            when: Event::LOAD,
+            info: 'Value payload loaded into memory.',
+            data: [
+                'capability' => 'value',
+                'stage' => 'loaded',
+                'operation' => 'load',
+                'value_type' => get_debug_type($this->_data),
+            ],
+            src: $this
+        ));
 	}
 
 	/**
@@ -1132,6 +1143,15 @@ class Val implements IVal, IDispatcher {
 
 	public function __destroy()
 	{
-		$this->dispatch(new Event(Event::UNLOAD));
+		$this->dispatch(new Event(Event::UNLOAD), new Meta(
+			when: Event::UNLOAD,
+			info: 'Value payload unloaded from memory.',
+			data: [
+				'capability' => 'value',
+				'stage' => 'unloaded',
+				'operation' => 'unload',
+			],
+			src: $this
+		));
 	}
 }
