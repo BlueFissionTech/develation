@@ -45,8 +45,8 @@ trait Dispatches
     /**
      * Initialize dispatcher capabilities.
      *
-     * Lifecycle timing belongs to the consuming object. This method only
-     * prepares the collections; it does not emit LOAD.
+     * This method prepares the collections and emits a capability-scoped
+     * INITIALIZED event. It does not imply that a resource or payload was loaded.
      */
     public function initializeDispatches(?HandlerCollection $handlers = null): static
     {
