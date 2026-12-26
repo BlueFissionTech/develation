@@ -1,13 +1,13 @@
 <?php
 
-namespace BlueFission\\Tests;
+namespace BlueFission\Tests;
 
-use BlueFission\\Obj;
-use BlueFission\\Behavioral\\Dispatches;
-use BlueFission\\Behavioral\\IDispatcher;
-use BlueFission\\Behavioral\\Behaviors\\Event;
-use BlueFission\\Behavioral\\Behaviors\\State;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Obj;
+use BlueFission\Behavioral\Dispatches;
+use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\State;
+use PHPUnit\Framework\TestCase;
 
 class TraitsLifecycleTest extends TestCase
 {
