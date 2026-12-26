@@ -334,7 +334,7 @@ trait HasProperties
             );
         }
 
-        if ( method_exists($this, $method) && (new \\ReflectionMethod($this, $method))->isPublic() ) {
+        if ( method_exists($this, $method) && (new \ReflectionMethod($this, $method))->isPublic() ) {
             $this->trigger(Event::ACTION_PERFORMED);
 
             return call_user_func_array([$this, $method], $args);
