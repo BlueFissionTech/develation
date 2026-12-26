@@ -255,7 +255,7 @@ trait Behaves
             if ($behavior instanceof Action) {
                 $actionArguments = $args;
                 $intentMeta = new Meta(
-                    when: $behaviorName,
+                    when: Event::ACTION_INITIATED,
                     info: 'Action intent initiated.',
                     data: [
                         'action' => $behaviorName,
@@ -265,6 +265,8 @@ trait Behaves
                     src: $this
                 );
 
+                $this->halt([State::ACTION_COMPLETED, State::ERROR_STATE]);
+                $this->trigger(Event::ACTION_INITIATED, $intentMeta);
                 $this->perform(State::PERFORMING_ACTION, $intentMeta);
 
                 try {
@@ -369,13 +371,50 @@ trait Behaves
      */
     public function halt($behaviorName): IDispatcher
     {
+        if (!$this->_state) {
+            return $this;
+        }
+
         if (!is_array($behaviorName)) {
             $behaviorName = [$behaviorName];
         }
 
-        foreach ($behaviorName as $behavior) {
+        $previousStates = array_values($this->_state->toArray());
+        $removedStates = array_values(array_filter(
+            $behaviorName,
+            fn($behavior) => $this->_state->has($behavior)
+        ));
+
+        if (!$removedStates) {
+            return $this;
+        }
+
+        $nextStates = array_values(array_diff($previousStates, $removedStates));
+        $metaData = [
+            'from' => $previousStates,
+            'to' => $nextStates,
+            'removed' => $removedStates,
+            'initiated_by' => 'halt',
+            'operation' => 'state_halt',
+        ];
+
+        $this->dispatch(State::STATE_CHANGING, new Meta(
+            when: State::STATE_CHANGING,
+            info: 'Object state removal started.',
+            data: $metaData + ['stage' => 'changing'],
+            src: $this
+        ));
+
+        foreach ($removedStates as $behavior) {
             $this->_state->remove($behavior);
         }
+
+        $this->dispatch(Event::STATE_CHANGED, new Meta(
+            when: Event::STATE_CHANGED,
+            info: 'Object state removal completed.',
+            data: $metaData + ['stage' => 'changed'],
+            src: $this
+        ));
 
         return $this;
     }
