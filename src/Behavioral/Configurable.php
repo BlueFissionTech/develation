@@ -63,11 +63,9 @@ trait Configurable
 
         $this->config($config);
 
-        // Configuration is established while the object is still draft;
-        // only then does the capability enter its normal operating state.
-        $this->halt(State::DRAFT);
-        $this->perform(State::NORMAL);
-
+        // Initialization establishes the configuration capability; it does not
+        // end the object's draft phase. The host controls when the object is
+        // ready to enter NORMAL, and callers may still add draft fields/config.
         if (!$this->_configurableInitialized) {
             $this->_configurableInitialized = true;
             $this->perform(Event::INITIALIZED, new Meta(
