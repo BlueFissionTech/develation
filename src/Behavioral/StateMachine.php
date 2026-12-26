@@ -84,7 +84,7 @@ trait StateMachine
     }
 
     /**
-     * Adds denied behaviors for a behavior
+     * Deny the listed behaviors while the named state is active.
      *
      * @param mixed $behavior The behavior to deny, can be a string or an instance of Behavior
      * @param mixed $behavioral_implication The implication of the behavior, can be a string, an array of strings or an instance of Behavior
@@ -106,7 +106,7 @@ trait StateMachine
     }
 
     /**
-     * Adds allowed behaviors for a behavior
+     * Restrict the named state to the listed allowed behaviors.
      *
      * @param mixed $behavior The behavior to allow, can be a string or an instance of Behavior
      * @param mixed $behavioral_implication The implication of the behavior, can be a string, an array of strings or an instance of Behavior
