@@ -87,10 +87,15 @@ trait Programmable
             );
         }
 
-        if (method_exists($this, $name) && (new \ReflectionMethod($this, $name))->isPublic())
-        {
-			return call_user_func_array([$this, $name], $args);
-		}
+        if (method_exists($this, $name)) {
+            if (!(new \ReflectionMethod($this, $name))->isPublic()) {
+                throw new BadMethodCallException(
+                    sprintf('Cannot dynamically invoke non-public method %s.', $name)
+                );
+            }
+
+            return call_user_func_array([$this, $name], $args);
+        }
 
 		if (Val::is($this->_tasks[$name]) && is_callable($this->_tasks[$name]))
 		{
