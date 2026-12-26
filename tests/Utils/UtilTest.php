@@ -1,5 +1,5 @@
 <?php
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Utils;
 
 use BlueFission\Utils\Util;
 use BlueFission\Val;
