@@ -259,7 +259,7 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
         $object->when(Event::ACTION_PERFORMED, function () use ($object): void {
             $object->field('name', 'Grace');
         });
-        $this->assertImmutableMutationRejected(fn () => $object->trigger(Event::ACTION_PERFORMED));
+        $this->assertImmutableMutationRejected(fn () => $object->dispatch(Event::ACTION_PERFORMED));
         $this->assertSame('Ada', $object->name);
 
         $configurable = new ImmutableConfigurableObjFixture();
