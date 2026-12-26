@@ -205,7 +205,6 @@ trait Programmable
 	 */
 	public function __set($field, $value): void
 	{
-        $this->assertProgrammableInitialized();
 		if (!$this instanceof IObj) {
             throw new \LogicException(
             	sprintf(
