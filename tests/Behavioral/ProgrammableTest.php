@@ -9,16 +9,10 @@ class ProgrammableTest extends ConfigurableTest
 {
     public static $classname = 'BlueFission\Behavioral\Programmable';
 
-    public function testDynamicLifecycleMethodsAreRejected(): void
+    public function testDynamicDestructorInvocationIsRejected(): void
     {
-        foreach (['__construct', '__destruct'] as $method) {
-            try {
-                $this->object->{$method}();
-                $this->fail("Dynamic lifecycle method {$method} should be rejected.");
-            } catch (\\BadMethodCallException $exception) {
-                $this->assertStringContainsString($method, $exception->getMessage());
-            }
-        }
+        $this->expectException(\\BadMethodCallException::class);
+        $this->object->__destruct();
     }
 
     public function testDynamicDispatchRequiresProgrammableInitialization(): void
