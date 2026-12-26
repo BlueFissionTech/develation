@@ -2,6 +2,8 @@
 namespace BlueFission\Behavioral;
 
 use \RuntimeException;
+use \BadMethodCallException;
+use \LogicException;
 use BlueFission\IObj;
 use BlueFission\Val;
 use BlueFission\Str;
@@ -71,10 +73,22 @@ trait Programmable
         return $this;
     }
 
-    public function __call($name, $args) 
-	{
-		if (method_exists ( $this , $name ))
-		{
+    public function __call($name, $args)
+    {
+        if (in_array(strtolower($name), ['__construct', '__destruct'], true)) {
+            throw new BadMethodCallException(
+                sprintf('Cannot dynamically invoke lifecycle method %s.', $name)
+            );
+        }
+
+        if (!$this->_programmableInitialized || !isset($this->_tasks)) {
+            throw new LogicException(
+                'Programmable must be initialized before dynamic methods can be invoked.'
+            );
+        }
+
+        if (method_exists($this, $name))
+        {
 			return call_user_func_array([$this, $name], $args);
 		}
 
@@ -169,6 +183,18 @@ trait Programmable
 	 * @param string $field The name of the field to set
 	 * @param mixed $value The value of the field, or a callable function if learning a task
 	 */
+    /**
+     * Ensure task operations are only used after explicit capability setup.
+     */
+    protected function assertProgrammableInitialized(): void
+    {
+        if (!$this->_programmableInitialized || !isset($this->_tasks)) {
+            throw new LogicException(
+                'Programmable must be initialized before task operations can be performed.'
+            );
+        }
+    }
+
 	public function __set($field, $value): void
 	{
 		if (!$this instanceof IObj) {
