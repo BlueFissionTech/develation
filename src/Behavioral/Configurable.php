@@ -166,17 +166,35 @@ trait Configurable
     }
 
     /**
-     * Get or set the value of a field.
+     * Validate the storage contract required by Configurable.
      *
-     * @param  string  $field  The name of the field.
-     * @param  mixed|null  $value  The value to set for the field. If not provided, the current value of the field is returned.
-     * @return mixed|false  The field value, or `false` if the field does not exist and is not in a draft state.
-     */
-    /**
-     * Configurable delegates storage operations to its host's parent class.
-     * IObj alone is insufficient: the parent must provide the underlying methods.
+     * The trait delegates field() and assign() to its host's parent class.
+     * Implementing IObj alone does not guarantee those parent implementations.
      */
     protected function assertConfigurableHost(): void
+    {
+        if (!$this instanceof IObj) {
+            throw new \\LogicException(
+                sprintf('%s must implement %s to use %s', get_class($this), IObj::class, __TRAIT__)
+            );
+        }
+
+        $parent = get_parent_class($this);
+        if (!$parent || !method_exists($parent, 'field') || !method_exists($parent, 'assign')) {
+            throw new \\LogicException(
+                sprintf('%s requires a parent class providing field() and assign().', __TRAIT__)
+            );
+        }
+    }
+
+    /**
+     * Get or set the value of a field.
+     *
+     * @param string $field
+     * @param mixed|null $value
+     * @return mixed|false
+     */
+    public function field(string $field, $value = null): mixed
     {
         $this->assertConfigurableHost();
 
@@ -202,9 +220,9 @@ trait Configurable
     /**
      * Assign values to fields in this object.
      *
-     * @param  object|array  $data  The data to import into this object.
+     * @param object|array $data
      * @return IObj
-     * @throws InvalidArgumentException  If the data is not an object or associative array.
+     * @throws \\InvalidArgumentException
      */
     public function assign($data): IObj
     {
@@ -221,7 +239,7 @@ trait Configurable
             }
             $this->halt(State::CHANGING);
         } else {
-            throw new \InvalidArgumentException("Can't import from variable type " . gettype($data));
+            throw new \\InvalidArgumentException("Can't import from variable type " . gettype($data));
         }
 
         return $this;
