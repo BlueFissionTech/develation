@@ -342,6 +342,16 @@ abstract class Async extends Obj implements IAsync, IObj, IBehavioral
             $this->perform(State::ERROR_STATE);
         } finally {
             $this->finalizeBehaves();
+            $this->perform(Event::FINALIZED, new Meta(
+                when: Event::FINALIZED,
+                info: 'Asynchronous subsystem finalized.',
+                data: [
+                    'capability' => 'async',
+                    'stage' => 'finalized',
+                    'operation' => 'finalize',
+                ],
+                src: $this
+            ));
             $this->perform(Event::UNLOAD, new Meta(
                 when: Event::UNLOAD,
                 info: 'Asynchronous task queue unloaded.',
