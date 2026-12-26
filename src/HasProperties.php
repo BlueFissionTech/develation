@@ -33,6 +33,8 @@ trait HasProperties
      */
     protected function initializeProperties(): void
     {
+        $firstInitialization = !$this->_propertiesInitialized;
+
         if ( !Val::is($this->_types) ) {
             $this->_types = [];
         } elseif ( Arr::is($this->_types) ) {
@@ -82,9 +84,11 @@ trait HasProperties
             $this->_type = get_class( $this );
         }
 
-        $this->echo($this->_data, [Event::CHANGE]);
+        if ($firstInitialization) {
+            $this->echo($this->_data, [Event::CHANGE]);
+        }
 
-        if (!$this->_propertiesInitialized) {
+        if ($firstInitialization) {
             $this->_propertiesInitialized = true;
             $this->trigger(Event::INITIALIZED, new Meta(
                 when: Event::INITIALIZED,
