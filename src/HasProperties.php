@@ -33,10 +33,6 @@ trait HasProperties
      */
     protected function initializeProperties(): void
     {
-        if ($this->_propertiesInitialized) {
-            return;
-        }
-
         if ( !Val::is($this->_types) ) {
             $this->_types = [];
         } elseif ( Arr::is($this->_types) ) {
@@ -60,7 +56,15 @@ trait HasProperties
         }
 
         foreach ( $this->_types as $field=>$type ) {
-            $item = Factory::make($type, $this->_data[$field] ?? null);
+            $existing = $this->_data[$field] ?? null;
+
+            // Property initialization is incremental: parent constructors may
+            // have initialized the shared store before a child adds its fields.
+            if ($existing instanceof IVal) {
+                continue;
+            }
+
+            $item = Factory::make($type, $existing);
             if ( isset($declaredNullableFields[$field]) ) {
                 $item->clear();
                 $item->clearSnapshot()->snapshot();
@@ -80,17 +84,19 @@ trait HasProperties
 
         $this->echo($this->_data, [Event::CHANGE]);
 
-        $this->_propertiesInitialized = true;
-        $this->trigger(Event::INITIALIZED, new Meta(
-            when: Event::INITIALIZED,
-            info: 'Property storage initialized.',
-            data: [
-                'capability' => 'properties',
-                'stage' => 'initialized',
-                'operation' => 'initialize',
-            ],
-            src: $this
-        ));
+        if (!$this->_propertiesInitialized) {
+            $this->_propertiesInitialized = true;
+            $this->trigger(Event::INITIALIZED, new Meta(
+                when: Event::INITIALIZED,
+                info: 'Property storage initialized.',
+                data: [
+                    'capability' => 'properties',
+                    'stage' => 'initialized',
+                    'operation' => 'initialize',
+                ],
+                src: $this
+            ));
+        }
     }
 
     /**
