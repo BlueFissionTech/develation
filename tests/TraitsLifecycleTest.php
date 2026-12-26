@@ -8,6 +8,7 @@ use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Behavioral\Configurable;
 use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\Handler;
 use BlueFission\Behavioral\Behaviors\HandlerCollection;
 use BlueFission\Behavioral\Behaviors\Meta;
@@ -170,7 +171,7 @@ class TraitsLifecycleTest extends TestCase
         try {
             $object->perform(Action::STOP);
             self::fail('An action without a handler should not complete successfully.');
-        } catch (\\BlueFission\\Exceptions\\NotImplementedException $exception) {
+        } catch (\BlueFission\Exceptions\NotImplementedException $exception) {
             self::assertStringContainsString('has no registered handler', $exception->getMessage());
         }
 
@@ -182,10 +183,10 @@ class TraitsLifecycleTest extends TestCase
 
     public function testDrawablePropertiesAddedAfterParentInitializationAreValueObjects(): void
     {
-        $caret = new \\BlueFission\\Cli\\Output\\Components\\Caret();
+        $caret = new \BlueFission\Cli\Output\Components\Caret();
 
-        self::assertInstanceOf(\\BlueFission\\IVal::class, $caret->x);
-        self::assertInstanceOf(\\BlueFission\\IVal::class, $caret->width);
+        self::assertInstanceOf(\BlueFission\IVal::class, $caret->x);
+        self::assertInstanceOf(\BlueFission\IVal::class, $caret->width);
         self::assertSame(0, $caret->x->val());
         self::assertSame(1, $caret->width->val());
     }
