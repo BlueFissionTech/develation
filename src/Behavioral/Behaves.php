@@ -284,18 +284,10 @@ trait Behaves
                 }
 
                 try {
-                    // A host-level _dispatch() implementation may handle actions
-                    // without a registered callback. Otherwise, a direct handler
-                    // is required for the action to count as implemented.
-                    if (
-                        !$this->_handlers->has($behaviorName)
-                        && !method_exists($this, '_dispatch')
-                    ) {
-                        throw new NotImplementedException(
-                            "Action '{$behaviorName}' has no registered handler in " . get_class($this)
-                        );
-                    }
-
+                    // Actions describe intent initiated by the host object.
+                    // The host method owns the operation; registered handlers and
+                    // an optional _dispatch() hook provide extension points.
+                    // Neither is required for the action to be considered executed.
                     $this->dispatch($behavior, $actionArguments);
                 } catch (\Throwable $exception) {
                     $failureMeta = new Meta(
