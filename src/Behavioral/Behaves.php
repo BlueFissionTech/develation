@@ -71,6 +71,10 @@ trait Behaves
      */
     public function initializeBehaves(?\BlueFission\Behavioral\Behaviors\HandlerCollection $handlers = null): static
     {
+        if ($this->_behavesInitializing) {
+            throw new \\LogicException('Behavioral initialization is already in progress.');
+        }
+
         if ($this->_behavesInitialized) {
             return $this;
         }
