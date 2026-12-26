@@ -84,8 +84,8 @@ trait StateMachine
     /**
      * Deny the listed behaviors while the named state is active.
      *
-     * @param mixed $behavior The behavior to deny, can be a string or an instance of Behavior
-     * @param mixed $behavioral_implication The implication of the behavior, can be a string, an array of strings or an instance of Behavior
+     * @param string|State|Behavior $behavior The state whose policy is being configured.
+     * @param mixed $behavioral_implication The behavior name(s) denied while that state is active.
      */
     public function denies($behavior, $behavioral_implication)
     {
@@ -106,8 +106,8 @@ trait StateMachine
     /**
      * Restrict the named state to the listed allowed behaviors.
      *
-     * @param mixed $behavior The behavior to allow, can be a string or an instance of Behavior
-     * @param mixed $behavioral_implication The implication of the behavior, can be a string, an array of strings or an instance of Behavior
+     * @param string|State|Behavior $behavior The state whose policy is being configured.
+     * @param mixed $behavioral_implication The behavior name(s) allowed while that state is active.
      */
     public function allows($behavior, $behavioral_implication)
     {
