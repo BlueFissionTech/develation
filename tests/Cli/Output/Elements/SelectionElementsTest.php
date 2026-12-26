@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Cli\Output\Elements;
 
 use BlueFission\Cli\Output\Elements\Checkbox;
 use BlueFission\Cli\Output\Elements\Option;
