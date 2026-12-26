@@ -167,7 +167,17 @@ class Process implements IDispatcher
         $windowsSafe = $options['windows_safe'] ?? $options['windowsSafe'] ?? false;
         $this->_windowsSafeMode = $this->isWindows() && Flag::parseBool($windowsSafe, false);
 
-        $this->trigger(Event::LOAD);
+        $this->trigger(Event::INITIALIZED, new Meta(
+            when: Event::INITIALIZED,
+            info: 'Process wrapper initialized with command configuration.',
+            data: [
+                'capability' => 'process',
+                'stage' => 'initialized',
+                'operation' => 'initialize',
+                'command_type' => get_debug_type($this->_command),
+            ],
+            src: $this
+        ));
     }
 
     public function __get($name)
