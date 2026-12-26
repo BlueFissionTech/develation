@@ -43,7 +43,10 @@ class TraitsLifecycleTest extends TestCase
 
         $object->finalizeBehaves();
         $object->finalizeBehaves();
+        $object->initializeBehaves();
 
+        self::assertSame(1, $object->initializations);
+        self::assertSame(1, $object->loads);
         self::assertSame(1, $object->finalized);
         self::assertSame(1, $object->unloads);
         self::assertFalse($object->is(State::FINALIZING));
