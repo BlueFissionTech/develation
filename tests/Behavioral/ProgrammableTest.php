@@ -52,7 +52,7 @@ class ProgrammableTest extends ConfigurableTest
             }
         };
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\BadMethodCallException::class);
         $object->internalOperation();
     }
 
