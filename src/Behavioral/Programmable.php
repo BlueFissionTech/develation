@@ -140,6 +140,7 @@ trait Programmable
 	 */
 	public function learn($task, $function, $behavior = null ): IDispatcher
 	{
+        $this->assertProgrammableInitialized();
 		if ( is_callable($function)
 			&& !$this->_tasks->hasKey($task)
 			&& $this->is( State::DRAFT ) )
@@ -169,6 +170,7 @@ trait Programmable
 	 */
 	public function forget($task): IDispatcher
 	{
+        $this->assertProgrammableInitialized();
 		if ( $this->is( State::DRAFT ) && Val::is( $this->_tasks[$task] ) ) {
 			unset( $this->_tasks[$task] );
 			$this->perform( Event::CHANGE );
@@ -197,6 +199,7 @@ trait Programmable
 
 	public function __set($field, $value): void
 	{
+        $this->assertProgrammableInitialized();
 		if (!$this instanceof IObj) {
             throw new \LogicException(
             	sprintf(
