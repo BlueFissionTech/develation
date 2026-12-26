@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Async\Tests;
+namespace BlueFission\Tests\Async;
 
 use PHPUnit\Framework\TestCase;
 use BlueFission\Async\Promise;
