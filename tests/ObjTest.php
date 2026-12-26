@@ -24,6 +24,12 @@ class ObjTest extends \PHPUnit\Framework\TestCase {
 		$this->assertEquals(static::$classname, "".$this->object."");
 	}
 
+    public function testDynamicDestructorInvocationIsRejected(): void
+    {
+        $this->expectException(\\BadMethodCallException::class);
+        $this->object->__destruct();
+    }
+
 	public function testUndefinedAccessReturnsNull()
 	{
 		$this->assertNull($this->object->testValue);
