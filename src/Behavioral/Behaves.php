@@ -56,6 +56,9 @@ trait Behaves
      */
     protected bool $_behavesInitialized = false;
 
+    /** Whether behavioral finalization has completed. */
+    protected bool $_behavesFinalized = false;
+
     /**
      * Initialize behavioral capabilities after the host has established its
      * own foundational state.
@@ -70,12 +73,33 @@ trait Behaves
         $this->_history = new Collection();
         $this->_state = new Collection();
 
-        // Register built-in and host-overridable behaviors before LOAD.
+        // Register built-in and host-overridable behaviors before lifecycle events.
         $this->init();
         $this->perform(State::DRAFT);
-        $this->_behavesInitialized = true;
-        $this->dispatch(Event::LOAD);
+        $this->perform(State::INITIALIZING, new Meta(
+            when: State::INITIALIZING,
+            info: 'Behavioral capability initialization started.',
+            data: [
+                'capability' => 'behaves',
+                'stage' => 'initializing',
+                'operation' => 'initialize',
+            ],
+            src: $this
+        ));
 
+        $this->_behavesInitialized = true;
+        $this->_behavesFinalized = false;
+
+        $this->perform(Event::INITIALIZED, new Meta(
+            when: Event::INITIALIZED,
+            info: 'Behavioral capability initialized.',
+            data: [
+                'capability' => 'behaves',
+                'stage' => 'initialized',
+                'operation' => 'initialize',
+            ],
+            src: $this
+        ));
 
         return $this;
     }
@@ -85,12 +109,33 @@ trait Behaves
      */
     public function finalizeBehaves(): static
     {
-        if (!$this->_behavesInitialized || $this->_dispatchesFinalized) {
+        if (!$this->_behavesInitialized || $this->_behavesFinalized) {
             return $this;
         }
 
-        $this->perform(State::FINALIZING);
-        $this->dispatch(Event::FINALIZED);
+        $this->_behavesFinalized = true;
+
+        $this->perform(State::FINALIZING, new Meta(
+            when: State::FINALIZING,
+            info: 'Behavioral capability finalization started.',
+            data: [
+                'capability' => 'behaves',
+                'stage' => 'finalizing',
+                'operation' => 'finalize',
+            ],
+            src: $this
+        ));
+
+        $this->perform(Event::FINALIZED, new Meta(
+            when: Event::FINALIZED,
+            info: 'Behavioral capability finalized.',
+            data: [
+                'capability' => 'behaves',
+                'stage' => 'finalized',
+                'operation' => 'finalize',
+            ],
+            src: $this
+        ));
 
         return $this->finalizeDispatches();
     }
