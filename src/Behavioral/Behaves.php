@@ -289,21 +289,6 @@ trait Behaves
                     }
 
                     $this->dispatch($behavior, $actionArguments);
-
-                    $outcomeMeta = new Meta(
-                        when: Event::ACTION_PERFORMED,
-                        info: 'Action completed successfully.',
-                        data: [
-                            'action' => $behaviorName,
-                            'context' => $actionContext,
-                            'stage' => 'completed',
-                            'operation' => 'perform',
-                        ],
-                        src: $this
-                    );
-
-                    $this->trigger(Event::ACTION_PERFORMED, $outcomeMeta);
-                    $this->perform(State::ACTION_COMPLETED, $outcomeMeta);
                 } catch (\Throwable $exception) {
                     $failureMeta = new Meta(
                         when: Event::ACTION_FAILED,
@@ -325,7 +310,22 @@ trait Behaves
                     throw $exception;
                 }
 
-                return $this;
+                $outcomeMeta = new Meta(
+                    when: Event::ACTION_PERFORMED,
+                    info: 'Action completed successfully.',
+                    data: [
+                        'action' => $behaviorName,
+                        'context' => $actionContext,
+                        'stage' => 'completed',
+                        'operation' => 'perform',
+                    ],
+                    src: $this
+                );
+
+                $this->trigger(Event::ACTION_PERFORMED, $outcomeMeta);
+                $this->perform(State::ACTION_COMPLETED, $outcomeMeta);
+
+                return $this;;
             }
 
             // Events and ordinary behaviors are dispatched without action
