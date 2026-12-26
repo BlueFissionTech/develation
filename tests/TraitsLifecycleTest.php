@@ -55,28 +55,28 @@ class TraitsLifecycleTest extends TestCase
 
     public function testBehavioralInitializationFailureCannotBeRetried(): void
     {
-        $object = new class implements IDispatcher, \\BlueFission\\Behavioral\\IBehavioral {
-            use \\BlueFission\\Behavioral\\Behaves;
+        $object = new class implements IDispatcher, \BlueFission\Behavioral\IBehavioral {
+            use \BlueFission\Behavioral\Behaves;
 
             public int $initCalls = 0;
 
             protected function init(): void
             {
                 $this->initCalls++;
-                throw new \\RuntimeException('Initialization failed.');
+                throw new \RuntimeException('Initialization failed.');
             }
         };
 
         try {
             $object->initializeBehaves();
             self::fail('Initialization failure should propagate.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('Initialization failed.', $exception->getMessage());
         }
 
         self::assertSame(1, $object->initCalls);
 
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         $object->initializeBehaves();
     }
 
@@ -91,7 +91,7 @@ class TraitsLifecycleTest extends TestCase
 
             if ($capability === 'behaves') {
                 $behaviorFinalized++;
-                throw new \\RuntimeException('Behavioral finalization failed.');
+                throw new \RuntimeException('Behavioral finalization failed.');
             }
 
             if ($capability === 'dispatches') {
@@ -102,7 +102,7 @@ class TraitsLifecycleTest extends TestCase
         try {
             $object->finalizeBehaves();
             self::fail('Behavioral finalization failure should propagate.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('Behavioral finalization failed.', $exception->getMessage());
         }
 
