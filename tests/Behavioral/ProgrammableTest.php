@@ -11,7 +11,7 @@ class ProgrammableTest extends ConfigurableTest
 
     public function testDynamicDestructorInvocationIsRejected(): void
     {
-        $this->expectException(\\BadMethodCallException::class);
+        $this->expectException(\BadMethodCallException::class);
         $this->object->__destruct();
     }
 
@@ -21,7 +21,7 @@ class ProgrammableTest extends ConfigurableTest
             use Programmable;
         };
 
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         $object->unknownTask();
     }
 
@@ -31,7 +31,7 @@ class ProgrammableTest extends ConfigurableTest
             use Programmable;
         };
 
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         $object->learn('task', fn () => null);
     }
 
