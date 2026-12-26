@@ -1,5 +1,5 @@
 <?php
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Cli\Util\Support;
 
 use BlueFission\Cli\Output\Support\BlockChars;
 
