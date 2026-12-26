@@ -172,19 +172,13 @@ trait Configurable
      * @param  mixed|null  $value  The value to set for the field. If not provided, the current value of the field is returned.
      * @return mixed|false  The field value, or `false` if the field does not exist and is not in a draft state.
      */
-    public function field(string $field, $value = null): mixed
+    /**
+     * Configurable delegates storage operations to its host's parent class.
+     * IObj alone is insufficient: the parent must provide the underlying methods.
+     */
+    protected function assertConfigurableHost(): void
     {
-        if (!$this instanceof IObj) {
-            throw new \LogicException(
-                sprintf(
-                    '%s must implement %s to use %s',
-                    get_class($this),
-                    IObj::class,
-                    __TRAIT__
-                )
-            );
-        }
-
+        $this->assertConfigurableHost();
 
         if (func_num_args() > 1) {
             if ($this instanceof Obj && $this->isImmutable()) {
@@ -214,16 +208,7 @@ trait Configurable
      */
     public function assign($data): IObj
     {
-        if (!$this instanceof IObj) {
-            throw new \LogicException(
-                sprintf(
-                    '%s must implement %s to use %s',
-                    get_class($this),
-                    IObj::class,
-                    __TRAIT__
-                )
-            );
-        }
+        $this->assertConfigurableHost();
 
         if ($this->isImmutable()) {
             return parent::assign($data);
