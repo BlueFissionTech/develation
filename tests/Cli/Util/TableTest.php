@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Cli\Util;
 
 use BlueFission\Cli\Output\Elements\Table;
 use BlueFission\Cli\Output\Support\Border;
