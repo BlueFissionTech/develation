@@ -218,6 +218,8 @@ trait Behaves
             if ($behavior instanceof State && $behavior->is_persistent()) {
                 $previousStates = array_values($this->_state->toArray());
                 $alreadyActive = $this->_state->has($behaviorName);
+                $transitionContext = $args instanceof Meta ? $args->data : [];
+                $transitionInitiator = $transitionContext['action'] ?? $behaviorName;
 
                 if (!$alreadyActive) {
                     $changingMeta = new Meta(
@@ -226,7 +228,8 @@ trait Behaves
                         data: [
                             'from' => $previousStates,
                             'to' => $behaviorName,
-                            'initiated_by' => $behaviorName,
+                            'initiated_by' => $transitionInitiator,
+                            'context' => $transitionContext,
                             'stage' => 'changing',
                             'operation' => 'state_transition',
                         ],
@@ -247,7 +250,8 @@ trait Behaves
                         data: [
                             'from' => $previousStates,
                             'to' => $behaviorName,
-                            'initiated_by' => $behaviorName,
+                            'initiated_by' => $transitionInitiator,
+                            'context' => $transitionContext,
                             'stage' => 'changed',
                             'operation' => 'state_transition',
                         ],
@@ -260,11 +264,13 @@ trait Behaves
 
             if ($behavior instanceof Action) {
                 $actionArguments = $args;
+                $actionContext = $args instanceof Meta ? $args->data : $args;
                 $intentMeta = new Meta(
                     when: Event::ACTION_INITIATED,
                     info: 'Action intent initiated.',
                     data: [
                         'action' => $behaviorName,
+                        'context' => $actionContext,
                         'stage' => 'initiated',
                         'operation' => 'perform',
                     ],
@@ -289,6 +295,7 @@ trait Behaves
                         info: 'Action completed successfully.',
                         data: [
                             'action' => $behaviorName,
+                            'context' => $actionContext,
                             'stage' => 'completed',
                             'operation' => 'perform',
                         ],
@@ -303,6 +310,7 @@ trait Behaves
                         info: 'Action execution failed.',
                         data: [
                             'action' => $behaviorName,
+                            'context' => $actionContext,
                             'stage' => 'failed',
                             'operation' => 'perform',
                             'exception' => get_class($exception),
