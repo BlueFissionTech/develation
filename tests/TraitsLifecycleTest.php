@@ -187,13 +187,13 @@ class TraitsLifecycleTest extends TestCase
         $completed = 0;
 
         $object->behavior(new Action(Action::STOP), function (): void {
-            throw new \\RuntimeException('Action handler failed.');
+            throw new \RuntimeException('Action handler failed.');
         });
         $object->behavior(new Event(Event::ACTION_FAILED), function ($behavior, $meta) use (&$failures): void {
             $failures[] = $meta;
             self::assertSame(Action::STOP, $meta->data['action']);
             self::assertSame('failed', $meta->data['stage']);
-            self::assertSame(\\RuntimeException::class, $meta->data['exception']);
+            self::assertSame(\RuntimeException::class, $meta->data['exception']);
         });
         $object->behavior(new Event(Event::ACTION_PERFORMED), function () use (&$completed): void {
             $completed++;
@@ -202,7 +202,7 @@ class TraitsLifecycleTest extends TestCase
         try {
             $object->perform(Action::STOP);
             self::fail('A failing action handler must propagate its exception.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('Action handler failed.', $exception->getMessage());
         }
 
