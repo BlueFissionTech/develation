@@ -174,14 +174,14 @@ trait Configurable
     protected function assertConfigurableHost(): void
     {
         if (!$this instanceof IObj) {
-            throw new \\LogicException(
+            throw new \LogicException(
                 sprintf('%s must implement %s to use %s', get_class($this), IObj::class, __TRAIT__)
             );
         }
 
         $parent = get_parent_class($this);
         if (!$parent || !method_exists($parent, 'field') || !method_exists($parent, 'assign')) {
-            throw new \\LogicException(
+            throw new \LogicException(
                 sprintf('%s requires a parent class providing field() and assign().', __TRAIT__)
             );
         }
@@ -222,7 +222,7 @@ trait Configurable
      *
      * @param object|array $data
      * @return IObj
-     * @throws \\InvalidArgumentException
+     * @throws \InvalidArgumentException
      */
     public function assign($data): IObj
     {
@@ -239,7 +239,7 @@ trait Configurable
             }
             $this->halt(State::CHANGING);
         } else {
-            throw new \\InvalidArgumentException("Can't import from variable type " . gettype($data));
+            throw new \InvalidArgumentException("Can't import from variable type " . gettype($data));
         }
 
         return $this;
