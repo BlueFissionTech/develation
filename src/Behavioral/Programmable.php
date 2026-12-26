@@ -87,7 +87,7 @@ trait Programmable
             );
         }
 
-        if (method_exists($this, $name) && (new \\ReflectionMethod($this, $name))->isPublic())
+        if (method_exists($this, $name) && (new \ReflectionMethod($this, $name))->isPublic())
         {
 			return call_user_func_array([$this, $name], $args);
 		}
