@@ -9,6 +9,38 @@ class ProgrammableTest extends ConfigurableTest
 {
     public static $classname = 'BlueFission\Behavioral\Programmable';
 
+    public function testDynamicLifecycleMethodsAreRejected(): void
+    {
+        foreach (['__construct', '__destruct'] as $method) {
+            try {
+                $this->object->{$method}();
+                $this->fail("Dynamic lifecycle method {$method} should be rejected.");
+            } catch (\\BadMethodCallException $exception) {
+                $this->assertStringContainsString($method, $exception->getMessage());
+            }
+        }
+    }
+
+    public function testDynamicDispatchRequiresProgrammableInitialization(): void
+    {
+        $object = new class extends Obj {
+            use Programmable;
+        };
+
+        $this->expectException(\\LogicException::class);
+        $object->unknownTask();
+    }
+
+    public function testLearningTasksRequiresProgrammableInitialization(): void
+    {
+        $object = new class extends Obj {
+            use Programmable;
+        };
+
+        $this->expectException(\\LogicException::class);
+        $object->learn('task', fn () => null);
+    }
+
     public function testAddMethodWithLearn()
     {
         $this->expectOutputString('This is a test');
