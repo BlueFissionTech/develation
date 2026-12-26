@@ -4,6 +4,7 @@ namespace BlueFission\Async;
 
 use BlueFission\Behavioral\{IBehavioral, Behaves, Configurable, IConfigurable, IDispatcher, Dispatches};
 use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Meta;
 
 /**
  * Sock class sets up a WebSocket server using Ratchet.
@@ -113,7 +114,7 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
 
         $this->_server = $server;
 
-        $this->perform(Event::LOAD, new \BlueFission\Behavioral\Behaviors\Meta(
+        $this->perform(Event::LOAD, new Meta(
             when: Event::LOAD,
             info: 'WebSocket server resource loaded.',
             data: [
@@ -125,7 +126,7 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
             ],
             src: $this
         ));
-        $this->perform(Event::INITIALIZED, new \BlueFission\Behavioral\Behaviors\Meta(
+        $this->perform(Event::INITIALIZED, new Meta(
             when: Event::INITIALIZED,
             info: 'WebSocket server initialized and ready to run.',
             data: [
@@ -145,7 +146,9 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
      */
     public function stop(): void
     {
-        if ($this->_server) {
+        $wasLoaded = $this->_server !== null;
+
+        if ($wasLoaded) {
             $this->_server->socket->close();
             $this->_server = null;
             $this->status("WebSocket server stopped.");
@@ -153,15 +156,17 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
 
         $this->finalizeBehaves();
 
-        $this->perform(Event::UNLOAD, new \BlueFission\Behavioral\Behaviors\Meta(
-            when: Event::UNLOAD,
-            info: 'WebSocket server resource unloaded.',
-            data: [
-                'capability' => 'sock',
-                'stage' => 'unloaded',
-                'operation' => 'stop',
-            ],
-            src: $this
-        ));
+        if ($wasLoaded) {
+            $this->perform(Event::UNLOAD, new Meta(
+                when: Event::UNLOAD,
+                info: 'WebSocket server resource unloaded.',
+                data: [
+                    'capability' => 'sock',
+                    'stage' => 'unloaded',
+                    'operation' => 'stop',
+                ],
+                src: $this
+            ));
+        }
     }
 }
