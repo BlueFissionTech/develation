@@ -69,20 +69,20 @@ trait Behaves
      * Initialize behavioral capabilities after the host has established its
      * own foundational state.
      */
-    public function initializeBehaves(?\\BlueFission\\Behavioral\\Behaviors\\HandlerCollection $handlers = null): static
+    public function initializeBehaves(?\BlueFission\Behavioral\Behaviors\HandlerCollection $handlers = null): static
     {
         if ($this->_behavesInitialized) {
             return $this;
         }
 
         if ($this->_behavesInitializationFailed) {
-            throw new \\LogicException(
+            throw new \LogicException(
                 'Behavioral initialization previously failed; this object cannot be safely reinitialized.'
             );
         }
 
         if ($this->_behavesInitializing) {
-            throw new \\LogicException('Behavioral initialization is already in progress.');
+            throw new \LogicException('Behavioral initialization is already in progress.');
         }
 
         $this->_behavesInitializing = true;
@@ -121,7 +121,7 @@ trait Behaves
             ));
 
             $this->_behavesInitializing = false;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->_behavesInitialized = false;
             $this->_behavesInitializing = false;
             $this->_behavesInitializationFailed = true;
@@ -168,13 +168,13 @@ trait Behaves
                 ],
                 src: $this
             ));
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $failure = $exception;
         }
 
         try {
             $this->finalizeDispatches();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $failure ??= $exception;
         }
 
