@@ -1,5 +1,7 @@
 <?php
 
+namespace BlueFission\Tests\HTML;
+
 use BlueFission\HTML\Table;
 
 class TableTest extends \PHPUnit\Framework\TestCase
