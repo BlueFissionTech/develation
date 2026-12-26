@@ -277,8 +277,8 @@ trait Behaves
                     src: $this
                 );
 
-                $this->halt([State::ACTION_COMPLETED, State::ERROR_STATE]);
                 $this->trigger(Event::ACTION_INITIATED, $intentMeta);
+                $this->halt([State::ACTION_COMPLETED, State::ERROR_STATE]);
                 $this->perform(State::PERFORMING_ACTION, $intentMeta);
 
                 try {
