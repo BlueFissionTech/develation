@@ -179,12 +179,7 @@ trait Programmable
 		return $this;
 	}
 
-	/**
-	 * Set a new field and learn a task with the same name if the value is callable
-	 * 
-	 * @param string $field The name of the field to set
-	 * @param mixed $value The value of the field, or a callable function if learning a task
-	 */
+
     /**
      * Ensure task operations are only used after explicit capability setup.
      */
@@ -197,6 +192,12 @@ trait Programmable
         }
     }
 
+	/**
+	 * Set a new field and learn a task with the same name if the value is callable.
+	 *
+	 * @param string $field The name of the field to set.
+	 * @param mixed $value The field value or callable task implementation.
+	 */
 	public function __set($field, $value): void
 	{
         $this->assertProgrammableInitialized();
