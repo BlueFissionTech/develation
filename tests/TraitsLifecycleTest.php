@@ -209,6 +209,8 @@ class TraitsLifecycleTest extends TestCase
         self::assertSame(Event::INITIALIZED, $object->initializedEvents[0]->when->name());
         self::assertSame('Configuration capability initialized.', $object->initializedEvents[0]->info);
         self::assertSame($object, $object->initializedEvents[0]->src);
+        self::assertTrue($object->is(State::NORMAL));
+        self::assertFalse($object->is(State::DRAFT));
     }
 }
 
