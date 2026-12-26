@@ -188,11 +188,12 @@ trait Configurable
 
         foreach (['perform', 'is', 'halt'] as $method) {
             if (!method_exists($this, $method)) {
-                throw new \\LogicException(
+                throw new \LogicException(
                     sprintf('%s requires a behavioral host providing %s().', __TRAIT__, $method)
                 );
             }
-        }    }
+        }
+    }
 
     /**
      * Get or set the value of a field.
