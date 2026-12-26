@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Cli\Components;
 
 use BlueFission\Cli\Output\Elements\TextInput;
 use BlueFission\Cli\Output\Support\Ansi;
