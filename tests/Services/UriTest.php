@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Tests;
+namespace BlueFission\Tests\Services;
 
 use BlueFission\Services\Uri;
 use BlueFission\Net\HTTP;
