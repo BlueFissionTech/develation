@@ -113,7 +113,28 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
 
         $this->_server = $server;
 
-        $this->perform(Event::INITIALIZED);
+        $this->perform(Event::LOAD, new \BlueFission\Behavioral\Behaviors\Meta(
+            when: Event::LOAD,
+            info: 'WebSocket server resource loaded.',
+            data: [
+                'capability' => 'sock',
+                'stage' => 'loaded',
+                'operation' => 'start',
+                'port' => $this->config('port'),
+                'host' => $this->config('host'),
+            ],
+            src: $this
+        ));
+        $this->perform(Event::INITIALIZED, new \BlueFission\Behavioral\Behaviors\Meta(
+            when: Event::INITIALIZED,
+            info: 'WebSocket server initialized and ready to run.',
+            data: [
+                'capability' => 'sock',
+                'stage' => 'initialized',
+                'operation' => 'start',
+            ],
+            src: $this
+        ));
         $server->run();
     }
 
@@ -131,5 +152,16 @@ class Sock implements IDispatcher, IBehavioral, IConfigurable
         }
 
         $this->finalizeBehaves();
+
+        $this->perform(Event::UNLOAD, new \BlueFission\Behavioral\Behaviors\Meta(
+            when: Event::UNLOAD,
+            info: 'WebSocket server resource unloaded.',
+            data: [
+                'capability' => 'sock',
+                'stage' => 'unloaded',
+                'operation' => 'stop',
+            ],
+            src: $this
+        ));
     }
 }
