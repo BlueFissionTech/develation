@@ -334,11 +334,17 @@ trait HasProperties
             );
         }
 
-        if ( method_exists($this, $method) && (new \ReflectionMethod($this, $method))->isPublic() ) {
+        if (method_exists($this, $method)) {
+            if (!(new \ReflectionMethod($this, $method))->isPublic()) {
+                throw new \BadMethodCallException(
+                    sprintf('Cannot dynamically invoke non-public method %s.', $method)
+                );
+            }
+
             $this->trigger(Event::ACTION_PERFORMED);
 
             return call_user_func_array([$this, $method], $args);
-        } elseif ( Arr::hasKey($this->_data, $method) ) {
+        }elseif ( Arr::hasKey($this->_data, $method) ) {
             $output = call_user_func_array(function() use ( $method ) {
                 return $this->_data[$method];
             }, $args);
