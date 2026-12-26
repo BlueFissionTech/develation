@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Cli\Output\Components;
+namespace BlueFission\Tests\Cli\Output\Elements;
 
 use BlueFission\Cli\Stage;
 use BlueFission\Cli\Tools\CommandRegistry;
