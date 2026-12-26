@@ -56,50 +56,78 @@ trait Behaves
      */
     protected bool $_behavesInitialized = false;
 
-    /** Whether behavioral finalization has completed. */
+    /** Whether behavioral initialization is currently in progress. */
+    protected bool $_behavesInitializing = false;
+
+    /** Whether behavioral initialization failed and cannot safely be retried. */
+    protected bool $_behavesInitializationFailed = false;
+
+    /** Whether behavioral finalization has been attempted. */
     protected bool $_behavesFinalized = false;
 
     /**
      * Initialize behavioral capabilities after the host has established its
      * own foundational state.
      */
-    public function initializeBehaves(?\BlueFission\Behavioral\Behaviors\HandlerCollection $handlers = null): static
+    public function initializeBehaves(?\\BlueFission\\Behavioral\\Behaviors\\HandlerCollection $handlers = null): static
     {
         if ($this->_behavesInitialized) {
             return $this;
         }
 
-        $this->initializeDispatches($handlers);
-        $this->_history = new Collection();
-        $this->_state = new Collection();
+        if ($this->_behavesInitializationFailed) {
+            throw new \\LogicException(
+                'Behavioral initialization previously failed; this object cannot be safely reinitialized.'
+            );
+        }
 
-        // Register built-in and host-overridable behaviors before lifecycle events.
-        $this->init();
-        $this->perform(State::DRAFT);
-        $this->perform(State::INITIALIZING, new Meta(
-            when: State::INITIALIZING,
-            info: 'Behavioral capability initialization started.',
-            data: [
-                'capability' => 'behaves',
-                'stage' => 'initializing',
-                'operation' => 'initialize',
-            ],
-            src: $this
-        ));
+        if ($this->_behavesInitializing) {
+            throw new \\LogicException('Behavioral initialization is already in progress.');
+        }
 
-        $this->_behavesInitialized = true;
-        $this->_behavesFinalized = false;
+        $this->_behavesInitializing = true;
 
-        $this->perform(Event::INITIALIZED, new Meta(
-            when: Event::INITIALIZED,
-            info: 'Behavioral capability initialized.',
-            data: [
-                'capability' => 'behaves',
-                'stage' => 'initialized',
-                'operation' => 'initialize',
-            ],
-            src: $this
-        ));
+        try {
+            $this->initializeDispatches($handlers);
+            $this->_history = new Collection();
+            $this->_state = new Collection();
+
+            // Register built-in and host-overridable behaviors before lifecycle events.
+            $this->init();
+            $this->perform(State::DRAFT);
+            $this->perform(State::INITIALIZING, new Meta(
+                when: State::INITIALIZING,
+                info: 'Behavioral capability initialization started.',
+                data: [
+                    'capability' => 'behaves',
+                    'stage' => 'initializing',
+                    'operation' => 'initialize',
+                ],
+                src: $this
+            ));
+
+            $this->_behavesInitialized = true;
+            $this->_behavesFinalized = false;
+
+            $this->perform(Event::INITIALIZED, new Meta(
+                when: Event::INITIALIZED,
+                info: 'Behavioral capability initialized.',
+                data: [
+                    'capability' => 'behaves',
+                    'stage' => 'initialized',
+                    'operation' => 'initialize',
+                ],
+                src: $this
+            ));
+
+            $this->_behavesInitializing = false;
+        } catch (\\Throwable $exception) {
+            $this->_behavesInitialized = false;
+            $this->_behavesInitializing = false;
+            $this->_behavesInitializationFailed = true;
+
+            throw $exception;
+        }
 
         return $this;
     }
@@ -113,31 +141,48 @@ trait Behaves
             return $this;
         }
 
+        // Finalization is an at-most-once attempt. A handler failure is propagated,
+        // but must not prevent the composed dispatcher capability from finalizing.
         $this->_behavesFinalized = true;
+        $failure = null;
 
-        $this->perform(State::FINALIZING, new Meta(
-            when: State::FINALIZING,
-            info: 'Behavioral capability finalization started.',
-            data: [
-                'capability' => 'behaves',
-                'stage' => 'finalizing',
-                'operation' => 'finalize',
-            ],
-            src: $this
-        ));
+        try {
+            $this->perform(State::FINALIZING, new Meta(
+                when: State::FINALIZING,
+                info: 'Behavioral capability finalization started.',
+                data: [
+                    'capability' => 'behaves',
+                    'stage' => 'finalizing',
+                    'operation' => 'finalize',
+                ],
+                src: $this
+            ));
 
-        $this->perform(Event::FINALIZED, new Meta(
-            when: Event::FINALIZED,
-            info: 'Behavioral capability finalized.',
-            data: [
-                'capability' => 'behaves',
-                'stage' => 'finalized',
-                'operation' => 'finalize',
-            ],
-            src: $this
-        ));
+            $this->perform(Event::FINALIZED, new Meta(
+                when: Event::FINALIZED,
+                info: 'Behavioral capability finalized.',
+                data: [
+                    'capability' => 'behaves',
+                    'stage' => 'finalized',
+                    'operation' => 'finalize',
+                ],
+                src: $this
+            ));
+        } catch (\\Throwable $exception) {
+            $failure = $exception;
+        }
 
-        return $this->finalizeDispatches();
+        try {
+            $this->finalizeDispatches();
+        } catch (\\Throwable $exception) {
+            $failure ??= $exception;
+        }
+
+        if ($failure !== null) {
+            throw $failure;
+        }
+
+        return $this;
     }
 
     /**
