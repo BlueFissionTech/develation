@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\System\Tests\Internal;
+namespace BlueFission\Tests\System\Internal;
 
 use BlueFission\System\Internal\ProcessOutputBuffer;
 use InvalidArgumentException;
