@@ -181,7 +181,11 @@ trait HasProperties
     public function constraint( callable $callable ): IObj
     {
         if ( $this->_immutable ) {
-            $this->trigger(Event::EXCEPTION);
+            $this->trigger(Event::EXCEPTION, new Meta(
+                when: Event::EXCEPTION,
+                info: 'Cannot constrain: object is immutable',
+                src: $this
+            ));
             throw new \Exception("Cannot constrain: object is immutable");
         }
 
