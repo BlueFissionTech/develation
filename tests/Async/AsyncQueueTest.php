@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Async\Tests;
+namespace BlueFission\Tests\Async;
 
 use BlueFission\Async\Async;
 use BlueFission\Data\Queues\SplPriorityQueue;
