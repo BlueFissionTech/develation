@@ -68,7 +68,9 @@ class Cookie extends Storage implements IData, IMountable
         }
 
         $this->contents($value);
-        $this->assign((array)$value);
+        if (is_object($value)) {
+            $this->assign($value);
+        }
         $this->status(self::STATUS_SUCCESS);
         return $this;
     }
