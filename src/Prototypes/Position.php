@@ -64,9 +64,9 @@ trait Position
     public function frame(mixed $frame = null): mixed
     {
         if (func_num_args() === 0) {
-            return $this->prototypeGet('frame', $this->prototypeGet('basis'));
+            // Canonical Basis wins; frame is read only as a legacy snapshot fallback.
+            return $this->prototypeGet('basis', $this->prototypeGet('frame'));
         }
-        $this->prototypeSet('frame', $this->prototypeSnapshotValue($frame), 'prototypes.position.frame_set');
         return $this->basis($frame);
     }
 
