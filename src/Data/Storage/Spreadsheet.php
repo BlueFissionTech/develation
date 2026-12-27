@@ -166,7 +166,7 @@ class Spreadsheet extends Storage implements IData, IMountable
         bool $stripBom = false
     ): ?array {
         if ($maxBytes < 0) {
-            throw new \\InvalidArgumentException('The byte limit cannot be negative.');
+            throw new \InvalidArgumentException('The byte limit cannot be negative.');
         }
 
         if (
@@ -177,26 +177,26 @@ class Spreadsheet extends Storage implements IData, IMountable
             || $escape === $delimiter
             || $escape === $enclosure
         ) {
-            throw new \\InvalidArgumentException('Invalid CSV dialect.');
+            throw new \InvalidArgumentException('Invalid CSV dialect.');
         }
 
         $scheme = parse_url($path, PHP_URL_SCHEME);
         if ($scheme !== null || (file_exists($path) && !is_file($path))) {
-            throw new \\InvalidArgumentException('The CSV target must be a regular file.');
+            throw new \InvalidArgumentException('The CSV target must be a regular file.');
         }
 
         if (!is_file($path)) {
-            throw new \\RuntimeException('The CSV file does not exist.');
+            throw new \RuntimeException('The CSV file does not exist.');
         }
 
         $size = filesize($path);
         if ($size === false) {
-            throw new \\UnexpectedValueException('Unable to determine the CSV file size.');
+            throw new \UnexpectedValueException('Unable to determine the CSV file size.');
         }
 
         $handle = @fopen($path, 'rb');
         if (!$handle) {
-            throw new \\RuntimeException('Unable to open the CSV file.');
+            throw new \RuntimeException('Unable to open the CSV file.');
         }
 
         try {
@@ -208,7 +208,7 @@ class Spreadsheet extends Storage implements IData, IMountable
             // Detect a UTF-8 BOM without reading beyond the byte budget.
             if ($maxBytes >= 3 && $size >= 3) {
                 $prefix = fread($handle, 3);
-                if ($prefix === "\\xef\\xbb\\xbf") {
+                if ($prefix === "\xef\xbb\xbf") {
                     $bytesRead = 3;
                     if (!$stripBom) {
                         $field = $prefix;
@@ -221,7 +221,7 @@ class Spreadsheet extends Storage implements IData, IMountable
             while (true) {
                 if ($bytesRead >= $maxBytes) {
                     if ($size > $bytesRead) {
-                        throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                        throw new \LengthException('The first CSV record exceeds the byte limit.');
                     }
                     $char = false;
                 } else {
@@ -233,7 +233,7 @@ class Spreadsheet extends Storage implements IData, IMountable
 
                 if ($char === false) {
                     if ($state === 'quoted') {
-                        throw new \\DomainException('The first CSV record contains an unterminated quoted field.');
+                        throw new \DomainException('The first CSV record contains an unterminated quoted field.');
                     }
 
                     if ($bytesRead === 0) {
@@ -247,17 +247,17 @@ class Spreadsheet extends Storage implements IData, IMountable
                 if ($state === 'quoted') {
                     if ($escape !== '' && $char === $escape) {
                         if ($bytesRead >= $maxBytes || $size <= $bytesRead) {
-                            throw new \\DomainException('The first CSV record ends with an incomplete escape sequence.');
+                            throw new \DomainException('The first CSV record ends with an incomplete escape sequence.');
                         }
 
                         $escaped = fgetc($handle);
                         if ($escaped === false) {
-                            throw new \\DomainException('The first CSV record ends with an incomplete escape sequence.');
+                            throw new \DomainException('The first CSV record ends with an incomplete escape sequence.');
                         }
                         $bytesRead++;
 
                         if ($escaped !== $enclosure && $escaped !== $escape) {
-                            throw new \\DomainException('The first CSV record contains an invalid escape sequence.');
+                            throw new \DomainException('The first CSV record contains an invalid escape sequence.');
                         }
 
                         $field .= $escaped;
@@ -286,21 +286,21 @@ class Spreadsheet extends Storage implements IData, IMountable
                         continue;
                     }
 
-                    if ($char === "\\n") {
+                    if ($char === "\n") {
                         $row[] = $field;
                         return $row;
                     }
 
-                    if ($char === "\\r") {
+                    if ($char === "\r") {
                         if ($bytesRead >= $maxBytes && $size > $bytesRead) {
-                            throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                            throw new \LengthException('The first CSV record exceeds the byte limit.');
                         }
                         if ($size > $bytesRead) {
                             $next = fgetc($handle);
-                            if ($next === "\\n") {
+                            if ($next === "\n") {
                                 $bytesRead++;
                                 if ($bytesRead > $maxBytes) {
-                                    throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                                    throw new \LengthException('The first CSV record exceeds the byte limit.');
                                 }
                             } elseif ($next !== false) {
                                 fseek($handle, -1, SEEK_CUR);
@@ -310,7 +310,7 @@ class Spreadsheet extends Storage implements IData, IMountable
                         return $row;
                     }
 
-                    throw new \\DomainException('Unexpected data follows a closing CSV enclosure.');
+                    throw new \DomainException('Unexpected data follows a closing CSV enclosure.');
                 }
 
                 if ($char === $delimiter) {
@@ -320,21 +320,21 @@ class Spreadsheet extends Storage implements IData, IMountable
                     continue;
                 }
 
-                if ($char === "\\n") {
+                if ($char === "\n") {
                     $row[] = $field;
                     return $row;
                 }
 
-                if ($char === "\\r") {
+                if ($char === "\r") {
                     if ($bytesRead >= $maxBytes && $size > $bytesRead) {
-                        throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                        throw new \LengthException('The first CSV record exceeds the byte limit.');
                     }
                     if ($size > $bytesRead) {
                         $next = fgetc($handle);
-                        if ($next === "\\n") {
+                        if ($next === "\n") {
                             $bytesRead++;
                             if ($bytesRead > $maxBytes) {
-                                throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                                throw new \LengthException('The first CSV record exceeds the byte limit.');
                             }
                         } elseif ($next !== false) {
                             fseek($handle, -1, SEEK_CUR);
@@ -350,7 +350,7 @@ class Spreadsheet extends Storage implements IData, IMountable
                 }
 
                 if ($char === $enclosure) {
-                    throw new \\DomainException('A CSV enclosure appeared inside an unquoted field.');
+                    throw new \DomainException('A CSV enclosure appeared inside an unquoted field.');
                 }
 
                 $field .= $char;
