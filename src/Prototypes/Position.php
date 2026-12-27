@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
-use BlueFission\\Arr;
-use BlueFission\\Val;
+use BlueFission\Arr;
+use BlueFission\Val;
 
 /**
  * Position describes a location in a named or implicit reference basis.
