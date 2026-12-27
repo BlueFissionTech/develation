@@ -6,7 +6,8 @@ use BlueFission\Arr;
 
 /**
  * Transformation describes a mapping between reference positions or bases.
- * It records the mapping contract; it does not execute or infer the mapping.
+ * It records the mapping contract and isn't responsible for executing and inferring
+ * the mapping.
  */
 trait Transformation
 {
