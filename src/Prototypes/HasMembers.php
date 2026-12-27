@@ -1,8 +1,8 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
-use BlueFission\\Collections\\Group;
+use BlueFission\Collections\Group;
 
 /**
  * Supplies a live membership registry without requiring Obj or Proto.
@@ -181,7 +181,7 @@ trait HasMembers
                 }
                 try {
                     $value = $member->{$method}();
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     continue;
                 }
                 if (is_scalar($value) && (string) $value !== '') {
