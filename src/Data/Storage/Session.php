@@ -131,7 +131,7 @@ class Session extends Storage implements IData, IMountable
         }
 
         $value = HTTP::session($key);
-        if ($value === null || $value === false || $value === '') {
+        if ($value === null || $value === false) {
             return [];
         }
 

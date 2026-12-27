@@ -125,7 +125,7 @@ class Cookie extends Storage implements IData, IMountable
         }
 
         $value = HTTP::cookie($key);
-        if ($value === null || $value === false || $value === '') {
+        if ($value === null || $value === false) {
             return [];
         }
 

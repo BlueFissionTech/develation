@@ -2,6 +2,7 @@
 
 namespace BlueFission\Tests\Data\Storage;
 
+use BlueFission\Data\Storage\Cookie;
 use BlueFission\Data\Storage\Local;
 use BlueFission\Data\Storage\Memory;
 use BlueFission\Data\Storage\Spreadsheet;
@@ -65,6 +66,30 @@ final class MountableStorageTest extends TestCase
         $items = $storage->mountContents();
         $this->assertSame(['value'], array_keys($items));
         $this->assertSame('single value', $items['value']['payload']);
+    }
+
+
+    public function testCookieMountPreservesAnEmptyStringValue(): void
+    {
+        $key = 'develation_mount_empty';
+        $existed = array_key_exists($key, $_COOKIE);
+        $previous = $_COOKIE[$key] ?? null;
+        $_COOKIE[$key] = '';
+
+        try {
+            $storage = new Cookie(['name' => $key]);
+            $storage->activate();
+            $items = $storage->mountContents();
+
+            $this->assertSame([$key], array_keys($items));
+            $this->assertSame('', $items[$key]['payload']);
+        } finally {
+            if ($existed) {
+                $_COOKIE[$key] = $previous;
+            } else {
+                unset($_COOKIE[$key]);
+            }
+        }
     }
 
     public function testSpreadsheetMountsCsvRowsUsingHeaderNames(): void
