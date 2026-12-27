@@ -1,20 +1,20 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Obj;
-use BlueFission\\Prototypes\\Basis;
-use BlueFission\\Prototypes\\Boundary;
-use BlueFission\\Prototypes\\Continuum;
-use BlueFission\\Prototypes\\Lattice;
-use BlueFission\\Prototypes\\Path;
-use BlueFission\\Prototypes\\Position;
-use BlueFission\\Prototypes\\Proto;
-use BlueFission\\Prototypes\\Region;
-use BlueFission\\Prototypes\\Transformation;
-use BlueFission\\Prototypes\\Translation;
-use BlueFission\\Prototypes\\Zone;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Obj;
+use BlueFission\Prototypes\Basis;
+use BlueFission\Prototypes\Boundary;
+use BlueFission\Prototypes\Continuum;
+use BlueFission\Prototypes\Lattice;
+use BlueFission\Prototypes\Path;
+use BlueFission\Prototypes\Position;
+use BlueFission\Prototypes\Proto;
+use BlueFission\Prototypes\Region;
+use BlueFission\Prototypes\Transformation;
+use BlueFission\Prototypes\Translation;
+use BlueFission\Prototypes\Zone;
+use PHPUnit\Framework\TestCase;
 
 final class DimensionalContractsTest extends TestCase
 {
