@@ -1,12 +1,15 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
 /**
  * Minimal interoperable semantic statement.
  *
  * This is a data contract, not a grammar, parser, evaluator, or execution plan.
  * Values remain opaque so downstream semantic systems can retain richer types.
+ *
+ * Predicate and relator are distinct semantic slots. Negation qualifies the
+ * statement and never needs to be encoded by inventing a compound predicate.
  */
 class Statement
 {
@@ -22,7 +25,7 @@ class Statement
     public function field(string $name, mixed ...$value): mixed
     {
         if (trim($name) === '') {
-            throw new \InvalidArgumentException('A statement field requires a name.');
+            throw new \\InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;
@@ -32,15 +35,46 @@ class Statement
     }
 
     public function subject(mixed ...$value): mixed { return $this->field('subject', ...$value); }
-    public function behavior(mixed ...$value): mixed { return $this->field('behavior', ...$value); }
+    public function predicate(mixed ...$value): mixed { return $this->field('predicate', ...$value); }
+    public function relator(mixed ...$value): mixed { return $this->field('relator', ...$value); }
     public function object(mixed ...$value): mixed { return $this->field('object', ...$value); }
     public function indirectObject(mixed ...$value): mixed { return $this->field('indirect_object', ...$value); }
     public function modality(mixed ...$value): mixed { return $this->field('modality', ...$value); }
-    public function relationship(mixed ...$value): mixed { return $this->field('relationship', ...$value); }
     public function condition(mixed ...$value): mixed { return $this->field('condition', ...$value); }
     public function context(mixed ...$value): mixed { return $this->field('context', ...$value); }
     public function position(mixed ...$value): mixed { return $this->field('position', ...$value); }
-    public function negation(mixed ...$value): mixed { return $this->field('negation', ...$value); }
+    public function negated(?bool ...$value): mixed
+    {
+        if ($value === []) {
+            return (bool) ($this->field('negated') ?? false);
+        }
+        return $this->field('negated', $value[0]);
+    }
+
+    /**
+     * Compatibility accessors for consumers using Automata's earlier field
+     * vocabulary. Canonical serialization uses predicate, relator, negated.
+     */
+    public function behavior(mixed ...$value): mixed
+    {
+        return $value === []
+            ? $this->predicate()
+            : $this->predicate($value[0]);
+    }
+
+    public function relationship(mixed ...$value): mixed
+    {
+        return $value === []
+            ? $this->relator()
+            : $this->relator($value[0]);
+    }
+
+    public function negation(mixed ...$value): mixed
+    {
+        return $value === []
+            ? $this->negated()
+            : $this->negated((bool) $value[0]);
+    }
 
     public function entities(): array
     {
@@ -51,7 +85,7 @@ class Statement
 
     public function isComplete(): bool
     {
-        foreach (['subject', 'behavior', 'object'] as $field) {
+        foreach (['subject', 'predicate', 'object'] as $field) {
             $value = $this->field($field);
             if ($value === null || $value === '' || $value === []) {
                 return false;
