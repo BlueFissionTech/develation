@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Semantics;
+namespace BlueFission\Semantics;
 
 /**
  * Canonical modality vocabulary used to describe the state or force of a
