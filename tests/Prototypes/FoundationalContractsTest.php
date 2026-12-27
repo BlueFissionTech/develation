@@ -87,7 +87,7 @@ final class FoundationalContractsTest extends TestCase
             'behavior' => 'runs',
             'object' => 'service',
             'indirect_object' => 'database',
-            'modality' => Modality::REQUIRED,
+            'modality' => Modality::REQUIREMENT,
             'relationship' => Relator::ON,
             'context' => ['scope' => 'runtime'],
         ]);
