@@ -33,7 +33,7 @@ final class Taxonomy extends Obj
     {
         $name = $this->normalizeName($name);
         if ($name === '') {
-            throw new \\InvalidArgumentException('A taxonomy entry requires a non-empty name.');
+            throw new \InvalidArgumentException('A taxonomy entry requires a non-empty name.');
         }
         $definitions = Arr::toArray($this->prototypeGet('taxonomy_definitions', []));
         $definitions[$name] = $definition;
@@ -90,10 +90,6 @@ final class Taxonomy extends Obj
 
     private function normalizeName(string $name): string
     {
-        $name = trim($name);
-        if ($name === '') {
-            throw new \InvalidArgumentException('A taxonomy entry requires a non-empty name.');
-        }
-        return $name;
+        return trim($name);
     }
 }
