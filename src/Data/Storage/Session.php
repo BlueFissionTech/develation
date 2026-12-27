@@ -141,7 +141,7 @@ class Session extends Storage implements IData, IMountable
             return [];
         }
 
-        return [[
+        return [$key => [
             'id' => $key,
             'name' => $key,
             'type' => 'storage/value',

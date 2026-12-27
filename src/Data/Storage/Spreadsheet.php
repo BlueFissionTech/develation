@@ -168,10 +168,16 @@ class Spreadsheet extends Storage implements IData, IMountable
                 continue;
             }
 
-            $payload = $headers
-                ? array_combine(array_slice($headers, 0, count($row)), array_values($row))
-                : array_values($row);
-            $records[(string)$i] = $payload === false ? array_values($row) : $payload;
+            if ($headers) {
+                $payload = [];
+                foreach (array_values($row) as $column => $value) {
+                    $key = $headers[$column] ?? (string)$column;
+                    $payload[$key] = $value;
+                }
+            } else {
+                $payload = array_values($row);
+            }
+            $records[(string)$i] = $payload;
         }
 
         if ($path !== null && $path !== '') {

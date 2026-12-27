@@ -103,7 +103,7 @@ class Redis extends Storage implements IMountable
             return [];
         }
 
-        return [[
+        return [$key => [
             'id' => $key,
             'name' => $key,
             'type' => 'storage/value',

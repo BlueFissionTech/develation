@@ -27,7 +27,8 @@ class Cookie extends Storage implements IData, IMountable
      *
      * @var array
      */
-    protected $_default = [ 'location' => '',
+    protected $_defaults = [
+        'location' => '',
         'name' => 'storage',
         'expire' => '3600',
         'secure' => false,
@@ -134,7 +135,7 @@ class Cookie extends Storage implements IData, IMountable
             return [];
         }
 
-        return [[
+        return [$key => [
             'id' => $key,
             'name' => $key,
             'type' => 'storage/value',
