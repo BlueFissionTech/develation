@@ -25,6 +25,7 @@ final class MountableStorageTest extends TestCase
         $storage->write();
 
         $items = $storage->mountContents();
+        $this->assertMountDescriptorContract($items);
 
         $this->assertSame(['alpha', 'beta', 'gamma'], array_keys($items));
         $this->assertSame('storage/record', $items['alpha']['type']);
@@ -52,6 +53,7 @@ final class MountableStorageTest extends TestCase
         $storage->write();
 
         $items = $storage->mountContents(null, ['offset' => 1]);
+        $this->assertMountDescriptorContract($items);
         $this->assertSame(['beta'], array_keys($items));
         $this->assertSame(['value' => 2], $items['beta']['payload']);
 
@@ -83,6 +85,7 @@ final class MountableStorageTest extends TestCase
             $storage = new Cookie(['name' => $key]);
             $storage->activate();
             $items = $storage->mountContents();
+            $this->assertMountDescriptorContract($items);
 
             $this->assertSame([$key], array_keys($items));
             $this->assertSame('', $items[$key]['payload']);
@@ -203,6 +206,7 @@ final class MountableStorageTest extends TestCase
             $storage = new Spreadsheet(['location' => $path]);
             $storage->activate();
             $items = $storage->mountContents();
+            $this->assertMountDescriptorContract($items);
 
             $this->assertSame([1, 2], array_keys($items));
             $this->assertSame(['id' => '1', 'title' => 'First'], $items['1']['payload']);
