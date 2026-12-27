@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Data\\Storage;
+namespace BlueFission\Data\Storage;
 
-use BlueFission\\IObj;
-use BlueFission\\Data\\IMountable;
-use BlueFission\\Data\\IsMountable;
+use BlueFission\IObj;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -30,7 +30,7 @@ class Memcached extends Storage implements IMountable
                 throw new RuntimeException('Memcached storage requires ext-memcached.');
             }
 
-            $client = new \\Memcached();
+            $client = new \Memcached();
         }
 
         $this->_client = $client;
