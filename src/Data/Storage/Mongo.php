@@ -106,7 +106,7 @@ class Mongo extends Storage implements IMountable
         return $this->_source?->mapReduce($map, $reduce, $output, $action);
     }
 
-    public function contents($data = null)
+    public function contents($data = null): mixed
     {
         if (func_num_args() > 0) {
             parent::contents($data);
