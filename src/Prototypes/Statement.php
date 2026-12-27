@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
 /**
  * Minimal interoperable semantic statement.
@@ -25,7 +25,7 @@ class Statement
     public function field(string $name, mixed ...$value): mixed
     {
         if (trim($name) === '') {
-            throw new \\InvalidArgumentException('A statement field requires a name.');
+            throw new \InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;
