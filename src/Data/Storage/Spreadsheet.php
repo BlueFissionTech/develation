@@ -1,169 +1,225 @@
 <?php
 
-namespace BlueFission\Data\Storage;
+namespace BlueFission\\Data\\Storage;
 
-use BlueFission\IObj;
-use BlueFission\Data\IData;
-use BlueFission\Data\Support\ReadsCSV;
+use BlueFission\\IObj;
+use BlueFission\\Data\\IData;
+use BlueFission\\Data\\IMountable;
+use BlueFission\\Data\\IsMountable;
 
 /**
- * Class Spreadsheet
- *
- * This class represents a spreadsheet as a data storage.
- *
- * @package BlueFission\Data\Storage
- * @implements IData
+ * CSV-backed tabular storage. The first row is treated as the column header.
  */
-class Spreadsheet extends Storage implements IData
+class Spreadsheet extends Storage implements IData, IMountable
 {
-    use ReadsCSV;
+    use IsMountable;
 
-    /**
-     * @var int $_index The current index of the spreadsheet data.
-     */
-    private $_index;
+    private int $_index = 0;
+    private ?string $_filePath = null;
 
-    /**
-     * @var array $_defaults The configuration of the spreadsheet.
-     * @property string 'location' The location of the spreadsheet.
-     * @property string 'name' The name of the spreadsheet.
-     */
     protected $_defaults = [
         'location' => '',
-        'name' => ''
+        'name' => '',
+        'delimiter' => ',',
+        'enclosure' => '"',
+        'escape' => '\\',
+        'headers' => true,
     ];
 
-    /**
-     * Activates the spreadsheet, reading its data into memory.
-     *
-     * @return IObj
-     */
     public function activate(): IObj
     {
-        $path = $this->config('location') ? $this->config('location') : sys_get_temp_dir();
+        $location = (string)$this->config('location');
+        $name = (string)$this->config('name');
 
-        $name = $this->config('name') ? (string)$this->config('name') : Str::rand();
-
-        if (!$this->config('name')) {
-            $file = tempnam($path, $name);
-        }
-
-        $data = file($file);
-
-        if ($data) {
-            $spreadsheet = [];
-            foreach ($data as $row) {
-                $spreadsheet[] = str_getcsv($row);
-            }
-            $this->_source = $spreadsheet;
-            $this->_index = 0;
-        }
-
-        if (!$this->_source) {
-            $this->status(self::STATUS_FAILED_INIT);
+        if ($location !== '' && is_file($location)) {
+            $this->_filePath = $location;
+        } elseif ($name !== '') {
+            $this->_filePath = rtrim($location !== '' ? $location : getcwd(), DIRECTORY_SEPARATOR)
+                . DIRECTORY_SEPARATOR . $name;
         } else {
-            $this->status(self::STATUS_SUCCESSFUL_INIT);
+            $this->_filePath = null;
         }
 
+        if ($this->_filePath === null || (!is_file($this->_filePath) && !is_dir(dirname($this->_filePath)))) {
+            $this->_source = null;
+            $this->status(self::STATUS_FAILED_INIT);
+            return $this;
+        }
+
+        if (!is_file($this->_filePath)) {
+            if (@file_put_contents($this->_filePath, '') === false) {
+                $this->_source = null;
+                $this->status(self::STATUS_FAILED_INIT);
+                return $this;
+            }
+        }
+
+        $this->loadRows();
+        $this->status(self::STATUS_SUCCESSFUL_INIT);
         return $this;
     }
 
-    /**
-     * Writes the data of the spreadsheet.
-     *
-     * @return IObj
-     */
-    public function write(): IObj
-    {
-        $source = $this->_source;
-        $status = self::STATUS_FAILED;
-        $data = Val::isNull($this->_contents) ? HTTP::jsonEncode($this->_fields) : $this->_contents;
-
-        $source->empty();
-        $source->contents($data);
-        $source->write();
-
-        $status = self::STATUS_SUCCESS;
-
-        $this->status($status);
-
-        return $this;
-    }
-
-    /**
-     * Reads the current data of the spreadsheet.
-     *
-     * @return IObj
-     */
     public function read(): IObj
     {
-        if ($this->_index) {
-            $row = $this->_source[ $this->_index ];
-            $this->loadArray($row);
+        $rows = is_array($this->_source) ? $this->_source : [];
+        if (!array_key_exists($this->_index, $rows)) {
+            $this->assign([]);
+            return $this;
         }
 
+        $row = $rows[$this->_index];
+        if (is_array($row)) {
+            $this->assign($row);
+        }
         return $this;
     }
 
-    /**
-         * Removes the current element at the index in the source array
-         *
-         * @return IObj
-         */
+    public function write(): IObj
+    {
+        if ($this->_filePath === null) {
+            $this->status(self::STATUS_FAILED_INIT);
+            return $this;
+        }
+
+        if ($this->_contents !== null) {
+            $this->_source = is_array($this->_contents) ? $this->_contents : [];
+        }
+
+        $rows = is_array($this->_source) ? $this->_source : [];
+        $handle = @fopen($this->_filePath, 'wb');
+        if (!$handle) {
+            $this->status(self::STATUS_FAILED);
+            return $this;
+        }
+
+        try {
+            foreach ($rows as $row) {
+                if (is_array($row)) {
+                    fputcsv(
+                        $handle,
+                        array_values($row),
+                        (string)$this->config('delimiter'),
+                        (string)$this->config('enclosure'),
+                        (string)$this->config('escape')
+                    );
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        $this->_contents = $this->_source;
+        $this->status(self::STATUS_SUCCESS);
+        return $this;
+    }
+
     public function delete(): IObj
     {
-        unset($this->_source[ $this->_index]);
-
+        if (is_array($this->_source) && array_key_exists($this->_index, $this->_source)) {
+            array_splice($this->_source, $this->_index, 1);
+            $this->_index = min($this->_index, max(0, count($this->_source) - 1));
+        }
         return $this;
     }
 
-    /**
-     * Gets or sets the current index of the source array
-     *
-     * @param int|null $index  The index to set to
-     *
-     * @return int The current index
-     */
     public function index($index = null)
     {
-        if ($index && $this->inbounds()) {
-            $this->_index = $index;
+        if ($index !== null) {
+            $index = (int)$index;
+            if ($index >= 0 && $index < count((array)$this->_source)) {
+                $this->_index = $index;
+            }
         }
-
         return $this->_index;
     }
 
-    /**
-     * Checks if the current index is within bounds of the source array
-     *
-     * @return bool  True if within bounds, false otherwise
-     */
-    private function inbounds()
+    private function inbounds(): bool
     {
-        return ($this->_index <= count($this->_source) && $this->_index >= 0);
+        return $this->_index >= 0 && $this->_index < count((array)$this->_source);
     }
 
-    /**
-     * Increments the current index
-     *
-     * @return void
-     */
-    public function next()
+    public function next(): void
     {
-        if ($this->inbounds()) {
+        if ($this->_index + 1 < count((array)$this->_source)) {
             $this->_index++;
         }
     }
 
-    /**
-     * Decrements the current index
-     *
-     * @return void
-     */
-    public function previous()
+    public function previous(): void
     {
-        if ($this->inbounds()) {
+        if ($this->_index > 0) {
             $this->_index--;
         }
+    }
+
+    protected function mountItems(?string $path, array $options): iterable
+    {
+        $rows = is_array($this->_source) ? $this->_source : [];
+        $headersEnabled = (bool)$this->config('headers');
+        $headers = $headersEnabled && isset($rows[0]) && is_array($rows[0])
+            ? array_map('strval', $rows[0])
+            : [];
+
+        $records = [];
+        $start = $headersEnabled && $headers ? 1 : 0;
+        for ($i = $start; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $payload = $headers
+                ? array_combine(array_slice($headers, 0, count($row)), array_values($row))
+                : array_values($row);
+            $records[(string)$i] = $payload === false ? array_values($row) : $payload;
+        }
+
+        if ($path !== null && $path !== '') {
+            if (!array_key_exists($path, $records)) {
+                return [];
+            }
+            $records = [$path => $records[$path]];
+        }
+
+        $offset = max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
+        $records = array_slice($records, $offset, $limit, true);
+
+        $items = [];
+        foreach ($records as $key => $payload) {
+            $id = (string)$key;
+            $items[$id] = [
+                'id' => $id,
+                'name' => $id,
+                'type' => 'storage/record',
+                'path' => $id,
+                'payload' => $payload,
+            ];
+        }
+        return $items;
+    }
+
+    private function loadRows(): void
+    {
+        $rows = [];
+        $handle = @fopen($this->_filePath, 'rb');
+        if ($handle) {
+            try {
+                while (($row = fgetcsv(
+                    $handle,
+                    0,
+                    (string)$this->config('delimiter'),
+                    (string)$this->config('enclosure'),
+                    (string)$this->config('escape')
+                )) !== false) {
+                    $rows[] = $row;
+                }
+            } finally {
+                fclose($handle);
+            }
+        }
+        $this->_source = $rows;
+        $this->_contents = $rows;
+        $this->_index = 0;
     }
 }

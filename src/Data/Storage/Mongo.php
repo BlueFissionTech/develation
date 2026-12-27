@@ -1,33 +1,25 @@
 <?php
 
-namespace BlueFission\Data\Storage;
+namespace BlueFission\\Data\\Storage;
 
-use BlueFission\IObj;
-use BlueFission\Connections\Database\MongoLink;
+use BlueFission\\IObj;
+use BlueFission\\Data\\IMountable;
+use BlueFission\\Data\\IsMountable;
+use BlueFission\\Connections\\Database\\MongoLink;
+use Traversable;
 
 /**
- * Class Mongo
- *
- * A Mongo storage class for accessing MongoDB databases.
+ * MongoDB document storage and collection traversal.
  */
-class Mongo extends Storage
+class Mongo extends Storage implements IMountable
 {
-    /**
-     * @var string $_collection The name of the collection in the MongoDB database.
-     */
-    private $_collection;
+    use IsMountable;
 
-    /**
-     * @var array $_defaults The configuration options for the Mongo storage class.
-     */
     protected $_defaults = [
         'location' => '',
         'name' => '',
     ];
 
-    /**
-     * Activates the Mongo storage class and sets up the connection to the MongoDB database.
-     */
     public function activate(): IObj
     {
         $this->_source = new MongoLink();
@@ -35,124 +27,152 @@ class Mongo extends Storage
             $this->_source->database($this->config('location'));
         }
 
-        if ($this->config('name')) {
-            $this->_collection = $this->config('name');
-        }
-
-        if (!$this->_source) {
-            $this->status(self::STATUS_FAILED_INIT);
-        }
-
         return $this;
     }
 
-    /**
-     * Reads data from the MongoDB database.
-     */
     public function read(): IObj
     {
         $db = $this->_source;
+        $collection = (string)$this->config('name');
 
-        if ($db) {
-            $collection = $this->config('name');
-
-            $db->config('collection', $collection);
-
-            $success = $db->find($collection, $this->_data);
-
-            $this->_result = $success;
-
-            $this->assign($success->toArray()[0]);
-
-            $status = $success ? self::STATUS_SUCCESS : ($db->status() ? $db->status : self::STATUS_FAILED);
-            $this->status($status);
+        if (!$db || $collection === '') {
+            $this->status(self::STATUS_FAILED_INIT);
+            return $this;
         }
 
+        $db->config('collection', $collection);
+        $db->find($collection, $this->_data);
+        $cursor = $db->result();
+
+        if ($cursor === false) {
+            $this->status($db->status() ?: self::STATUS_FAILED);
+            return $this;
+        }
+
+        $documents = $this->documents($cursor);
+        $this->_result = $documents;
+        if (isset($documents[0])) {
+            $this->assign($documents[0]);
+        } else {
+            $this->assign([]);
+        }
+
+        $this->status(self::STATUS_SUCCESS);
         return $this;
     }
 
-    /**
-     * Deletes data from the MongoDB database.
-     */
     public function delete(): IObj
     {
         $db = $this->_source;
-
         if ($db) {
-            $collection = $this->config('name');
-
+            $collection = (string)$this->config('name');
             $db->config('collection', $collection);
-
-            $success = $db->delete($collection, $this->_data);
-
-            $this->_result = $success;
-
-            $status = $success ? self::STATUS_SUCCESS : ($db->status() ? $db->status : self::STATUS_FAILED);
-            $this->status($status);
+            $db->delete($collection, $this->_data);
+            $this->_result = $db->result();
+            $this->status($this->_result !== false ? self::STATUS_SUCCESS : ($db->status() ?: self::STATUS_FAILED));
         }
-
         return $this;
     }
 
-    /**
-     * Writes data to the MongoDB database.
-     */
     public function write(): IObj
     {
-
         $db = $this->_source;
-
         if ($db) {
-            $collection = $this->config('name');
-
-            $db->config('collection', $collection);
-            // $db->config('ignore_null', $this->config('ignore_null'));
-            $success = $db->query($this->_data);
-
-            if ($success) {
-                $affected_row = $db->last_row();
-                $this->_last_row_affected = $affected_row;
+            $db->config('collection', (string)$this->config('name'));
+            $db->query($this->_data);
+            $this->_result = $db->result();
+            if ($this->_result !== false) {
+                $this->_last_row_affected = $db->lastRow();
             }
-
-            $status = $success ? self::STATUS_SUCCESS : ($db->status() ? $db->status : self::STATUS_FAILED);
-            $this->status($status);
+            $this->status($this->_result !== false ? self::STATUS_SUCCESS : ($db->status() ?: self::STATUS_FAILED));
         }
-
         return $this;
     }
 
-    /**
-     * Performs map-reduce operation on Mongo database.
-     *
-     * @param string $map The map function.
-     * @param string $reduce The reduce function.
-     * @param string $output The output function.
-     * @param string $action The action to be performed on map-reduce operation.
-     *
-     * @return mixed Result of the map-reduce operation.
-     */
     public function mapReduce($map, $reduce, $output, $action = null)
     {
-        $db = $this->_source;
+        return $this->_source?->mapReduce($map, $reduce, $output, $action);
+    }
 
-        return $db->mapReduce($map, $reduce, $output, $action);
+    public function contents($data = null)
+    {
+        if (func_num_args() > 0) {
+            parent::contents($data);
+            return $this;
+        }
+
+        return $this->_result ?? parent::contents();
     }
 
     /**
-     * Returns contents of the database.
-     *
-     * @param mixed $data Optional data to be assigned.
-     *
-     * @return mixed Data stored in the database.
+     * Mount documents matching the configured filter. A path addresses an
+     * individual document by its MongoDB _id value.
      */
-    public function contents($data = null)
+    protected function mountItems(?string $path, array $options): iterable
     {
-        $data = parent::contents($data);
-        if ($data) { // if something was assigned
-            $data = ($this->_result) ? $this->_result : $this->data();
-
-            return $data;
+        $db = $this->_source;
+        $collection = (string)$this->config('name');
+        if (!$db || $collection === '') {
+            return [];
         }
+
+        $filter = $options['filter'] ?? $this->_data;
+        if (!is_array($filter)) {
+            $filter = [];
+        }
+        if ($path !== null && $path !== '') {
+            $filter['_id'] = $path;
+        }
+
+        $db->config('collection', $collection);
+        $db->find($collection, $filter);
+        $cursor = $db->result();
+        if ($cursor === false || $cursor === null) {
+            return [];
+        }
+
+        $documents = $this->documents($cursor);
+        $offset = max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
+        $documents = array_slice($documents, $offset, $limit);
+
+        $items = [];
+        foreach ($documents as $index => $document) {
+            $id = isset($document['_id']) ? (string)$document['_id'] : (string)($offset + $index);
+            $items[$id] = [
+                'id' => $id,
+                'name' => $id,
+                'type' => 'database/document',
+                'path' => $id,
+                'payload' => $document,
+            ];
+        }
+
+        return $items;
     }
 
+    private function documents(mixed $result): array
+    {
+        if (is_object($result) && method_exists($result, 'toArray')) {
+            $result = $result->toArray();
+        } elseif ($result instanceof Traversable) {
+            $result = iterator_to_array($result, false);
+        }
+
+        if (!is_array($result)) {
+            return [];
+        }
+
+        $documents = [];
+        foreach ($result as $document) {
+            if (is_object($document)) {
+                $document = get_object_vars($document);
+            }
+            if (is_array($document)) {
+                $documents[] = $document;
+            }
+        }
+
+        return $documents;
+    }
 }
