@@ -38,6 +38,19 @@ final class DimensionalContractsTest extends TestCase
         $this->assertSame(5.0, $position->distanceTo(['x' => 6, 'y' => 8]));
     }
 
+    public function testFrameAliasTracksCanonicalBasisWithoutStaleDuplicateState(): void
+    {
+        $position = new PositionContractCarrier();
+        $position->frame('basis.legacy');
+        $this->assertSame('basis.legacy', $position->basis());
+        $this->assertSame('basis.legacy', $position->frame());
+
+        $position->basis('basis.current');
+        $this->assertSame('basis.current', $position->frame());
+        $this->assertSame('basis.current', $position->snapshot()['basis']);
+        $this->assertArrayNotHasKey('frame', $position->snapshot());
+    }
+
     public function testTransformationAndTranslationRemainDistinct(): void
     {
         $carrier = new DimensionalStructureCarrier();
