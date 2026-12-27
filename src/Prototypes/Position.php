@@ -1,26 +1,20 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
-use BlueFission\Arr;
-use BlueFission\Val;
+use BlueFission\\Arr;
+use BlueFission\\Val;
 
 /**
- * Position
+ * Position describes a location in a named or implicit reference basis.
  *
- * Multi-dimensional locator substrate that can describe physical, conceptual,
- * or workflow-relative placement without hardcoding a specific coordinate
- * system.
+ * Coordinates may be spatial, temporal, sequential, graph-relative,
+ * conceptual, or interface-relative. The trait does not impose units or a
+ * universal coordinate system; those belong to the associated Basis.
  */
 trait Position
 {
-    /**
-     * Define metadata for one named position dimension.
-     *
-     * @param string $name
-     * @param array<string, mixed> $descriptor
-     * @return static
-     */
+    /** Define metadata for one named position dimension. */
     public function defineDimension(string $name, array $descriptor = []): static
     {
         $dimensions = Arr::toArray($this->prototypeGet('dimensions', []));
@@ -37,118 +31,83 @@ trait Position
         return $this->prototypeSet('dimensions', $dimensions, 'prototypes.position.dimension_defined');
     }
 
-    /**
-     * Return all defined position dimensions.
-     *
-     * @return array<string, array<string, mixed>>
-     */
     public function dimensions(): array
     {
         return Arr::toArray($this->prototypeGet('dimensions', []));
     }
 
-    /**
-     * Get or assign one coordinate value.
-     *
-     * @param string $dimension
-     * @param mixed $value
-     * @return mixed
-     */
     public function coordinate(string $dimension, mixed $value = null): mixed
     {
         $coordinates = Arr::toArray($this->prototypeGet('coordinates', []));
-
         if (func_num_args() === 1) {
             return $coordinates[$dimension] ?? null;
         }
-
         $coordinates[$dimension] = $this->prototypeSnapshotValue($value);
-
         return $this->prototypeSet('coordinates', $coordinates, 'prototypes.position.coordinate_changed');
     }
 
-    /**
-     * Return the complete coordinate bag.
-     *
-     * @return array<string, mixed>
-     */
     public function coordinates(): array
     {
         return Arr::toArray($this->prototypeGet('coordinates', []));
     }
 
-    /**
-     * Get or assign the frame of reference used by the position.
-     *
-     * @param mixed $frame
-     * @return mixed
-     */
-    public function frame(mixed $frame = null): mixed
+    /** Get or assign the reference Basis for these coordinates. */
+    public function basis(mixed $basis = null): mixed
     {
-        if (Val::isNull($frame)) {
-            return $this->prototypeGet('frame');
+        if (func_num_args() === 0) {
+            return $this->prototypeGet('basis');
         }
-
-        return $this->prototypeSet('frame', $this->prototypeSnapshotValue($frame), 'prototypes.position.frame_set');
+        return $this->prototypeSet('basis', $this->prototypeSnapshotValue($basis), 'prototypes.position.basis_set');
     }
 
-    /**
-     * Get or assign an anchor value for relative positioning.
-     *
-     * @param mixed $anchor
-     * @return mixed
-     */
+    /** Frame remains a descriptive alias for consumers with frame terminology. */
+    public function frame(mixed $frame = null): mixed
+    {
+        if (func_num_args() === 0) {
+            return $this->prototypeGet('frame', $this->prototypeGet('basis'));
+        }
+        $this->prototypeSet('frame', $this->prototypeSnapshotValue($frame), 'prototypes.position.frame_set');
+        return $this->basis($frame);
+    }
+
     public function anchor(mixed $anchor = null): mixed
     {
-        if (Val::isNull($anchor)) {
+        if (func_num_args() === 0) {
             return $this->prototypeGet('anchor');
         }
-
         return $this->prototypeSet('anchor', $this->prototypeSnapshotValue($anchor), 'prototypes.position.anchor_set');
     }
 
-    /**
-     * Translate current coordinates by a delta payload.
-     *
-     * @param array<string, mixed> $delta
-     * @return static
-     */
     public function translate(array $delta): static
     {
         $coordinates = $this->coordinates();
-
         foreach ($delta as $dimension => $amount) {
             $current = $coordinates[$dimension] ?? 0;
-            if (is_numeric($current) && is_numeric($amount)) {
-                $coordinates[$dimension] = $current + $amount;
-            } else {
-                $coordinates[$dimension] = $amount;
-            }
+            $coordinates[$dimension] = is_numeric($current) && is_numeric($amount)
+                ? $current + $amount
+                : $amount;
         }
-
         $this->prototypeSet('coordinates', $coordinates, 'prototypes.position.translated');
         $this->position($coordinates);
-
         return $this;
     }
 
-    /**
-     * Calculate numeric distance or per-dimension deltas to another position.
-     *
-     * @param mixed $other
-     * @param array<int, string>|null $dimensions
-     * @return float|array<string, mixed>|null
-     */
     public function distanceTo(mixed $other, ?array $dimensions = null): float|array|null
     {
         $otherCoordinates = [];
-
         if (is_object($other) && method_exists($other, 'coordinates')) {
             $otherCoordinates = $other->coordinates();
         } elseif (is_array($other)) {
             $otherCoordinates = $other;
         } else {
             return null;
+        }
+
+        if (is_object($other) && method_exists($other, 'basis')) {
+            $otherBasis = $other->basis();
+            if ($this->basis() !== null && $otherBasis !== null && $this->basis() !== $otherBasis) {
+                return null;
+            }
         }
 
         $dimensions = $dimensions ?? array_keys($this->prototypeMergeArrays($this->coordinates(), $otherCoordinates));
@@ -159,21 +118,15 @@ trait Position
         foreach ($dimensions as $dimension) {
             $left = $this->coordinate($dimension);
             $right = $otherCoordinates[$dimension] ?? null;
-
             if (is_numeric($left) && is_numeric($right)) {
                 $diff = (float) $right - (float) $left;
                 $deltas[$dimension] = $diff;
-                $squared += ($diff * $diff);
-                continue;
+                $squared += $diff * $diff;
+            } else {
+                $numeric = false;
+                $deltas[$dimension] = ['from' => $left, 'to' => $right];
             }
-
-            $numeric = false;
-            $deltas[$dimension] = [
-                'from' => $left,
-                'to' => $right,
-            ];
         }
-
         return $numeric ? sqrt($squared) : $deltas;
     }
 }
