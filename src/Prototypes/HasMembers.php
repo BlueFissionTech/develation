@@ -93,7 +93,9 @@ trait HasMembers
                     $seenContainers[$containerId] = true;
                     $nextPath = $path;
                     $nextPath[$containerId] = true;
-                    $nested = $member->members();
+                    $nested = $member instanceof MemberAware
+                        ? $member->members(false, $unique)
+                        : $member->members();
                     $walk(is_array($nested) ? $nested : [], $nextPath);
                     continue;
                 }
