@@ -13,8 +13,10 @@ use BlueFission\Net\HTTP;
  *
  * Represents a session storage mechanism that implements the IData interface.
  */
-class Session extends Storage implements IData
+class Session extends Storage implements IData, IMountable
 {
+    use IsMountable;
+
     /**
      * @var string $_id The unique identifier for the session.
      */
@@ -117,5 +119,32 @@ class Session extends Storage implements IData
         unset($_SESSION[$label]);
 
         return $this;
+    }
+
+    protected function mountItems(?string $path, array $options): iterable
+    {
+        $key = (string)$this->_source;
+        if ($key === '' || ($path !== null && $path !== '' && $path !== $key)) {
+            return [];
+        }
+
+        $value = HTTP::session($key);
+        if ($value === null || $value === false || $value === '') {
+            return [];
+        }
+
+        $decoded = json_decode((string)$value, true);
+        $payload = json_last_error() === JSON_ERROR_NONE ? $decoded : $value;
+        if (max(0, (int)($options['offset'] ?? 0)) > 0 || (isset($options['limit']) && (int)$options['limit'] === 0)) {
+            return [];
+        }
+
+        return [[
+            'id' => $key,
+            'name' => $key,
+            'type' => 'storage/value',
+            'path' => $key,
+            'payload' => $payload,
+        ]];
     }
 }

@@ -7,8 +7,10 @@ use BlueFission\Val;
 use BlueFission\Connections\Redis as RedisConnection;
 use InvalidArgumentException;
 
-class Redis extends Storage
+class Redis extends Storage implements IMountable
 {
+    use IsMountable;
+
     protected $_defaults = [
         'host' => '127.0.0.1',
         'port' => 6379,
@@ -78,6 +80,34 @@ class Redis extends Storage
     private function storageKey(): string
     {
         return $this->_redis->key((string)$this->config('key'));
+    }
+
+    protected function mountItems(?string $path, array $options): iterable
+    {
+        $key = (string)$this->config('key');
+        if ($key === '' || ($path !== null && $path !== '' && $path !== $key)) {
+            return [];
+        }
+
+        $value = $this->_redis->command('get', [$this->storageKey()]);
+        if ($value === false || $value === null) {
+            return [];
+        }
+
+        $payload = @unserialize($value, ['allowed_classes' => true]);
+        $offset = max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
+        if ($offset > 0 || $limit === 0) {
+            return [];
+        }
+
+        return [[
+            'id' => $key,
+            'name' => $key,
+            'type' => 'storage/value',
+            'path' => $key,
+            'payload' => $payload,
+        ]];
     }
 
     private function assertKey(): void

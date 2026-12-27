@@ -16,8 +16,10 @@ use BlueFission\Net\HTTP;
  * @package BlueFission\Data\Storage
  * @implements IData
  */
-class Cookie extends Storage implements IData
+class Cookie extends Storage implements IData, IMountable
 {
+    use IsMountable;
+
     /**
      * Configuration for the cookie, including the name, location, expiration time and security status.
      *
@@ -110,5 +112,32 @@ class Cookie extends Storage implements IData
         unset($_COOKIE[$label]);
 
         return $this;
+    }
+
+    protected function mountItems(?string $path, array $options): iterable
+    {
+        $key = (string)$this->_source;
+        if ($key === '' || ($path !== null && $path !== '' && $path !== $key)) {
+            return [];
+        }
+
+        $value = HTTP::cookie($key);
+        if ($value === null || $value === false || $value === '') {
+            return [];
+        }
+
+        $decoded = json_decode((string)$value, true);
+        $payload = json_last_error() === JSON_ERROR_NONE ? $decoded : $value;
+        if (max(0, (int)($options['offset'] ?? 0)) > 0 || (isset($options['limit']) && (int)$options['limit'] === 0)) {
+            return [];
+        }
+
+        return [[
+            'id' => $key,
+            'name' => $key,
+            'type' => 'storage/value',
+            'path' => $key,
+            'payload' => $payload,
+        ]];
     }
 }

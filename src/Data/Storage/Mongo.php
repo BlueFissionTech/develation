@@ -165,7 +165,9 @@ class Mongo extends Storage implements IMountable
 
         $documents = [];
         foreach ($result as $document) {
-            if (is_object($document)) {
+            if ($document instanceof Traversable) {
+                $document = iterator_to_array($document);
+            } elseif (is_object($document)) {
                 $document = get_object_vars($document);
             }
             if (is_array($document)) {
