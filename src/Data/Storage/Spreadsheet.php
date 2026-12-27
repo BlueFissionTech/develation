@@ -22,7 +22,7 @@ class Spreadsheet extends Storage implements IData, IMountable
         'name' => '',
         'delimiter' => ',',
         'enclosure' => '"',
-        'escape' => '\',
+        'escape' => '\\',
         'headers' => true,
     ];
 
