@@ -3,8 +3,8 @@
 namespace BlueFission\Prototypes\Identity;
 
 /**
- * Identity is a descriptive claim about a subject, not a credential.
- * Authentication and recognition are separate processes that may contribute
+ * Identity is a descriptive claim about a subject and shouldn't claim to be a credential.
+ * Further, authentication and recognition are separate processes that may contribute
  * evidence about an identity claim.
  */
 final class Identity implements \JsonSerializable
