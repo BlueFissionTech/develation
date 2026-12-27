@@ -3,6 +3,7 @@
 namespace BlueFission\Tests\Prototypes;
 
 use BlueFission\Obj;
+use BlueFission\Semantics\Classification;
 use BlueFission\Prototypes\Flow;
 use BlueFission\Prototypes\Load;
 use BlueFission\Prototypes\Macro;
@@ -15,7 +16,6 @@ use BlueFission\Prototypes\Signal;
 use BlueFission\Prototypes\Strain;
 use BlueFission\Prototypes\Trace;
 use BlueFission\Prototypes\Value;
-use BlueFission\Prototypes\Void;
 use BlueFission\Prototypes\Identity\Authentication;
 use BlueFission\Prototypes\Identity\Handle;
 use BlueFission\Prototypes\Identity\Identifier;
@@ -40,8 +40,6 @@ final class PhaseFiveSixContractsTest extends TestCase
         $carrier->flowSource('sensor.1');
         $carrier->flowTarget('controller.1');
         $carrier->flowRate(2.5);
-        $carrier->isVoid(false);
-        $carrier->voidReason('not applicable');
         $carrier->modelType('descriptive');
         $carrier->modelInputs(['temperature']);
         $carrier->modelOutputs(['state']);
@@ -65,7 +63,6 @@ final class PhaseFiveSixContractsTest extends TestCase
         $this->assertSame('cold', $carrier->shiftFrom());
         $this->assertSame('warm', $carrier->shiftTo());
         $this->assertSame('controller.1', $carrier->flowTarget());
-        $this->assertFalse($carrier->isVoid());
         $this->assertSame('descriptive', $carrier->modelType());
         $this->assertSame('UTC', $carrier->momentBasis());
         $this->assertSame('celsius', $carrier->valueUnit());
@@ -73,6 +70,8 @@ final class PhaseFiveSixContractsTest extends TestCase
         $this->assertSame(20, $carrier->loadCapacity());
         $this->assertSame(0.6, $carrier->strainMagnitude());
         $this->assertSame('strain', $carrier->snapshot()['kind']);
+        $this->assertSame('void', Classification::VOID);
+        $this->assertTrue(Classification::isKnown(Classification::VOID));
     }
 
     public function testIdentityRecognitionAuthenticationAndTrustAreDistinctRecords(): void
@@ -119,7 +118,6 @@ final class SemanticPrototypeCarrier extends Obj
     use Trace;
     use Shift;
     use Flow;
-    use Void;
     use Model;
     use Moment;
     use Value;
