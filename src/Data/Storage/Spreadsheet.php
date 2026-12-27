@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\\Data\\Storage;
+namespace BlueFission\Data\Storage;
 
-use BlueFission\\IObj;
-use BlueFission\\Data\\IData;
-use BlueFission\\Data\\IMountable;
-use BlueFission\\Data\\IsMountable;
+use BlueFission\IObj;
+use BlueFission\Data\IData;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
 
 /**
  * CSV-backed tabular storage. The first row is treated as the column header.
@@ -22,7 +22,7 @@ class Spreadsheet extends Storage implements IData, IMountable
         'name' => '',
         'delimiter' => ',',
         'enclosure' => '"',
-        'escape' => '\\',
+        'escape' => '\',
         'headers' => true,
     ];
 

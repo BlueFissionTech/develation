@@ -4,6 +4,8 @@ namespace BlueFission\Data\Storage;
 
 use BlueFission\IObj;
 use BlueFission\Val;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
 use BlueFission\Connections\Redis as RedisConnection;
 use InvalidArgumentException;
 

@@ -6,6 +6,8 @@ use BlueFission\Str;
 use BlueFission\Num;
 use BlueFission\IObj;
 use BlueFission\Data\IData;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
 use BlueFission\Net\HTTP;
 
 /**

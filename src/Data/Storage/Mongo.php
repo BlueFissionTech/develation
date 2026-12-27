@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\\Data\\Storage;
+namespace BlueFission\Data\Storage;
 
-use BlueFission\\IObj;
-use BlueFission\\Data\\IMountable;
-use BlueFission\\Data\\IsMountable;
-use BlueFission\\Connections\\Database\\MongoLink;
+use BlueFission\IObj;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
+use BlueFission\Connections\Database\MongoLink;
 use Traversable;
 
 /**

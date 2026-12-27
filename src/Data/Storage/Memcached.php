@@ -3,6 +3,8 @@
 namespace BlueFission\Data\Storage;
 
 use BlueFission\IObj;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
 use Memcached as MemcachedClient;
 
 class Memcached extends Storage implements IMountable

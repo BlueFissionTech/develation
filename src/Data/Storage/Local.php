@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Data\\Storage;
+namespace BlueFission\Data\Storage;
 
-use BlueFission\\IObj;
-use BlueFission\\Data\\IMountable;
-use BlueFission\\Data\\IsMountable;
+use BlueFission\IObj;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
 
 class Local extends Storage implements IMountable
 {
