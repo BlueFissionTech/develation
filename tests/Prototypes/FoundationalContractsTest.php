@@ -8,6 +8,7 @@ use BlueFission\Prototypes\HasMembers;
 use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Domain;
 use BlueFission\Prototypes\Collective;
+use BlueFission\Prototypes\Identity\Handle;
 use BlueFission\Prototypes\Statement;
 use BlueFission\Prototypes\Resolution;
 use BlueFission\Prototypes\ResolutionStatus;
@@ -40,6 +41,18 @@ final class FoundationalContractsTest extends TestCase
         $group->addMember($member, 'second');
 
         $this->assertCount(1, $group->members());
+        $this->assertCount(2, $group->members(false, false));
+    }
+
+    public function testMembershipUsesValueObjectHandlesForIdentity(): void
+    {
+        $first = new HandleMember(new Handle('asset:shared'));
+        $second = new HandleMember(new Handle('asset:shared'));
+        $group = new BareMemberGroup();
+        $group->addMember($first, 'first');
+        $group->addMember($second, 'second');
+
+        $this->assertSame(['first' => $first], $group->members());
         $this->assertCount(2, $group->members(false, false));
     }
 
@@ -217,6 +230,12 @@ final class BareMember
 {
     public function __construct(private string $id) {}
     public function id(): string { return $this->id; }
+}
+
+final class HandleMember
+{
+    public function __construct(private Handle $handle) {}
+    public function handle(): Handle { return $this->handle; }
 }
 
 final class HybridDomainCollective extends Obj
