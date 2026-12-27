@@ -429,6 +429,7 @@ trait Proto
             'collective_rules',
             'collective_state',
             'collective_destiny',
+            'taxonomy_definitions',
         ] as $key) {
             if (Arr::hasKey($this->_data, $key)) {
                 $snapshot[$key] = $this->prototypeSnapshotValue($this->_data[$key]);
