@@ -7,39 +7,21 @@ use BlueFission\Collections\Group;
 /**
  * Supplies a live membership registry without requiring Obj or Proto.
  *
- * This trait is the shared implementation used by prototype compositions
- * such as Domain and Collective. Keeping the registry here prevents those
- * concepts from maintaining competing copies of the same membership data.
+ * The registry is authoritative for live membership. Prototype snapshot
+ * fields exposed by composing traits are projections, not separate registries.
+ * Recursive traversal is opt-in, expands objects exposing members(), and is
+ * cycle-safe. The unique flag controls whether repeated identities and paths
+ * are collapsed or retained.
  *
- * The registry is authoritative for live membership. Where a composing
- * object also exposes prototype snapshot fields, addMember() refreshes those
- * projections after each change; the snapshots are not separate registries.
- *
- * Recursive traversal is opt-in. It expands objects that expose members(),
- * treats those objects as containers rather than leaf members, and guards
- * against cycles. The unique flag controls whether repeated containers and
- * leaf identities are collapsed or repeated occurrences are retained.
- *
- * Identity is resolved conservatively: a scalar or stringable handle() is
- * preferred, followed by class-scoped protoId() or id() values, then object
- * identity. This is a local membership comparison strategy, not a
- * replacement for a general-purpose Handle or identity contract.
+ * Identity is resolved from a Handle-like value first, then class-scoped
+ * protoId()/id() values, then runtime object identity. This comparison is
+ * local to membership and does not replace the general identity contracts.
  */
 trait HasMembers
 {
-    /**
-     * The lazily-created live registry shared by all traits using this trait.
-     *
-     * @var Group|null
-     */
+    /** @var Group|null */
     protected ?Group $_members = null;
 
-    /**
-     * Return the live registry, creating it on first use.
-     *
-     * Lazy creation avoids imposing constructor or lifecycle requirements on
-     * classes that compose this trait.
-     */
     protected function membersRegistry(): Group
     {
         if (!$this->_members instanceof Group) {
@@ -51,12 +33,8 @@ trait HasMembers
     /**
      * Register a member and refresh any supported snapshot projections.
      *
-     * If the caller does not provide a key, memberIdentity() supplies one.
-     * Objects with prototypeSet() receive updated domain/collective snapshot
-     * fields where the composing traits expose those field-name methods.
-     *
-     * @param mixed       $member The member to add.
-     * @param string|null $key    Optional explicit registry key.
+     * @param mixed       $member
+     * @param string|null $key Optional explicit registry key.
      */
     public function addMember(mixed $member, ?string $key = null): static
     {
@@ -76,17 +54,11 @@ trait HasMembers
     }
 
     /**
-     * Read direct members or produce a flattened recursive projection.
+     * Read direct members or a flattened recursive projection.
      *
-     * Direct reads preserve registry keys. Recursive reads return a flat
-     * sequence of leaf members because container objects have been expanded.
-     * With uniqueness disabled, repeated paths to the same leaf remain
-     * visible; a container can still only recur when it is not already on the
-     * current traversal path, which is the cycle-safety boundary.
-     *
-     * @param bool $recursive Expand nested member containers.
-     * @param bool $unique    Collapse repeated member/container identities.
-     * @return array<int|string, mixed>
+     * Direct reads preserve registry keys. Recursive reads return leaf members.
+     * With uniqueness disabled, repeated paths remain visible, but a container
+     * cannot recur on the current traversal path.
      */
     public function members(bool $recursive = false, bool $unique = true): array
     {
@@ -141,14 +113,7 @@ trait HasMembers
         return $result;
     }
 
-    /**
-     * Identify snapshot fields exposed by the traits composed into this class.
-     *
-     * Optional method checks keep HasMembers independent of Proto and allow
-     * the same implementation to be used by plain PHP carrier objects.
-     *
-     * @return array<int, string>
-     */
+    /** @return array<int, string> */
     protected function memberSnapshotFields(): array
     {
         $fields = [];
@@ -162,15 +127,9 @@ trait HasMembers
     }
 
     /**
-     * Produce a stable comparison key for a member where possible.
-     *
-     * Handle values are treated as globally meaningful within this registry.
-     * Prototype IDs and ordinary IDs are class-scoped to avoid conflating
-     * unrelated object types that happen to use the same local identifier.
-     * Objects without a usable identifier fall back to their runtime object
-     * identity; arrays may expose handle or id fields.
-     *
-     * @param mixed $member
+     * Produce a comparison key without assuming that arbitrary members can be
+     * serialized. Opaque arrays remain distinct unless they expose an
+     * explicit handle/id; resources use their runtime resource identifier.
      */
     protected function memberIdentity(mixed $member): string
     {
@@ -185,30 +144,73 @@ trait HasMembers
                     continue;
                 }
 
-                if ($method === 'handle' && (is_scalar($value) || $value instanceof \Stringable)) {
-                    $handle = (string) $value;
-                    if ($handle !== '') {
-                        return 'handle:' . $handle;
+                if ($method === 'handle') {
+                    $handle = $this->memberHandleIdentity($value);
+                    if ($handle !== null) {
+                        return $handle;
                     }
                 }
 
                 if ($method !== 'handle' && is_scalar($value) && (string) $value !== '') {
-                    return get_debug_type($member) . ':' . $method . ':' . (string) $value;
+                    return get_debug_type($member) . ':' . $method . ':' . get_debug_type($value) . ':' . (string) $value;
                 }
             }
             return 'object:' . spl_object_id($member);
         }
+
         if (is_array($member)) {
-            if (isset($member['handle']) && (is_scalar($member['handle']) || $member['handle'] instanceof \Stringable)) {
-                $handle = (string) $member['handle'];
-                if ($handle !== '') {
-                    return 'handle:' . $handle;
+            if (array_key_exists('handle', $member)) {
+                $handle = $this->memberHandleIdentity($member['handle']);
+                if ($handle !== null) {
+                    return $handle;
                 }
             }
             if (isset($member['id']) && is_scalar($member['id'])) {
-                return 'array:id:' . (string) $member['id'];
+                return 'array:id:' . get_debug_type($member['id']) . ':' . (string) $member['id'];
+            }
+
+            try {
+                return 'array:' . hash('sha256', serialize($member));
+            } catch (\Throwable) {
+                // Arrays containing closures or other non-serializable values
+                // have no safe general-purpose value identity.
+                static $opaqueArraySequence = 0;
+                return 'array:opaque:' . ++$opaqueArraySequence;
             }
         }
+
+        if (is_resource($member)) {
+            return 'resource:' . get_resource_type($member) . ':' . get_resource_id($member);
+        }
+
         return get_debug_type($member) . ':' . serialize($member);
+    }
+
+    /**
+     * Handle metadata participates in identity when a value object exposes it.
+     * Plain scalar/stringable handles retain their simple opaque value.
+     */
+    protected function memberHandleIdentity(mixed $value): ?string
+    {
+        if (is_scalar($value)) {
+            $handle = (string) $value;
+            return $handle === '' ? null : 'handle:' . get_debug_type($value) . ':' . $handle;
+        }
+
+        if (!$value instanceof \Stringable) {
+            return null;
+        }
+
+        if ($value instanceof \JsonSerializable) {
+            try {
+                $encoded = json_encode($value->jsonSerialize(), JSON_THROW_ON_ERROR);
+                return $encoded === '' ? null : 'handle-object:' . get_debug_type($value) . ':' . $encoded;
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        $handle = (string) $value;
+        return $handle === '' ? null : 'handle:stringable:' . $handle;
     }
 }
