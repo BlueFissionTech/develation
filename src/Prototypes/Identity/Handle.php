@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes\\Identity;
+namespace BlueFission\Prototypes\Identity;
 
 /**
  * Stable, opaque address for any addressable subject.
@@ -9,7 +9,7 @@ namespace BlueFission\\Prototypes\\Identity;
  * It may identify people, agents, artifacts, assets, records, or compound
  * resources without prescribing how the target is resolved.
  */
-final class Handle implements \\Stringable, \\JsonSerializable
+final class Handle implements \Stringable, \JsonSerializable
 {
     public function __construct(
         private readonly string $value,
@@ -18,7 +18,7 @@ final class Handle implements \\Stringable, \\JsonSerializable
         private readonly ?string $type = null
     ) {
         if (trim($value) === '') {
-            throw new \\InvalidArgumentException('A handle requires a non-empty value.');
+            throw new \InvalidArgumentException('A handle requires a non-empty value.');
         }
     }
 
