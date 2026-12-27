@@ -20,10 +20,10 @@ use BlueFission\Collections\Group;
  * against cycles. The unique flag controls whether repeated containers and
  * leaf identities are collapsed or repeated occurrences are retained.
  *
- * Identity is resolved conservatively: a scalar handle() is preferred,
- * followed by class-scoped protoId() or id() values, then object identity.
- * This is a local membership comparison strategy, not a replacement for a
- * general-purpose Handle or identity contract.
+ * Identity is resolved conservatively: a scalar or stringable handle() is
+ * preferred, followed by class-scoped protoId() or id() values, then object
+ * identity. This is a local membership comparison strategy, not a
+ * replacement for a general-purpose Handle or identity contract.
  */
 trait HasMembers
 {
@@ -184,17 +184,26 @@ trait HasMembers
                 } catch (\Throwable) {
                     continue;
                 }
-                if (is_scalar($value) && (string) $value !== '') {
-                    return $method === 'handle'
-                        ? 'handle:' . (string) $value
-                        : get_debug_type($member) . ':' . $method . ':' . (string) $value;
+
+                if ($method === 'handle' && (is_scalar($value) || $value instanceof \Stringable)) {
+                    $handle = (string) $value;
+                    if ($handle !== '') {
+                        return 'handle:' . $handle;
+                    }
+                }
+
+                if ($method !== 'handle' && is_scalar($value) && (string) $value !== '') {
+                    return get_debug_type($member) . ':' . $method . ':' . (string) $value;
                 }
             }
             return 'object:' . spl_object_id($member);
         }
         if (is_array($member)) {
-            if (isset($member['handle']) && is_scalar($member['handle'])) {
-                return 'handle:' . (string) $member['handle'];
+            if (isset($member['handle']) && (is_scalar($member['handle']) || $member['handle'] instanceof \Stringable)) {
+                $handle = (string) $member['handle'];
+                if ($handle !== '') {
+                    return 'handle:' . $handle;
+                }
             }
             if (isset($member['id']) && is_scalar($member['id'])) {
                 return 'array:id:' . (string) $member['id'];
