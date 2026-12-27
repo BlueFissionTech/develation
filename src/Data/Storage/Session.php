@@ -3,34 +3,18 @@
 namespace BlueFission\Data\Storage;
 
 use BlueFission\Str;
-use BlueFission\Num;
 use BlueFission\IObj;
 use BlueFission\Data\IData;
 use BlueFission\Data\IMountable;
 use BlueFission\Data\IsMountable;
 use BlueFission\Net\HTTP;
 
-/**
- * Class Session
- *
- * Represents a session storage mechanism that implements the IData interface.
- */
 class Session extends Storage implements IData, IMountable
 {
     use IsMountable;
 
-    /**
-     * @var string $_id The unique identifier for the session.
-     */
     protected static $_id;
 
-    /**
-     * @var array $_defaults An array of configuration options for the session.
-     * 'location': the path to the session.
-     * 'name': the name of the session.
-     * 'expire': the time in seconds for the session to expire.
-     * 'secure': a boolean indicating if the session should be secure.
-     */
     protected $_defaults = [
         'location' => '',
         'name' => '',
@@ -38,88 +22,88 @@ class Session extends Storage implements IData, IMountable
         'secure' => false,
     ];
 
-    /**
-     * Activates the session.
-     */
     public function activate(): IObj
     {
-        $path = $this->config('location');
         $name = $this->config('name') ? (string)$this->config('name') : Str::rand();
-        $expire = (int)$this->config('expire');
-        $secure = $this->config('secure');
-        $this->_source = $name;
-        $id = session_id();
-        if ($id == "") {
-            $domain = ($path) ? substr($path, 0, strpos($path, '/')) : HTTP::domain();
-            $dir = ($path) ? substr($path, strpos($path, '/'), strlen($path)) : '/';
-            $cookiedie = (Num::isValid($expire)) ? time() + (int)$expire : (int)$expire; //expire in one hour
-            $secure = (bool)$secure;
+        $expire = max(0, (int)$this->config('expire'));
+        $path = (string)$this->config('location');
+        $secure = (bool)$this->config('secure');
 
-            session_name($name);
-            session_set_cookie_params($cookiedie, $dir, $domain, $secure);
-            session_start();
+        if (session_status() === PHP_SESSION_DISABLED) {
+            $this->_source = null;
+            $this->status(self::STATUS_FAILED_INIT);
+            return $this;
+        }
 
-            if (session_id()) {
-                $this->_source = $name;
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            $separator = strpos($path, '/');
+            $domain = $path !== '' ? substr($path, 0, $separator === false ? strlen($path) : $separator) : HTTP::domain();
+            $dir = $separator !== false ? substr($path, $separator) : '/';
+
+            if (session_name($name) === false ||
+                session_set_cookie_params([
+                    'lifetime' => $expire,
+                    'path' => $dir,
+                    'domain' => $domain,
+                    'secure' => $secure,
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]) === false ||
+                session_start() === false) {
+                $this->_source = null;
+                $this->status(self::STATUS_FAILED_INIT);
+                return $this;
             }
         }
 
-        if (!$this->_source) {
-            $this->status(self::STATUS_FAILED_INIT);
-        }
-
+        $this->_source = $name;
+        parent::activate();
         return $this;
     }
 
-    /**
-     * Writes data to the session.
-     */
     public function write(): IObj
     {
-        $value = HTTP::jsonEncode($this->_data->size() > 0 ? $this->_data->val() : $this->_contents);
-        $label = $this->_source;
-        $path = $this->config('location');
-        $expire = (int)$this->config('expire');
-        $secure = $this->config('secure');
-
-        $path = ($path) ? $path : HTTP::domain();
-        $cookiedie = (Num::isValid($expire)) ? time() + (int)$expire : (int)$expire; //expire in one hour
-        $secure = (bool)$secure;
-        $status = (HTTP::session($label, $value, $cookiedie, $path, $secure)) ? self::STATUS_SUCCESS : self::STATUS_FAILED;
-
-        $this->status($status);
-
-        return $this;
-    }
-
-    /**
-     * Reads session data
-     *
-     * @return IObj
-     */
-    public function read(): IObj
-    {
-        $value = HTTP::session($this->_source);
-
-        if ($value && function_exists('json_decode')) {
-            $value = json_decode($value);
-            $this->contents($value);
-            $this->assign((array)$value);
+        $data = $this->_data->size() > 0 ? $this->_data->val() : $this->_contents;
+        $value = HTTP::jsonEncode($data);
+        if ($value === false) {
+            $this->status(self::STATUS_FAILED);
+            return $this;
         }
 
+        $success = $this->_source !== null && HTTP::session((string)$this->_source, $value) === true;
+        $this->status($success ? self::STATUS_SUCCESS : self::STATUS_FAILED);
         return $this;
     }
 
-    /**
-     * Deletes session data
-     *
-     * @return IObj
-     */
+    public function read(): IObj
+    {
+        $value = $this->_source !== null ? HTTP::session((string)$this->_source) : null;
+        if ($value === null) {
+            $this->status(self::STATUS_FAILED);
+            return $this;
+        }
+
+        $decoded = json_decode((string)$value);
+        if (json_last_error() === JSON_ERROR_NONE) {
+            $value = $decoded;
+        }
+
+        $this->contents($value);
+        $this->assign((array)$value);
+        $this->status(self::STATUS_SUCCESS);
+        return $this;
+    }
+
     public function delete(): IObj
     {
-        $label = $this->_source;
-        unset($_SESSION[$label]);
+        $label = (string)$this->_source;
+        $success = $label !== '' && isset($_SESSION) && array_key_exists($label, $_SESSION);
+        if ($success) {
+            unset($_SESSION[$label]);
+        }
 
+        $this->_contents = null;
+        $this->status($success ? self::STATUS_SUCCESS : self::STATUS_FAILED);
         return $this;
     }
 

@@ -92,6 +92,52 @@ final class MountableStorageTest extends TestCase
         }
     }
 
+    public function testCookieActivationDoesNotCreateAnUnsavedPlaceholder(): void
+    {
+        $key = 'develation_cookie_placeholder';
+        $existed = array_key_exists($key, $_COOKIE);
+        $previous = $_COOKIE[$key] ?? null;
+        unset($_COOKIE[$key]);
+
+        try {
+            $storage = new Cookie(['name' => $key]);
+            $storage->activate();
+            $this->assertArrayNotHasKey($key, $_COOKIE);
+            $this->assertNull($storage->contents());
+        } finally {
+            if ($existed) {
+                $_COOKIE[$key] = $previous;
+            } else {
+                unset($_COOKIE[$key]);
+            }
+        }
+    }
+
+    public function testCookieRoundTripsFalseyValues(): void
+    {
+        $key = 'develation_cookie_falsey';
+        $existed = array_key_exists($key, $_COOKIE);
+        $previous = $_COOKIE[$key] ?? null;
+
+        try {
+            foreach ([false, 0, '', '0'] as $value) {
+                $storage = new Cookie(['name' => $key]);
+                $storage->activate();
+                $storage->contents($value);
+                $storage->write();
+                $this->assertSame('Success.', $storage->status());
+                $storage->read();
+                $this->assertSame($value, $storage->contents());
+            }
+        } finally {
+            if ($existed) {
+                $_COOKIE[$key] = $previous;
+            } else {
+                unset($_COOKIE[$key]);
+            }
+        }
+    }
+
     public function testSpreadsheetMountsCsvRowsUsingHeaderNames(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'develation-');

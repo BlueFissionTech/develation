@@ -3,30 +3,16 @@
 namespace BlueFission\Data\Storage;
 
 use BlueFission\Str;
-use BlueFission\Num;
 use BlueFission\IObj;
 use BlueFission\Data\IData;
 use BlueFission\Data\IMountable;
 use BlueFission\Data\IsMountable;
 use BlueFission\Net\HTTP;
 
-/**
- * Class Cookie
- *
- * This class represents the Cookie storage method and implements the IData interface.
- *
- * @package BlueFission\Data\Storage
- * @implements IData
- */
 class Cookie extends Storage implements IData, IMountable
 {
     use IsMountable;
 
-    /**
-     * Configuration for the cookie, including the name, location, expiration time and security status.
-     *
-     * @var array
-     */
     protected $_defaults = [
         'location' => '',
         'name' => 'storage',
@@ -34,86 +20,74 @@ class Cookie extends Storage implements IData, IMountable
         'secure' => false,
     ];
 
-    /**
-     * Activates the cookie.
-     *
-     * @return IObj
-     */
     public function activate(): IObj
     {
-        $path = $this->config('location');
-        $expire = (int)$this->config('expire');
-        $cookiesecure = $this->config('secure');
         $name = $this->config('name') ? (string)$this->config('name') : Str::rand();
+        $this->_source = $name;
+        $this->_contents = array_key_exists($name, $_COOKIE) ? $_COOKIE[$name] : null;
 
-        if (isset($_COOKIE[$name])) {
-            $this->_contents = $_COOKIE[$name];
-        } else {
-            $_COOKIE[$name] = serialize([]);
-            $this->_contents = null;
-        }
-
-        $this->_source = isset($_COOKIE[$name]) ? $name : null;
-
-        if (!$this->_source) {
-            $this->status(self::STATUS_FAILED_INIT);
-        } else {
-            $this->status(self::STATUS_SUCCESSFUL_INIT);
-        }
-
+        parent::activate();
         return $this;
     }
 
-    /**
-     * Writes data to the cookie.
-     *
-     * @return IObj
-     */
     public function write(): IObj
     {
-        $value = HTTP::jsonEncode(!empty($this->_data->val()) ? $this->_data->val() : $this->_contents);
-        $label = $this->_source;
-        $path = $this->config('location');
-        $expire = (int)$this->config('expire');
-        $cookiesecure = $this->config('secure');
-
-        $path = ($path) ? $path : HTTP::domain();
-        $cookiedie = (Num::isValid($expire)) ? time() + (int)$expire : (int)$expire; //expire in one hour
-        $cookiesecure = (bool)$cookiesecure;
-        $status = (HTTP::cookie($label, $value, $cookiedie, $path = null, $cookiesecure)) ? self::STATUS_SUCCESS : self::STATUS_FAILED;
-
-        $this->status($status);
-
-        return $this;
-    }
-
-    /**
-     * Reads the cookie and returns its value.
-     *
-     * @return IObj
-     */
-    public function read(): IObj
-    {
-        $value = HTTP::cookie($this->_source);
-        if (function_exists('json_decode') && !empty($value)) {
-            $value = json_decode($value);
-            $this->contents($value);
-            $this->assign((array)$value);
+        $data = $this->_data->size() > 0 ? $this->_data->val() : $this->_contents;
+        $value = HTTP::jsonEncode($data);
+        if ($value === false || !$this->_source) {
+            $this->status(self::STATUS_FAILED);
+            return $this;
         }
 
+        $path = (string)$this->config('location');
+        $path = $path !== '' ? $path : HTTP::domain();
+        $expire = (int)$this->config('expire');
+        $secure = (bool)$this->config('secure');
+
+        $success = HTTP::cookie((string)$this->_source, $value, $expire, $path, $secure) === true;
+        if ($success) {
+            $_COOKIE[$this->_source] = $value;
+            $this->_contents = $value;
+        }
+
+        $this->status($success ? self::STATUS_SUCCESS : self::STATUS_FAILED);
         return $this;
     }
 
-    /**
-     * Deletes the cookie.
-     *
-     * @return IObj
-     */
+    public function read(): IObj
+    {
+        $value = $this->_source ? HTTP::cookie((string)$this->_source) : null;
+        if ($value === null) {
+            $this->status(self::STATUS_FAILED);
+            return $this;
+        }
+
+        $decoded = json_decode((string)$value);
+        if (json_last_error() === JSON_ERROR_NONE) {
+            $value = $decoded;
+        }
+
+        $this->contents($value);
+        $this->assign((array)$value);
+        $this->status(self::STATUS_SUCCESS);
+        return $this;
+    }
+
     public function delete(): IObj
     {
-        $label = $this->_source;
-        unset($_COOKIE[$label]);
+        $label = (string)$this->_source;
+        if ($label === '') {
+            $this->status(self::STATUS_FAILED);
+            return $this;
+        }
 
+        $path = (string)$this->config('location');
+        $path = $path !== '' ? $path : HTTP::domain();
+        $success = HTTP::cookie($label, '', -1, $path, (bool)$this->config('secure')) === true;
+
+        unset($_COOKIE[$label]);
+        $this->_contents = null;
+        $this->status($success ? self::STATUS_SUCCESS : self::STATUS_FAILED);
         return $this;
     }
 
