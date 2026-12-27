@@ -77,7 +77,7 @@ final class MountableStorageTest extends TestCase
             $storage->activate();
             $items = $storage->mountContents();
 
-            $this->assertSame(['1', '2'], array_keys($items));
+            $this->assertSame([1, 2], array_keys($items));
             $this->assertSame(['id' => '1', 'title' => 'First'], $items['1']['payload']);
             $this->assertSame(['id' => '2', 'title' => 'Second'], $items['2']['payload']);
         } finally {
