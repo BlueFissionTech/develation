@@ -205,7 +205,11 @@ trait HasMembers
 
         if ($value instanceof \JsonSerializable) {
             try {
-                $encoded = json_encode($value->jsonSerialize(), JSON_THROW_ON_ERROR);
+                $data = $value->jsonSerialize();
+                $encoded = json_encode($data, JSON_THROW_ON_ERROR);
+                if (is_array($data) && array_keys($data) === ['value'] && is_scalar($data['value'])) {
+                    return 'handle:string:' . (string) $data['value'];
+                }
                 return $encoded === '' ? null : 'handle-object:' . get_debug_type($value) . ':' . $encoded;
             } catch (\Throwable) {
                 return null;
