@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\\Prototypes\\Contracts;
+namespace BlueFission\Prototypes\Contracts;
 
-use BlueFission\\Prototypes\\Access\\AccessContext;
-use BlueFission\\Prototypes\\Access\\AccessDecision;
+use BlueFission\Prototypes\Access\AccessContext;
+use BlueFission\Prototypes\Access\AccessDecision;
 
 /**
  * Evaluates a contextual access request and returns an inspectable decision.
