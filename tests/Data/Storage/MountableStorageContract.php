@@ -23,6 +23,7 @@ trait MountableStorageContract
 
             self::assertIsString($item['id']);
             self::assertIsString($item['name']);
+            self::assertIsString($item['type']);
             self::assertNotSame('', $item['type']);
             self::assertIsString($item['path']);
         }

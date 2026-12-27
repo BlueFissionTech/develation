@@ -16,8 +16,8 @@ use InvalidArgumentException;
  * Space
  *
  * A contextual domain in which assets, sources, and other spaces can be
- * organized. Mount descriptors remain declarative; mounted IData providers
- * expose their own contents through IMountable.
+ * organized. Mount descriptors remain declarative; mounted sources expose
+ * their own contents through IMountable.
  */
 class Space extends Data
 {
@@ -136,6 +136,14 @@ class Space extends Data
 
                     if (Arr::hasKey($record, 'parent')) {
                         $asset->property('parent', $record['parent']);
+                    }
+
+                    if (isset($record['representation']) && is_array($record['representation'])) {
+                        $asset->representation($record['representation']);
+                    }
+
+                    if (isset($record['provenance']) && is_array($record['provenance'])) {
+                        $asset->provenance($record['provenance']);
                     }
                 }
 

@@ -50,7 +50,14 @@ final class SpaceTest extends TestCase
     public function testSpaceMountsAndTraversesIndependentIDataSources(): void
     {
         $filesystem = new SpaceMountFixture([
-            'asset.one' => ['id' => 'asset.one', 'name' => 'One', 'type' => 'text/plain', 'payload' => 'first'],
+            'asset.one' => [
+                'id' => 'asset.one',
+                'name' => 'One',
+                'type' => 'text/plain',
+                'payload' => 'first',
+                'representation' => ['media_type' => 'text/plain', 'encoding' => 'utf-8'],
+                'provenance' => ['origin' => 'fixture'],
+            ],
         ]);
         $database = new SpaceMountFixture([
             'asset.two' => ['id' => 'asset.two', 'name' => 'Two', 'type' => 'application/json', 'payload' => ['value' => 2]],
@@ -69,6 +76,11 @@ final class SpaceTest extends TestCase
         $assets = $space->traverseAssets();
         $this->assertCount(2, $assets);
         $this->assertSame('text/plain', $assets['asset.one']->assetType());
+        $this->assertSame(
+            ['media_type' => 'text/plain', 'encoding' => 'utf-8'],
+            $assets['asset.one']->representation()
+        );
+        $this->assertSame(['origin' => 'fixture'], $assets['asset.one']->provenance());
         $this->assertSame(['value' => 2], $assets['asset.two']->payload());
 
         $this->assertCount(2, $space->assets());
