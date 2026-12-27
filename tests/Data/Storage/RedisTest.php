@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\\Tests\\Data\\Storage;
+namespace BlueFission\Tests\Data\Storage;
 
-use BlueFission\\Connections\\Redis as RedisConnection;
-use BlueFission\\Data\\Storage\\Redis;
-use BlueFission\\Tests\\Support\\FakeRedisClient;
+use BlueFission\Connections\Redis as RedisConnection;
+use BlueFission\Data\Storage\Redis;
+use BlueFission\Tests\Support\FakeRedisClient;
 use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
+use PHPUnit\Framework\TestCase;
 
 class RedisTest extends TestCase
 {

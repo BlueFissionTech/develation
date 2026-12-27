@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\\Tests\\Data\\Storage;
+namespace BlueFission\Tests\Data\Storage;
 
-use BlueFission\\Data\\Storage\\Memcached;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Data\Storage\Memcached;
+use PHPUnit\Framework\TestCase;
 
 final class MemcachedTest extends TestCase
 {
