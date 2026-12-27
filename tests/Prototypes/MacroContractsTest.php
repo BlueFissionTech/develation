@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Prototypes\\Macro;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Prototypes\Macro;
+use PHPUnit\Framework\TestCase;
 
 final class MacroContractsTest extends TestCase
 {
