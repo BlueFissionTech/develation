@@ -187,7 +187,7 @@ final class PrototypeSubstrateTest extends TestCase
         $dog->joinCollective($flock, ['role' => 'member']);
 
         $this->assertTrue($dog->inCollective('collective.flock'));
-        $this->assertCount(1, $dog->collectives());
+        $this->assertCount(1, $dog->collectiveMemberships());
     }
 
     public function testBehavioralCarrierDispatchesPrototypeEvents(): void

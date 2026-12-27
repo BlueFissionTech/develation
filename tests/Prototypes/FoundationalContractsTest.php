@@ -1,0 +1,143 @@
+<?php
+
+namespace BlueFission\Tests\Prototypes;
+
+use BlueFission\Obj;
+use BlueFission\Prototypes\Contracts\MemberAware;
+use BlueFission\Prototypes\HasMembers;
+use BlueFission\Prototypes\Proto;
+use BlueFission\Prototypes\Domain;
+use BlueFission\Prototypes\Collective;
+use BlueFission\Prototypes\Statement;
+use BlueFission\Prototypes\Resolution;
+use BlueFission\Prototypes\ResolutionStatus;
+use BlueFission\Semantics\Modality;
+use BlueFission\Semantics\Predicate;
+use BlueFission\Semantics\Relator;
+use BlueFission\Semantics\Taxonomy;
+use PHPUnit\Framework\TestCase;
+
+final class FoundationalContractsTest extends TestCase
+{
+    public function testMembershipDefaultsToLiveDirectMembersAndCanExpandCollectives(): void
+    {
+        $leaf = new BareMember('asset.1');
+        $pack = new BareMemberGroup();
+        $pack->addMember($leaf, 'leaf');
+        $domain = new BareMemberGroup();
+        $domain->addMember($pack, 'pack');
+
+        $this->assertSame([$pack], $domain->members());
+        $this->assertSame([$leaf], $domain->members(true));
+    }
+
+    public function testMembershipCanPreserveOverlappingOccurrencesOrDeduplicate(): void
+    {
+        $member = new BareMember('asset.same');
+        $group = new BareMemberGroup();
+        $group->addMember($member, 'first');
+        $group->addMember($member, 'second');
+
+        $this->assertCount(1, $group->members());
+        $this->assertCount(2, $group->members(false, false));
+    }
+
+    public function testRecursiveMembershipIsCycleSafe(): void
+    {
+        $left = new BareMemberGroup();
+        $right = new BareMemberGroup();
+        $leaf = new BareMember('asset.end');
+        $left->addMember($right, 'right');
+        $right->addMember($left, 'left');
+        $right->addMember($leaf, 'leaf');
+
+        $this->assertSame([$leaf], $left->members(true));
+    }
+
+    public function testDomainAndCollectiveShareOneMembershipImplementation(): void
+    {
+        $hybrid = new HybridDomainCollective();
+        $member = new BareMember('asset.shared');
+
+        $hybrid->addMember($member, 'shared');
+
+        $this->assertSame([$member], $hybrid->members());
+        $snapshot = $hybrid->snapshot();
+        $this->assertCount(1, $snapshot['domain_members']);
+        $this->assertCount(1, $snapshot['collective_members']);
+    }
+
+    public function testStatementRetainsOpaqueSemanticValues(): void
+    {
+        $subject = new \stdClass();
+        $statement = new Statement([
+            'subject' => $subject,
+            'behavior' => 'runs',
+            'object' => 'service',
+            'modality' => Modality::REQUIRED,
+            'relationship' => Relator::ON,
+            'context' => ['scope' => 'runtime'],
+        ]);
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertSame($subject, $statement->subject());
+        $this->assertSame(Relator::ON, $statement->relationship());
+        $this->assertSame($subject, $statement->entities()[0]);
+    }
+
+    public function testSemanticVocabulariesHaveOperationalContracts(): void
+    {
+        $this->assertTrue(Modality::isObligatory(Modality::REQUIRED));
+        $this->assertTrue(Predicate::evaluate(5, 3, Predicate::GREATER_THAN));
+        $this->assertTrue(Relator::isAttachment(Relator::ON));
+        $this->assertFalse(Relator::isContainment(Relator::ON));
+    }
+
+    public function testTaxonomyRegistersDefinitionsWithoutAssigningClassification(): void
+    {
+        $taxonomy = new Taxonomy();
+        $definition = ['kind' => 'object', 'extends' => 'artifact'];
+        $taxonomy->register('artifact.document', $definition);
+
+        $this->assertTrue($taxonomy->has('artifact.document'));
+        $this->assertSame($definition, $taxonomy->resolve('artifact.document'));
+        $this->assertSame(['artifact.document' => $definition], $taxonomy->all());
+    }
+
+    public function testResolutionPreservesUncertaintyEvidenceAndProvenance(): void
+    {
+        $resolution = new Resolution(
+            ResolutionStatus::AMBIGUOUS,
+            null,
+            ['candidate.a', 'candidate.b'],
+            0.62,
+            ['insufficient_discriminating_evidence'],
+            ['multiple_candidates'],
+            ['evidence.packet.1'],
+            ['source' => 'fixture']
+        );
+
+        $this->assertFalse($resolution->isResolved());
+        $this->assertCount(2, $resolution->alternatives());
+        $this->assertSame(['evidence.packet.1'], $resolution->evidence());
+        $this->assertSame('fixture', $resolution->provenance()['source']);
+    }
+}
+
+final class BareMemberGroup implements MemberAware
+{
+    use HasMembers;
+}
+
+final class BareMember
+{
+    public function __construct(private string $id) {}
+    public function id(): string { return $this->id; }
+}
+
+final class HybridDomainCollective extends Obj
+{
+    use Proto;
+    use Domain;
+    use Collective;
+}
