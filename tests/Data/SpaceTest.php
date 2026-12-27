@@ -84,6 +84,7 @@ final class SpaceTest extends TestCase
         $this->assertSame(['value' => 2], $assets['asset.two']->payload());
 
         $this->assertCount(2, $space->assets());
+        $this->assertSame([], $space->collectiveGroups()->toArray());
         $this->assertCount(2, $space->assetGraph()->nodes());
 
         $space->unmountSource('files');

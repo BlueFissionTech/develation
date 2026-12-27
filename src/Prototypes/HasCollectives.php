@@ -4,22 +4,32 @@ namespace BlueFission\Prototypes;
 
 use BlueFission\Arr;
 use BlueFission\Str;
-use BlueFission\Prototypes\Contracts\CollectiveAware;
 
 /**
- * HasCollectives
+ * Records an object's relationships to the collectives it has joined.
  *
- * Tracks membership in one or more collectives while keeping membership data
- * snapshot-friendly for storage, tracing, and downstream world modeling.
+ * This is a membership perspective, distinct from Domain::collectives(),
+ * which exposes collectives associated with a domain. The distinction is
+ * reflected in the method name collectiveMemberships() to avoid a trait
+ * composition collision with Domain.
+ *
+ * Membership records are stored as prototype data rather than as a live
+ * object registry. The collective reference is converted to its snapshot
+ * representation, while caller-supplied metadata is merged into the record.
+ * Consumers should therefore treat these records as descriptive membership
+ * data, not as guaranteed live references to the original collective object.
  */
 trait HasCollectives
 {
     /**
-     * Join a collective and optionally attach membership metadata.
+     * Record that this object has joined a collective.
      *
-     * @param mixed $collective
-     * @param array<string, mixed> $meta
-     * @return static
+     * The collective is normalized through prototypeSnapshotValue() before
+     * storage. Metadata is merged into the record and can add contextual
+     * fields such as role, scope, or joining information.
+     *
+     * @param mixed $collective The collective being joined.
+     * @param array $meta       Additional membership metadata.
      */
     public function joinCollective(mixed $collective, array $meta = []): static
     {
@@ -28,54 +38,54 @@ trait HasCollectives
             'collective' => $this->prototypeSnapshotValue($collective),
         ], $meta);
         $memberships[] = $normalized;
-
         return $this->prototypeSet('collective_memberships', $memberships, 'prototypes.collectives.joined');
     }
 
     /**
-     * Remove one collective membership by matching the collective snapshot.
+     * Remove records matching the supplied collective snapshot.
      *
-     * @param mixed $collective
-     * @return static
+     * All matching records are removed, including repeated memberships for
+     * the same collective. Other records and their metadata are preserved.
+     *
+     * @param mixed $collective The collective whose membership records leave.
      */
     public function leaveCollective(mixed $collective): static
     {
         $needle = $this->prototypeSnapshotValue($collective);
         $memberships = [];
-
-        foreach (Arr::toArray($this->prototypeGet('collective_memberships', [])) as $membership) {
-            if (($membership['collective'] ?? null) === $needle) {
-                continue;
+        foreach ($this->collectiveMemberships() as $membership) {
+            if (($membership['collective'] ?? null) !== $needle) {
+                $memberships[] = $membership;
             }
-            $memberships[] = $membership;
         }
-
         return $this->prototypeSet('collective_memberships', $memberships, 'prototypes.collectives.left');
     }
 
     /**
-     * Return all collective membership records.
+     * Return the stored membership records.
      *
-     * @return array<int, array<string, mixed>>
+     * The returned values are normalized to an array but are otherwise left
+     * intact so that downstream systems can interpret their metadata.
+     *
+     * @return array<int|string, mixed>
      */
-    public function collectives(): array
+    public function collectiveMemberships(): array
     {
         return Arr::toArray($this->prototypeGet('collective_memberships', []));
     }
 
     /**
-     * Determine whether the carrier belongs to a named collective.
+     * Determine whether a membership record identifies a collective by name.
      *
-     * @param string $name
-     * @return bool
+     * Array snapshots may match either their id or name field. Scalar
+     * snapshots are compared directly. This convenience lookup does not
+     * perform fuzzy recognition or resolve external collective identities.
      */
     public function inCollective(string $name): bool
     {
         $name = Str::trim($name);
-
-        foreach ($this->collectives() as $membership) {
+        foreach ($this->collectiveMemberships() as $membership) {
             $collective = $membership['collective'] ?? null;
-
             if (is_array($collective)) {
                 if (($collective['id'] ?? null) === $name || ($collective['name'] ?? null) === $name) {
                     return true;
@@ -84,7 +94,6 @@ trait HasCollectives
                 return true;
             }
         }
-
         return false;
     }
 }

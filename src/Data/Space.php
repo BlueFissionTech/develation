@@ -162,8 +162,8 @@ class Space extends Data
         return $this->membersRegistry();
     }
 
-    /** @return Group<string, Asset> */
-    public function collections(): Group
+    /** @return Group<string, mixed> */
+    public function collectiveGroups(): Group
     {
         return $this->collectivesRegistry();
     }
