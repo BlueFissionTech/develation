@@ -48,7 +48,8 @@ final class PhaseFourContractsTest extends TestCase
         ]);
 
         $this->assertSame('has', $statement->behavior());
-        $this->assertSame('has', $statement->behavior('has'));
+        $statement->behavior('has');
+        $this->assertSame('has', $statement->behavior());
         $this->assertSame('has', $statement->predicate());
         $statement->relationship(Relator::ON);
         $this->assertSame(Relator::ON, $statement->relator());
