@@ -180,8 +180,8 @@ class Spreadsheet extends Storage implements IData, IMountable
             throw new \InvalidArgumentException('Invalid CSV dialect.');
         }
 
-        $scheme = parse_url($path, PHP_URL_SCHEME);
-        if ($scheme !== null || (file_exists($path) && !is_file($path))) {
+        $isStreamTarget = preg_match('/^[a-z][a-z0-9+.-]*:\\/\\//i', $path) === 1;
+        if ($isStreamTarget || (file_exists($path) && !is_file($path))) {
             throw new \InvalidArgumentException('The CSV target must be a regular file.');
         }
 
