@@ -11,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 final class MountableStorageTest extends TestCase
 {
+    use MountableStorageContract;
+
     public function testLocalStorageExposesTopLevelRecords(): void
     {
         $storage = new Local();
