@@ -6,6 +6,10 @@ namespace BlueFission\Semantics;
  * Canonical root classification tokens shared across Develation systems.
  *
  * These are foundational vocabulary anchors, not a complete ontology.
+ * They are semantic terms, not PHP capabilities, traits, classes, or
+ * executable operators. In particular, VOID names the semantic condition of
+ * absence (including null, empty, unavailable, deleted, or uninstantiated
+ * states); it is not a construct that an instantiated object can acquire.
  * Taxonomy registries may attach richer, domain-specific definitions to
  * these tokens without changing their names or canonical ordering.
  *
