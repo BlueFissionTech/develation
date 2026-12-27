@@ -22,12 +22,23 @@ class Mongo extends Storage implements IMountable
 
     public function activate(): IObj
     {
-        $this->_source = new MongoLink();
+        $connection = new MongoLink();
         if ($this->config('location')) {
-            $this->_source->database($this->config('location'));
+            $connection->database($this->config('location'));
         }
 
-        return $this;
+        // MongoLink does not lazily connect when find() is called. Establish
+        // the connection here so Storage activation reflects real readiness.
+        $connection->open();
+        if ($connection->status() !== MongoLink::STATUS_CONNECTED) {
+            $this->_source = null;
+            $this->status(self::STATUS_FAILED_INIT);
+            return $this;
+        }
+
+        $this->_source = $connection;
+
+        return parent::activate();
     }
 
     public function read(): IObj
@@ -121,7 +132,7 @@ class Mongo extends Storage implements IMountable
             $filter = [];
         }
         if ($path !== null && $path !== '') {
-            $filter['_id'] = $path;
+            $filter['_id'] = $this->mountIdentifier($path, $options);
         }
 
         $db->config('collection', $collection);
@@ -149,6 +160,30 @@ class Mongo extends Storage implements IMountable
         }
 
         return $items;
+    }
+
+    /**
+     * MongoDB creates ObjectId values by default. Convert 24-character
+     * hexadecimal paths accordingly, while allowing callers to force string
+     * identifiers with id_type=string.
+     */
+    private function mountIdentifier(string $path, array $options): mixed
+    {
+        $type = strtolower((string)($options['id_type'] ?? 'auto'));
+        if ($type === 'string') {
+            return $path;
+        }
+
+        if (
+            in_array($type, ['auto', 'objectid'], true)
+            && preg_match('/^[a-f0-9]{24}$/i', $path)
+            && class_exists('MongoDB\\BSON\\ObjectId')
+        ) {
+            $class = 'MongoDB\\BSON\\ObjectId';
+            return new $class($path);
+        }
+
+        return $path;
     }
 
     private function documents(mixed $result): array
