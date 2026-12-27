@@ -59,6 +59,11 @@ final class FoundationalContractsTest extends TestCase
         $qualified->addMember(new HandleMember(new Handle('asset:shared', 'urn', 'inventory', 'asset')));
         $qualified->addMember(new HandleMember(new Handle('asset:shared', 'urn', 'archive', 'asset')));
         $this->assertCount(2, $qualified->members());
+
+        $unqualified = new BareMemberGroup();
+        $unqualified->addMember(new HandleMember(new Handle('asset:plain')));
+        $unqualified->addMember(new StringHandleMember('asset:plain'));
+        $this->assertCount(1, $unqualified->members());
     }
 
     public function testMembershipDoesNotRequireArbitraryArraysToBeSerializable(): void
@@ -225,6 +230,9 @@ final class FoundationalContractsTest extends TestCase
         $this->assertNull($taxonomy->resolve(' nullable.definition '));
         $this->assertTrue($taxonomy->remove(' nullable.definition '));
         $this->assertFalse($taxonomy->has('nullable.definition'));
+        $this->assertFalse($taxonomy->has(' '));
+        $this->assertSame('fallback', $taxonomy->resolve(' ', 'fallback'));
+        $this->assertFalse($taxonomy->remove(' '));
     }
 
     public function testResolutionPreservesUncertaintyEvidenceAndProvenance(): void
@@ -268,6 +276,12 @@ final class HandleMember
 {
     public function __construct(private Handle $handle) {}
     public function handle(): Handle { return $this->handle; }
+}
+
+final class StringHandleMember
+{
+    public function __construct(private string $handle) {}
+    public function handle(): string { return $this->handle; }
 }
 
 final class HybridDomainCollective extends Obj
