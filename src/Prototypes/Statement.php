@@ -17,6 +17,22 @@ class Statement
 
     public function __construct(array $fields = [])
     {
+        // Normalize the earlier Automata field names at the boundary while
+        // keeping the canonical serialized statement vocabulary explicit.
+        $aliases = [
+            'behavior' => 'predicate',
+            'relationship' => 'relator',
+            'negation' => 'negated',
+        ];
+        foreach ($aliases as $alias => $canonical) {
+            if (array_key_exists($alias, $fields)) {
+                if (!array_key_exists($canonical, $fields)) {
+                    $fields[$canonical] = $fields[$alias];
+                }
+                unset($fields[$alias]);
+            }
+        }
+
         foreach ($fields as $name => $value) {
             $this->field((string) $name, $value);
         }
