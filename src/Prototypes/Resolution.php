@@ -21,8 +21,8 @@ final class Resolution
         if (!in_array($status, ResolutionStatus::all(), true)) {
             throw new \InvalidArgumentException("Unknown resolution status: {$status}");
         }
-        if ($confidence !== null && ($confidence < 0.0 || $confidence > 1.0)) {
-            throw new \InvalidArgumentException('Resolution confidence must be between 0 and 1.');
+        if ($confidence !== null && (!is_finite($confidence) || $confidence < 0.0 || $confidence > 1.0)) {
+            throw new \InvalidArgumentException('Resolution confidence must be finite and between 0 and 1.');
         }
     }
 
