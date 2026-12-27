@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes\\Access;
+namespace BlueFission\Prototypes\Access;
 
 /**
  * Inspectable access outcome. A decision is contextual and may be revised;
@@ -20,10 +20,10 @@ final class AccessDecision
         private readonly array $restrictions = [],
         private readonly array $evidence = [],
         private readonly array $audit = [],
-        private readonly ?\\DateTimeImmutable $expiresAt = null
+        private readonly ?\DateTimeImmutable $expiresAt = null
     ) {
         if (!in_array($outcome, self::outcomes(), true)) {
-            throw new \\InvalidArgumentException("Unknown access outcome: {$outcome}");
+            throw new \InvalidArgumentException("Unknown access outcome: {$outcome}");
         }
     }
 
@@ -37,7 +37,7 @@ final class AccessDecision
     public function restrictions(): array { return $this->restrictions; }
     public function evidence(): array { return $this->evidence; }
     public function audit(): array { return $this->audit; }
-    public function expiresAt(): ?\\DateTimeImmutable { return $this->expiresAt; }
+    public function expiresAt(): ?\DateTimeImmutable { return $this->expiresAt; }
     public function isAllowed(): bool { return $this->outcome === self::ALLOW; }
 
     public function toArray(): array
