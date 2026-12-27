@@ -119,6 +119,7 @@ final class FoundationalContractsTest extends TestCase
         $this->assertSame([
             Predicate::IS,
             Predicate::HAS,
+            Predicate::EXPECTS,
             Predicate::OBSERVED,
             Predicate::CAPTURED,
             Predicate::RESEMBLES,
@@ -129,6 +130,7 @@ final class FoundationalContractsTest extends TestCase
             Predicate::RAISES,
         ], Predicate::all());
         $this->assertTrue(Predicate::isKnown(Predicate::SUPPORTS));
+        $this->assertTrue(Predicate::isKnown(Predicate::EXPECTS));
         $this->assertFalse(Predicate::isKnown('greater_than'));
         $this->assertTrue(Relator::isAttachment(Relator::ON));
         $this->assertFalse(Relator::isContainment(Relator::ON));
