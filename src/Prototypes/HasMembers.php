@@ -3,6 +3,7 @@
 namespace BlueFission\Prototypes;
 
 use BlueFission\Collections\Group;
+use BlueFission\Prototypes\Contracts\MemberAware;
 
 /**
  * Supplies a live membership registry without requiring Obj or Proto.
