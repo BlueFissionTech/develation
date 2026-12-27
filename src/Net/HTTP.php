@@ -359,9 +359,9 @@ class HTTP {
 			session_start();
 		}
 			
-		$_SESSION[$var] = $value;
+		$status = ($_SESSION[$var] = $value) ? true : false;
 		
-		return array_key_exists($var, $_SESSION);
+		return $status;
 	}
 
 	/**
