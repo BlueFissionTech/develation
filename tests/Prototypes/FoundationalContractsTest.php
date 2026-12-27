@@ -82,6 +82,19 @@ final class FoundationalContractsTest extends TestCase
         $this->assertCount(2, $domain->members(true, false));
     }
 
+    public function testRecursiveMembershipPreservesDuplicatesInsideNestedContainers(): void
+    {
+        $leaf = new BareMember('asset.nested');
+        $nested = new BareMemberGroup();
+        $nested->addMember($leaf, 'first');
+        $nested->addMember($leaf, 'second');
+        $root = new BareMemberGroup();
+        $root->addMember($nested, 'nested');
+
+        $this->assertCount(1, $root->members(true, true));
+        $this->assertCount(2, $root->members(true, false));
+    }
+
     public function testRecursiveMembershipIsCycleSafe(): void
     {
         $left = new BareMemberGroup();
