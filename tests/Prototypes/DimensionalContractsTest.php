@@ -48,7 +48,7 @@ final class DimensionalContractsTest extends TestCase
         $position->basis('basis.current');
         $this->assertSame('basis.current', $position->frame());
         $this->assertSame('basis.current', $position->snapshot()['basis']);
-        $this->assertArrayNotHasKey('frame', $position->snapshot());
+        $this->assertSame('basis.current', $position->snapshot()['frame']);
     }
 
     public function testTransformationAndTranslationRemainDistinct(): void
