@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes\\Contracts;
+namespace BlueFission\Prototypes\Contracts;
 
 /**
  * Describes an object that can expose and maintain a collection of members.
