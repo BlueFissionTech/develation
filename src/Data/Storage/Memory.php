@@ -6,9 +6,12 @@ use BlueFission\IObj;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\DevElation as Dev;
 use BlueFission\Ref;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
 
-class Memory extends Storage
+class Memory extends Storage implements IMountable
 {
+    use IsMountable;
     protected ?Ref $_stream = null;
 
     public function __construct($config = null)
@@ -75,5 +78,66 @@ class Memory extends Storage
 
         ftruncate($handle, 0);
         rewind($handle);
+    }
+
+    /**
+     * Expose decoded stream contents while preserving the stream's current
+     * position and the storage object's cached contents.
+     */
+    protected function mountItems(?string $path, array $options): iterable
+    {
+        $handle = $this->_stream?->unwrap();
+        if (!is_resource($handle)) {
+            return [];
+        }
+
+        $position = ftell($handle);
+        if (!rewind($handle)) {
+            return [];
+        }
+
+        try {
+            $encoded = stream_get_contents($handle);
+        } finally {
+            if ($position !== false) {
+                fseek($handle, $position);
+            }
+        }
+
+        if (!is_string($encoded) || $encoded === '') {
+            return [];
+        }
+
+        $decoded = json_decode($encoded, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            return [];
+        }
+
+        $records = is_array($decoded) ? $decoded : ['value' => $decoded];
+        if ($path !== null && $path !== '') {
+            if (!array_key_exists($path, $records)) {
+                return [];
+            }
+
+            $records = [$path => $records[$path]];
+        }
+
+        $offset = max(0, (int)($options['offset'] ?? 0));
+        $limit = isset($options['limit']) ? max(0, (int)$options['limit']) : null;
+        $records = array_slice($records, $offset, $limit, true);
+
+        $items = [];
+        foreach ($records as $key => $value) {
+            $id = (string)$key;
+            $items[$id] = [
+                'id' => $id,
+                'name' => $id,
+                'type' => 'storage/record',
+                'path' => $id,
+                'payload' => $value,
+            ];
+        }
+
+        return $items;
     }
 }
