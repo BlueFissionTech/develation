@@ -32,6 +32,9 @@ final class Taxonomy extends Obj
     public function register(string $name, mixed $definition): static
     {
         $name = $this->normalizeName($name);
+        if ($name === '') {
+            throw new \\InvalidArgumentException('A taxonomy entry requires a non-empty name.');
+        }
         $definitions = Arr::toArray($this->prototypeGet('taxonomy_definitions', []));
         $definitions[$name] = $definition;
 
@@ -45,7 +48,8 @@ final class Taxonomy extends Obj
     public function has(string $name): bool
     {
         $definitions = Arr::toArray($this->prototypeGet('taxonomy_definitions', []));
-        return array_key_exists($this->normalizeName($name), $definitions);
+        $name = $this->normalizeName($name);
+        return $name !== '' && array_key_exists($name, $definitions);
     }
 
     /**
@@ -58,7 +62,7 @@ final class Taxonomy extends Obj
     {
         $definitions = Arr::toArray($this->prototypeGet('taxonomy_definitions', []));
         $name = $this->normalizeName($name);
-        return array_key_exists($name, $definitions) ? $definitions[$name] : $default;
+        return $name !== '' && array_key_exists($name, $definitions) ? $definitions[$name] : $default;
     }
 
     /** @return array<string, mixed> */
@@ -71,7 +75,7 @@ final class Taxonomy extends Obj
     {
         $definitions = $this->all();
         $name = $this->normalizeName($name);
-        if (!array_key_exists($name, $definitions)) {
+        if ($name === '' || !array_key_exists($name, $definitions)) {
             return false;
         }
 
