@@ -36,19 +36,39 @@ trait HasMembers
 
     public function members(bool $recursive = false, bool $unique = true): array
     {
+        $direct = $this->membersRegistry()->toArray();
+        if (!$recursive) {
+            if (!$unique) {
+                return $direct;
+            }
+            $result = [];
+            $seen = [];
+            foreach ($direct as $key => $member) {
+                $identity = $this->memberIdentity($member);
+                if (!isset($seen[$identity])) {
+                    $seen[$identity] = true;
+                    $result[$key] = $member;
+                }
+            }
+            return $result;
+        }
+
         $result = [];
         $seenMembers = [];
-        $seenContainers = [$this->memberIdentity($this) => true];
+        $seenContainers = [];
 
-        $walk = function (array $items) use (&$walk, &$result, &$seenMembers, &$seenContainers, $recursive, $unique): void {
+        $walk = function (array $items, array $path) use (&$walk, &$result, &$seenMembers, &$seenContainers, $unique): void {
             foreach ($items as $member) {
-                if ($recursive && is_object($member) && method_exists($member, 'members')) {
+                if (is_object($member) && method_exists($member, 'members')) {
                     $containerId = $this->memberIdentity($member);
-                    if (!isset($seenContainers[$containerId])) {
-                        $seenContainers[$containerId] = true;
-                        $nested = $member->members();
-                        $walk(is_array($nested) ? $nested : []);
+                    if (isset($path[$containerId]) || ($unique && isset($seenContainers[$containerId]))) {
+                        continue;
                     }
+                    $seenContainers[$containerId] = true;
+                    $nextPath = $path;
+                    $nextPath[$containerId] = true;
+                    $nested = $member->members();
+                    $walk(is_array($nested) ? $nested : [], $nextPath);
                     continue;
                 }
 
@@ -63,7 +83,7 @@ trait HasMembers
             }
         };
 
-        $walk($this->membersRegistry()->toArray());
+        $walk($direct, [$this->memberIdentity($this) => true]);
         return $result;
     }
 
@@ -83,24 +103,28 @@ trait HasMembers
     {
         if (is_object($member)) {
             foreach (['handle', 'protoId', 'id'] as $method) {
-                if (method_exists($member, $method)) {
-                    try {
-                        $value = $member->{$method}();
-                    } catch (\Throwable) {
-                        continue;
-                    }
-                    if (is_scalar($value) && (string) $value !== '') {
-                        return get_debug_type($member) . ':' . $method . ':' . (string) $value;
-                    }
+                if (!method_exists($member, $method)) {
+                    continue;
+                }
+                try {
+                    $value = $member->{$method}();
+                } catch (\Throwable) {
+                    continue;
+                }
+                if (is_scalar($value) && (string) $value !== '') {
+                    return $method === 'handle'
+                        ? 'handle:' . (string) $value
+                        : get_debug_type($member) . ':' . $method . ':' . (string) $value;
                 }
             }
             return 'object:' . spl_object_id($member);
         }
         if (is_array($member)) {
-            foreach (['handle', 'id'] as $key) {
-                if (isset($member[$key]) && is_scalar($member[$key])) {
-                    return 'array:' . $key . ':' . (string) $member[$key];
-                }
+            if (isset($member['handle']) && is_scalar($member['handle'])) {
+                return 'handle:' . (string) $member['handle'];
+            }
+            if (isset($member['id']) && is_scalar($member['id'])) {
+                return 'array:id:' . (string) $member['id'];
             }
         }
         return get_debug_type($member) . ':' . serialize($member);

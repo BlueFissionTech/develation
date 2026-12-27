@@ -6,17 +6,10 @@ namespace BlueFission\Prototypes;
  * Minimal interoperable semantic statement.
  *
  * This is a data contract, not a grammar, parser, evaluator, or execution plan.
- * Values remain opaque so downstream semantic systems can retain their own
- * richer objects and vocabularies.
+ * Values remain opaque so downstream semantic systems can retain richer types.
  */
-final class Statement
+class Statement
 {
-    private const FIELDS = [
-        'type', 'context', 'priority', 'subject', 'negation', 'modality',
-        'behavior', 'condition', 'object', 'relationship', 'indirectObject',
-        'position',
-    ];
-
     private array $fields = [];
 
     public function __construct(array $fields = [])
@@ -28,8 +21,8 @@ final class Statement
 
     public function field(string $name, mixed ...$value): mixed
     {
-        if (!in_array($name, self::FIELDS, true)) {
-            throw new \InvalidArgumentException("Unknown statement field: {$name}");
+        if (trim($name) === '') {
+            throw new \InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;
@@ -41,7 +34,7 @@ final class Statement
     public function subject(mixed ...$value): mixed { return $this->field('subject', ...$value); }
     public function behavior(mixed ...$value): mixed { return $this->field('behavior', ...$value); }
     public function object(mixed ...$value): mixed { return $this->field('object', ...$value); }
-    public function indirectObject(mixed ...$value): mixed { return $this->field('indirectObject', ...$value); }
+    public function indirectObject(mixed ...$value): mixed { return $this->field('indirect_object', ...$value); }
     public function modality(mixed ...$value): mixed { return $this->field('modality', ...$value); }
     public function relationship(mixed ...$value): mixed { return $this->field('relationship', ...$value); }
     public function condition(mixed ...$value): mixed { return $this->field('condition', ...$value); }
@@ -58,18 +51,15 @@ final class Statement
 
     public function isComplete(): bool
     {
-        return $this->subject() !== null
-            && $this->behavior() !== null
-            && $this->object() !== null;
+        foreach (['subject', 'behavior', 'object'] as $field) {
+            $value = $this->field($field);
+            if ($value === null || $value === '' || $value === []) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    public function toArray(): array
-    {
-        return $this->fields;
-    }
-
-    public function snapshot(): array
-    {
-        return $this->toArray();
-    }
+    public function toArray(): array { return $this->fields; }
+    public function snapshot(): array { return $this->toArray(); }
 }

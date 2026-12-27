@@ -27,7 +27,7 @@ final class FoundationalContractsTest extends TestCase
         $domain = new BareMemberGroup();
         $domain->addMember($pack, 'pack');
 
-        $this->assertSame([$pack], $domain->members());
+        $this->assertSame(['pack' => $pack], $domain->members());
         $this->assertSame([$leaf], $domain->members(true));
     }
 
@@ -40,6 +40,19 @@ final class FoundationalContractsTest extends TestCase
 
         $this->assertCount(1, $group->members());
         $this->assertCount(2, $group->members(false, false));
+    }
+
+    public function testRecursiveMembershipCanPreserveRepeatedCollectiveOccurrences(): void
+    {
+        $leaf = new BareMember('asset.shared');
+        $pack = new BareMemberGroup();
+        $pack->addMember($leaf, 'leaf');
+        $domain = new BareMemberGroup();
+        $domain->addMember($pack, 'first');
+        $domain->addMember($pack, 'second');
+
+        $this->assertCount(1, $domain->members(true, true));
+        $this->assertCount(2, $domain->members(true, false));
     }
 
     public function testRecursiveMembershipIsCycleSafe(): void
@@ -58,22 +71,22 @@ final class FoundationalContractsTest extends TestCase
     {
         $hybrid = new HybridDomainCollective();
         $member = new BareMember('asset.shared');
-
         $hybrid->addMember($member, 'shared');
 
-        $this->assertSame([$member], $hybrid->members());
+        $this->assertSame(['shared' => $member], $hybrid->members());
         $snapshot = $hybrid->snapshot();
         $this->assertCount(1, $snapshot['domain_members']);
         $this->assertCount(1, $snapshot['collective_members']);
     }
 
-    public function testStatementRetainsOpaqueSemanticValues(): void
+    public function testStatementRetainsOpaqueSemanticValuesAndAutomataFieldNames(): void
     {
         $subject = new \stdClass();
         $statement = new Statement([
             'subject' => $subject,
             'behavior' => 'runs',
             'object' => 'service',
+            'indirect_object' => 'database',
             'modality' => Modality::REQUIRED,
             'relationship' => Relator::ON,
             'context' => ['scope' => 'runtime'],
@@ -81,6 +94,8 @@ final class FoundationalContractsTest extends TestCase
 
         $this->assertTrue($statement->isComplete());
         $this->assertSame($subject, $statement->subject());
+        $this->assertSame('database', $statement->indirectObject());
+        $this->assertSame('database', $statement->toArray()['indirect_object']);
         $this->assertSame(Relator::ON, $statement->relationship());
         $this->assertSame($subject, $statement->entities()[0]);
     }

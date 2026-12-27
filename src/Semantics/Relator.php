@@ -54,6 +54,6 @@ final class Relator
 
     public static function isAttachment(string $token): bool
     {
-        return in_array($token, [self::ON, self::WITH, self::BY], true);
+        return in_array($token, [self::ON, self::WITH], true);
     }
 }
