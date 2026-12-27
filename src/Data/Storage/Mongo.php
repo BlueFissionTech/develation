@@ -2,6 +2,7 @@
 
 namespace BlueFission\Data\Storage;
 
+use BlueFission\Arr;
 use BlueFission\IObj;
 use BlueFission\Data\IMountable;
 use BlueFission\Data\IsMountable;
@@ -128,9 +129,7 @@ class Mongo extends Storage implements IMountable
         }
 
         $filter = $options['filter'] ?? $this->_data;
-        if (!is_array($filter)) {
-            $filter = [];
-        }
+        $filter = Arr::is($filter) ? Arr::toArray($filter) : [];
         if ($path !== null && $path !== '') {
             $filter['_id'] = $this->mountIdentifier($path, $options);
         }
