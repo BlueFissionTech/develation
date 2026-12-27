@@ -41,7 +41,7 @@ A Domain is a context in which members, subdomains, rules, boundaries, and other
 
 ### Root classifications
 
-`Semantics\\Classification` provides a stable ordered set of root tokens:
+`Semantics\Classification` provides a stable ordered set of root tokens:
 
 `DOMAIN`, `NODE`, `PATH`, `HANDLE`, `BOUNDARY`, `ACCESS`, `EVENT`, `SIGNAL`, `STATE`, `TRACE`, `MOMENT`, `LINK`, `SHIFT`, `FLOW`, `VOID`, `MODEL`, `SELF`, `VALUE`, `RISK`, `LOAD`, `STRAIN`, and `RESOLVE`.
 
