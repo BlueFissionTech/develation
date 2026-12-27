@@ -55,17 +55,20 @@ trait Position
     public function basis(mixed $basis = null): mixed
     {
         if (func_num_args() === 0) {
-            return $this->prototypeGet('basis');
+            return $this->prototypeGet('basis', $this->prototypeGet('frame'));
         }
-        return $this->prototypeSet('basis', $this->prototypeSnapshotValue($basis), 'prototypes.position.basis_set');
+        $value = $this->prototypeSnapshotValue($basis);
+        $this->prototypeSet('basis', $value, 'prototypes.position.basis_set');
+        // Keep the former frame field as a synchronized snapshot projection.
+        $this->prototypeSet('frame', $value, 'prototypes.position.frame_set');
+        return $this;
     }
 
     /** Frame remains a descriptive alias for consumers with frame terminology. */
     public function frame(mixed $frame = null): mixed
     {
         if (func_num_args() === 0) {
-            // Canonical Basis wins; frame is read only as a legacy snapshot fallback.
-            return $this->prototypeGet('basis', $this->prototypeGet('frame'));
+            return $this->basis();
         }
         return $this->basis($frame);
     }
