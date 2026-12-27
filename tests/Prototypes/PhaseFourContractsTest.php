@@ -60,6 +60,26 @@ final class PhaseFourContractsTest extends TestCase
         $this->assertArrayNotHasKey('negation', $statement->toArray());
     }
 
+    public function testStatementNormalizesEarlierAutomataFieldNamesAtConstruction(): void
+    {
+        $statement = new Statement([
+            'subject' => 'agent.1',
+            'behavior' => 'expects',
+            'relationship' => Relator::IN,
+            'object' => 'list',
+            'negation' => true,
+            'indirect_object' => 'catalog',
+        ]);
+
+        $this->assertSame('expects', $statement->predicate());
+        $this->assertSame(Relator::IN, $statement->relator());
+        $this->assertTrue($statement->negated());
+        $this->assertSame('catalog', $statement->indirectObject());
+        $this->assertArrayNotHasKey('behavior', $statement->toArray());
+        $this->assertArrayNotHasKey('relationship', $statement->toArray());
+        $this->assertArrayNotHasKey('negation', $statement->toArray());
+    }
+
     public function testPositionUsesAnExplicitBasisForCoordinateInterpretation(): void
     {
         $basis = new BasisCarrier();
