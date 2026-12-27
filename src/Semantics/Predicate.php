@@ -2,53 +2,56 @@
 
 namespace BlueFission\Semantics;
 
-/** Predicate operators and their minimal, deterministic evaluation semantics. */
+/**
+ * Verbal predicates used to express what a statement says about its subject.
+ *
+ * Predicates are not comparison operators or relational prepositions.
+ * Relational constructions belong to Relator; for example, containment,
+ * location, direction, membership, agency, and derivation should be expressed
+ * through the appropriate Relator rather than duplicated as predicate verbs.
+ *
+ * These tokens remain descriptive vocabulary. This class does not attempt to
+ * execute, prove, or infer the truth of a predicate.
+ */
 final class Predicate
 {
-    public const EQUALS = 'equals';
-    public const NOT_EQUALS = 'not_equals';
-    public const GREATER_THAN = 'greater_than';
-    public const GREATER_THAN_OR_EQUAL = 'greater_than_or_equal';
-    public const LESS_THAN = 'less_than';
-    public const LESS_THAN_OR_EQUAL = 'less_than_or_equal';
-    public const IN = 'in';
-    public const CONTAINS = 'contains';
-    public const AND = 'and';
-    public const OR = 'or';
-    public const NOT = 'not';
+    public const IS = 'is';
+    public const HAS = 'has';
+    public const OBSERVED = 'observed';
+    public const CAPTURED = 'captured';
+    public const RESEMBLES = 'resembles';
+    public const SUPPORTS = 'supports';
+    public const CONTRADICTS = 'contradicts';
+    public const CAUSES = 'causes';
+    public const AFFECTS = 'affects';
+    public const RAISES = 'raises';
 
+    /**
+     * Return the canonical verbal predicate vocabulary.
+     *
+     * @return array<int, string>
+     */
     public static function all(): array
     {
-        return [self::EQUALS, self::NOT_EQUALS, self::GREATER_THAN,
-            self::GREATER_THAN_OR_EQUAL, self::LESS_THAN, self::LESS_THAN_OR_EQUAL,
-            self::IN, self::CONTAINS, self::AND, self::OR, self::NOT];
+        return [
+            self::IS,
+            self::HAS,
+            self::OBSERVED,
+            self::CAPTURED,
+            self::RESEMBLES,
+            self::SUPPORTS,
+            self::CONTRADICTS,
+            self::CAUSES,
+            self::AFFECTS,
+            self::RAISES,
+        ];
     }
 
-    public static function isKnown(string $operator): bool
+    /**
+     * Check whether a token is one of the recognized verbal predicates.
+     */
+    public static function isKnown(string $predicate): bool
     {
-        return in_array($operator, self::all(), true);
-    }
-
-    public static function isLogical(string $operator): bool
-    {
-        return in_array($operator, [self::AND, self::OR, self::NOT], true);
-    }
-
-    public static function evaluate(mixed $actual, mixed $expected, string $operator = self::EQUALS): bool
-    {
-        return match ($operator) {
-            self::EQUALS => $actual === $expected,
-            self::NOT_EQUALS => $actual !== $expected,
-            self::GREATER_THAN => is_numeric($actual) && is_numeric($expected) && $actual > $expected,
-            self::GREATER_THAN_OR_EQUAL => is_numeric($actual) && is_numeric($expected) && $actual >= $expected,
-            self::LESS_THAN => is_numeric($actual) && is_numeric($expected) && $actual < $expected,
-            self::LESS_THAN_OR_EQUAL => is_numeric($actual) && is_numeric($expected) && $actual <= $expected,
-            self::IN => is_array($expected) && in_array($actual, $expected, true),
-            self::CONTAINS => is_array($actual) && in_array($expected, $actual, true),
-            self::AND => is_array($actual) && !in_array(false, $actual, true),
-            self::OR => is_array($actual) && in_array(true, $actual, true),
-            self::NOT => !((bool) $actual),
-            default => throw new \InvalidArgumentException("Unknown predicate operator: {$operator}"),
-        };
+        return in_array($predicate, self::all(), true);
     }
 }
