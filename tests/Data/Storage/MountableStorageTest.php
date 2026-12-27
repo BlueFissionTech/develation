@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\\Tests\\Data\\Storage;
+namespace BlueFission\Tests\Data\Storage;
 
-use BlueFission\\Data\\Storage\\Local;
-use BlueFission\\Data\\Storage\\Memory;
-use BlueFission\\Data\\Storage\\Spreadsheet;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Data\Storage\Local;
+use BlueFission\Data\Storage\Memory;
+use BlueFission\Data\Storage\Spreadsheet;
+use PHPUnit\Framework\TestCase;
 
 final class MountableStorageTest extends TestCase
 {
