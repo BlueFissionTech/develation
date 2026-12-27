@@ -1,9 +1,9 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
-use BlueFission\\Arr;
-use BlueFission\\Str;
+use BlueFission\Arr;
+use BlueFission\Str;
 
 /**
  * Records an object's relationships to the collectives it has joined.
