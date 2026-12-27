@@ -120,15 +120,56 @@ final class FoundationalContractsTest extends TestCase
         $this->assertFalse(Relator::isContainment(Relator::ON));
     }
 
-    public function testTaxonomyRegistersDefinitionsWithoutAssigningClassification(): void
+    public function testRootClassificationTokensHaveCanonicalOrder(): void
+    {
+        $this->assertSame([
+            Classification::DOMAIN,
+            Classification::NODE,
+            Classification::PATH,
+            Classification::HANDLE,
+            Classification::BOUNDARY,
+            Classification::ACCESS,
+            Classification::EVENT,
+            Classification::SIGNAL,
+            Classification::STATE,
+            Classification::TRACE,
+            Classification::MOMENT,
+            Classification::LINK,
+            Classification::SHIFT,
+            Classification::FLOW,
+            Classification::VOID,
+            Classification::MODEL,
+            Classification::SELF,
+            Classification::VALUE,
+            Classification::RISK,
+            Classification::LOAD,
+            Classification::STRAIN,
+            Classification::RESOLVE,
+        ], Classification::all());
+        $this->assertTrue(Classification::isKnown(Classification::DOMAIN));
+        $this->assertFalse(Classification::isKnown('unknown'));
+    }
+
+    public function testTaxonomyRegistersDefinitionsAsPrototypeData(): void
     {
         $taxonomy = new Taxonomy();
         $definition = ['kind' => 'object', 'extends' => 'artifact'];
-        $taxonomy->register('artifact.document', $definition);
+        $taxonomy->register(Classification::NODE, $definition);
 
-        $this->assertTrue($taxonomy->has('artifact.document'));
-        $this->assertSame($definition, $taxonomy->resolve('artifact.document'));
-        $this->assertSame(['artifact.document' => $definition], $taxonomy->all());
+        $this->assertSame('taxonomy', $taxonomy->kind());
+        $this->assertTrue($taxonomy->has(Classification::NODE));
+        $this->assertSame($definition, $taxonomy->resolve(Classification::NODE));
+        $this->assertSame([Classification::NODE => $definition], $taxonomy->all());
+        $this->assertSame(
+            [Classification::NODE => $definition],
+            $taxonomy->snapshot()['taxonomy_definitions']
+        );
+
+        $taxonomy->register('nullable.definition', null);
+        $this->assertTrue($taxonomy->has('nullable.definition'));
+        $this->assertNull($taxonomy->resolve('nullable.definition'));
+        $this->assertTrue($taxonomy->remove('nullable.definition'));
+        $this->assertFalse($taxonomy->has('nullable.definition'));
     }
 
     public function testResolutionPreservesUncertaintyEvidenceAndProvenance(): void
