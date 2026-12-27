@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
-use BlueFission\\Arr;
-use BlueFission\\Str;
-use BlueFission\\Val;
+use BlueFission\Arr;
+use BlueFission\Str;
+use BlueFission\Val;
 
 /**
  * Basis defines the reference system in which a Position is interpreted.
