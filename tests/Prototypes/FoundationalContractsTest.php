@@ -54,6 +54,19 @@ final class FoundationalContractsTest extends TestCase
 
         $this->assertSame(['first' => $first], $group->members());
         $this->assertCount(2, $group->members(false, false));
+
+        $qualified = new BareMemberGroup();
+        $qualified->addMember(new HandleMember(new Handle('asset:shared', 'urn', 'inventory', 'asset')));
+        $qualified->addMember(new HandleMember(new Handle('asset:shared', 'urn', 'archive', 'asset')));
+        $this->assertCount(2, $qualified->members());
+    }
+
+    public function testMembershipDoesNotRequireArbitraryArraysToBeSerializable(): void
+    {
+        $group = new BareMemberGroup();
+        $group->addMember(['callback' => static fn () => null]);
+
+        $this->assertCount(1, $group->members());
     }
 
     public function testRecursiveMembershipCanPreserveRepeatedCollectiveOccurrences(): void
@@ -194,10 +207,10 @@ final class FoundationalContractsTest extends TestCase
             $taxonomy->snapshot()['taxonomy_definitions']
         );
 
-        $taxonomy->register('nullable.definition', null);
-        $this->assertTrue($taxonomy->has('nullable.definition'));
-        $this->assertNull($taxonomy->resolve('nullable.definition'));
-        $this->assertTrue($taxonomy->remove('nullable.definition'));
+        $taxonomy->register(' nullable.definition ', null);
+        $this->assertTrue($taxonomy->has(' nullable.definition '));
+        $this->assertNull($taxonomy->resolve(' nullable.definition '));
+        $this->assertTrue($taxonomy->remove(' nullable.definition '));
         $this->assertFalse($taxonomy->has('nullable.definition'));
     }
 
@@ -218,6 +231,12 @@ final class FoundationalContractsTest extends TestCase
         $this->assertCount(2, $resolution->alternatives());
         $this->assertSame(['evidence.packet.1'], $resolution->evidence());
         $this->assertSame('fixture', $resolution->provenance()['source']);
+    }
+
+    public function testResolutionRejectsNonFiniteConfidence(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+        new Resolution(confidence: NAN);
     }
 }
 
