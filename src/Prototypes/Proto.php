@@ -417,6 +417,7 @@ trait Proto
             'lastDecision',
             'dimensions',
             'coordinates',
+            'basis',
             'frame',
             'anchor',
             'domain_rules',
