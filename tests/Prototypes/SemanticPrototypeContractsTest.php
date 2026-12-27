@@ -1,21 +1,21 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Obj;
-use BlueFission\\Prototypes\\Flow;
-use BlueFission\\Prototypes\\Load;
-use BlueFission\\Prototypes\\Model;
-use BlueFission\\Prototypes\\Moment;
-use BlueFission\\Prototypes\\Proto;
-use BlueFission\\Prototypes\\Risk;
-use BlueFission\\Prototypes\\Shift;
-use BlueFission\\Prototypes\\Signal;
-use BlueFission\\Prototypes\\Strain;
-use BlueFission\\Prototypes\\Trace;
-use BlueFission\\Prototypes\\Value;
-use BlueFission\\Semantics\\Classification;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Obj;
+use BlueFission\Prototypes\Flow;
+use BlueFission\Prototypes\Load;
+use BlueFission\Prototypes\Model;
+use BlueFission\Prototypes\Moment;
+use BlueFission\Prototypes\Proto;
+use BlueFission\Prototypes\Risk;
+use BlueFission\Prototypes\Shift;
+use BlueFission\Prototypes\Signal;
+use BlueFission\Prototypes\Strain;
+use BlueFission\Prototypes\Trace;
+use BlueFission\Prototypes\Value;
+use BlueFission\Semantics\Classification;
+use PHPUnit\Framework\TestCase;
 
 final class SemanticPrototypeContractsTest extends TestCase
 {
