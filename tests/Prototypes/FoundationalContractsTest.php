@@ -11,6 +11,7 @@ use BlueFission\Prototypes\Collective;
 use BlueFission\Prototypes\Statement;
 use BlueFission\Prototypes\Resolution;
 use BlueFission\Prototypes\ResolutionStatus;
+use BlueFission\Semantics\Classification;
 use BlueFission\Semantics\Modality;
 use BlueFission\Semantics\Predicate;
 use BlueFission\Semantics\Relator;
@@ -115,7 +116,20 @@ final class FoundationalContractsTest extends TestCase
         ], Modality::all());
         $this->assertTrue(Modality::isKnown(Modality::REQUIREMENT));
         $this->assertFalse(Modality::isKnown('asserted'));
-        $this->assertTrue(Predicate::evaluate(5, 3, Predicate::GREATER_THAN));
+        $this->assertSame([
+            Predicate::IS,
+            Predicate::HAS,
+            Predicate::OBSERVED,
+            Predicate::CAPTURED,
+            Predicate::RESEMBLES,
+            Predicate::SUPPORTS,
+            Predicate::CONTRADICTS,
+            Predicate::CAUSES,
+            Predicate::AFFECTS,
+            Predicate::RAISES,
+        ], Predicate::all());
+        $this->assertTrue(Predicate::isKnown(Predicate::SUPPORTS));
+        $this->assertFalse(Predicate::isKnown('greater_than'));
         $this->assertTrue(Relator::isAttachment(Relator::ON));
         $this->assertFalse(Relator::isContainment(Relator::ON));
     }
