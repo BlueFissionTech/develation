@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\\Data\\Storage;
+namespace BlueFission\Data\Storage;
 
-use BlueFission\\IObj;
-use BlueFission\\Val;
-use BlueFission\\Data\\IMountable;
-use BlueFission\\Data\\IsMountable;
-use BlueFission\\Connections\\Redis as RedisConnection;
+use BlueFission\IObj;
+use BlueFission\Val;
+use BlueFission\Data\IMountable;
+use BlueFission\Data\IsMountable;
+use BlueFission\Connections\Redis as RedisConnection;
 use InvalidArgumentException;
 
 class Redis extends Storage implements IMountable
