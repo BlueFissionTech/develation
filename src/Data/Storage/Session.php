@@ -24,7 +24,7 @@ class Session extends Storage implements IData, IMountable
 
     public function activate(): IObj
     {
-        $name = $this->config('name') ? (string)$this->config('name') : Str::rand();
+        $configuredName = (string)$this->config('name');
         $expire = max(0, (int)$this->config('expire'));
         $path = (string)$this->config('location');
         $secure = (bool)$this->config('secure');
@@ -35,7 +35,16 @@ class Session extends Storage implements IData, IMountable
             return $this;
         }
 
-        if (session_status() !== PHP_SESSION_ACTIVE) {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $name = session_name();
+
+            if ($configuredName !== '' && $configuredName !== $name) {
+                $this->_source = null;
+                $this->status(self::STATUS_FAILED_INIT);
+                return $this;
+            }
+        } else {
+            $name = $configuredName !== '' ? $configuredName : Str::rand();
             $separator = strpos($path, '/');
             $domain = $path !== '' ? substr($path, 0, $separator === false ? strlen($path) : $separator) : HTTP::domain();
             $dir = $separator !== false ? substr($path, $separator) : '/';

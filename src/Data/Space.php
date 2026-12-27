@@ -25,7 +25,7 @@ class Space extends Data
     use Domain;
     use HasConditions;
 
-    /** @var array<string, array{source: IData&IMountable, options: array}> */
+    /** @var array<string, array{source: IMountable, options: array}> */
     protected array $_mountedSources = [];
 
     public function mount(?array $mount = null): mixed
@@ -45,7 +45,7 @@ class Space extends Data
         return $this->mount($mount);
     }
 
-    public function mountSource(string $name, IData&IMountable $source, array $options = []): static
+    public function mountSource(string $name, IMountable $source, array $options = []): static
     {
         $name = Str::trim($name);
         if ($name === '') {
@@ -68,7 +68,7 @@ class Space extends Data
         return $this;
     }
 
-    /** @return array<string, IData&IMountable> */
+    /** @return array<string, IMountable> */
     public function mountedSources(): array
     {
         $sources = [];

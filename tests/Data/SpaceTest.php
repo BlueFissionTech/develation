@@ -2,7 +2,6 @@
 
 namespace BlueFission\Tests\Data;
 
-use BlueFission\Data\Data;
 use BlueFission\Data\IMountable;
 use BlueFission\Data\IsMountable;
 use BlueFission\Data\Space;
@@ -79,9 +78,50 @@ final class SpaceTest extends TestCase
         $this->assertNull($space->source('files'));
         $this->assertCount(1, $space->mountedSources());
     }
+
+    public function testSpaceAcceptsMountableSourcesWithoutIData(): void
+    {
+        $source = new SpaceMountFixture([
+            'generated.one' => [
+                'id' => 'generated.one',
+                'name' => 'Generated',
+                'type' => 'generated/value',
+                'payload' => 42,
+            ],
+        ]);
+        $space = new Space();
+
+        $space->mountSource('generator', $source);
+
+        $this->assertSame(['generator'], array_keys($space->mountedSources()));
+        $this->assertSame(42, $space->traverse()['generator']['generated.one']['payload']);
+    }
+
+    public function testTraversalOptionsOverrideRegistrationAndProviderDefaults(): void
+    {
+        $source = new SpaceMountFixture([]);
+        $source->mountOptions(['read_only' => false, 'format' => 'json']);
+        $space = new Space();
+        $space->mountSource('source', $source, [
+            'read_only' => true,
+            'registered' => true,
+        ]);
+
+        $space->traverse(null, [
+            'read_only' => false,
+            'requested' => true,
+        ]);
+
+        $this->assertSame([
+            'read_only' => false,
+            'format' => 'json',
+            'registered' => true,
+            'requested' => true,
+        ], $source->lastOptions);
+    }
 }
 
-final class SpaceMountFixture extends Data implements IMountable
+final class SpaceMountFixture implements IMountable
 {
     use IsMountable;
 
@@ -90,7 +130,6 @@ final class SpaceMountFixture extends Data implements IMountable
 
     public function __construct(private array $items)
     {
-        parent::__construct();
         $this->mountOptions(['read_only' => false]);
     }
 

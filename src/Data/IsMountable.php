@@ -5,10 +5,10 @@ namespace BlueFission\Data;
 use BlueFission\Arr;
 
 /**
- * Reusable mount capability for IData providers.
+ * Reusable mount capability for independent information sources.
  *
  * Providers implement mountItems() to expose their own representation without
- * transferring storage ownership or execution policy to Space.
+ * transferring source ownership or execution policy to Space.
  */
 trait IsMountable
 {

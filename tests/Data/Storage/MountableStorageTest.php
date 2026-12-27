@@ -6,6 +6,7 @@ use BlueFission\Data\Storage\Cookie;
 use BlueFission\Data\Storage\Local;
 use BlueFission\Data\Storage\Memory;
 use BlueFission\Data\Storage\Spreadsheet;
+use BlueFission\Data\Storage\Session;
 use PHPUnit\Framework\TestCase;
 
 final class MountableStorageTest extends TestCase
@@ -135,6 +136,59 @@ final class MountableStorageTest extends TestCase
             } else {
                 unset($_COOKIE[$key]);
             }
+        }
+    }
+
+    public function testActiveSessionWithoutConfiguredNameUsesTheExistingSession(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            self::markTestSkipped('An unrelated PHP session is already active.');
+        }
+
+        $previousName = session_name();
+        $activeName = 'develation_' . bin2hex(random_bytes(5));
+        if (session_name($activeName) === false || @session_start() === false) {
+            session_name($previousName);
+            self::markTestSkipped('PHP sessions cannot be started in this environment.');
+        }
+
+        try {
+            $_SESSION[$activeName] = json_encode('active-session-value');
+            $storage = new Session();
+            $storage->activate();
+
+            $items = $storage->mountContents();
+            $this->assertMountDescriptorContract($items);
+
+            $this->assertSame([$activeName], array_keys($items));
+            $this->assertSame('active-session-value', $items[$activeName]['payload']);
+        } finally {
+            session_destroy();
+            session_name($previousName);
+        }
+    }
+
+    public function testActiveSessionRejectsAConflictingConfiguredName(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            self::markTestSkipped('An unrelated PHP session is already active.');
+        }
+
+        $previousName = session_name();
+        $activeName = 'develation_' . bin2hex(random_bytes(5));
+        if (session_name($activeName) === false || @session_start() === false) {
+            session_name($previousName);
+            self::markTestSkipped('PHP sessions cannot be started in this environment.');
+        }
+
+        try {
+            $storage = new Session(['name' => $activeName . '_other']);
+            $storage->activate();
+
+            $this->assertSame(Session::STATUS_FAILED_INIT, $storage->status());
+        } finally {
+            session_destroy();
+            session_name($previousName);
         }
     }
 
