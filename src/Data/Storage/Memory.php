@@ -27,11 +27,12 @@ class Memory extends Storage implements IMountable
             throw new \RuntimeException("Unable to open php://$mode stream");
         }
         $this->_stream = Ref::resource($handle, ['owned' => true, 'target' => 'php://'.$mode]);
+        $this->_source = $this->_stream;
 
         return parent::activate();
     }
 
-    private function _disconnect()
+    protected function _disconnect(): void
     {
         if ($this->_stream) {
             $this->_stream->close();
