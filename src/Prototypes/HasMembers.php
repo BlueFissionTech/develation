@@ -1,14 +1,45 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
-use BlueFission\Collections\Group;
+use BlueFission\\Collections\\Group;
 
-/** Shared live membership registry, independent of Obj and Proto. */
+/**
+ * Supplies a live membership registry without requiring Obj or Proto.
+ *
+ * This trait is the shared implementation used by prototype compositions
+ * such as Domain and Collective. Keeping the registry here prevents those
+ * concepts from maintaining competing copies of the same membership data.
+ *
+ * The registry is authoritative for live membership. Where a composing
+ * object also exposes prototype snapshot fields, addMember() refreshes those
+ * projections after each change; the snapshots are not separate registries.
+ *
+ * Recursive traversal is opt-in. It expands objects that expose members(),
+ * treats those objects as containers rather than leaf members, and guards
+ * against cycles. The unique flag controls whether repeated containers and
+ * leaf identities are collapsed or repeated occurrences are retained.
+ *
+ * Identity is resolved conservatively: a scalar handle() is preferred,
+ * followed by class-scoped protoId() or id() values, then object identity.
+ * This is a local membership comparison strategy, not a replacement for a
+ * general-purpose Handle or identity contract.
+ */
 trait HasMembers
 {
+    /**
+     * The lazily-created live registry shared by all traits using this trait.
+     *
+     * @var Group|null
+     */
     protected ?Group $_members = null;
 
+    /**
+     * Return the live registry, creating it on first use.
+     *
+     * Lazy creation avoids imposing constructor or lifecycle requirements on
+     * classes that compose this trait.
+     */
     protected function membersRegistry(): Group
     {
         if (!$this->_members instanceof Group) {
@@ -17,6 +48,16 @@ trait HasMembers
         return $this->_members;
     }
 
+    /**
+     * Register a member and refresh any supported snapshot projections.
+     *
+     * If the caller does not provide a key, memberIdentity() supplies one.
+     * Objects with prototypeSet() receive updated domain/collective snapshot
+     * fields where the composing traits expose those field-name methods.
+     *
+     * @param mixed       $member The member to add.
+     * @param string|null $key    Optional explicit registry key.
+     */
     public function addMember(mixed $member, ?string $key = null): static
     {
         $key ??= $this->memberIdentity($member);
@@ -34,6 +75,19 @@ trait HasMembers
         return $this;
     }
 
+    /**
+     * Read direct members or produce a flattened recursive projection.
+     *
+     * Direct reads preserve registry keys. Recursive reads return a flat
+     * sequence of leaf members because container objects have been expanded.
+     * With uniqueness disabled, repeated paths to the same leaf remain
+     * visible; a container can still only recur when it is not already on the
+     * current traversal path, which is the cycle-safety boundary.
+     *
+     * @param bool $recursive Expand nested member containers.
+     * @param bool $unique    Collapse repeated member/container identities.
+     * @return array<int|string, mixed>
+     */
     public function members(bool $recursive = false, bool $unique = true): array
     {
         $direct = $this->membersRegistry()->toArray();
@@ -87,6 +141,14 @@ trait HasMembers
         return $result;
     }
 
+    /**
+     * Identify snapshot fields exposed by the traits composed into this class.
+     *
+     * Optional method checks keep HasMembers independent of Proto and allow
+     * the same implementation to be used by plain PHP carrier objects.
+     *
+     * @return array<int, string>
+     */
     protected function memberSnapshotFields(): array
     {
         $fields = [];
@@ -99,6 +161,17 @@ trait HasMembers
         return $fields;
     }
 
+    /**
+     * Produce a stable comparison key for a member where possible.
+     *
+     * Handle values are treated as globally meaningful within this registry.
+     * Prototype IDs and ordinary IDs are class-scoped to avoid conflating
+     * unrelated object types that happen to use the same local identifier.
+     * Objects without a usable identifier fall back to their runtime object
+     * identity; arrays may expose handle or id fields.
+     *
+     * @param mixed $member
+     */
     protected function memberIdentity(mixed $member): string
     {
         if (is_object($member)) {
@@ -108,7 +181,7 @@ trait HasMembers
                 }
                 try {
                     $value = $member->{$method}();
-                } catch (\Throwable) {
+                } catch (\\Throwable) {
                     continue;
                 }
                 if (is_scalar($value) && (string) $value !== '') {
