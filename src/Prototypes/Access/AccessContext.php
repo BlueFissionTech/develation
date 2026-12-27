@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes\\Access;
+namespace BlueFission\Prototypes\Access;
 
 /**
  * Input facts for a contextual access evaluation.
