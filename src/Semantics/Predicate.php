@@ -17,6 +17,7 @@ final class Predicate
 {
     public const IS = 'is';
     public const HAS = 'has';
+    public const EXPECTS = 'expects';
     public const OBSERVED = 'observed';
     public const CAPTURED = 'captured';
     public const RESEMBLES = 'resembles';
@@ -36,6 +37,7 @@ final class Predicate
         return [
             self::IS,
             self::HAS,
+            self::EXPECTS,
             self::OBSERVED,
             self::CAPTURED,
             self::RESEMBLES,
