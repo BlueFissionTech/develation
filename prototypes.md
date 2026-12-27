@@ -231,3 +231,19 @@ It deliberately does not attempt:
 - graph search
 - game simulation
 - Automata-specific reasoning
+
+
+## Foundational contracts and interoperability
+
+The expanded foundation now includes semantic vocabulary, statements and resolutions,
+identity and access records, dimensional references, optional topology, descriptive
+carriers, and programmatic macros. These additions remain composable and descriptive;
+they do not introduce a universal ontology, graph engine, evaluator, scheduler, or
+execution model.
+
+See [Foundational Architecture](foundational-architecture.md) for the contract
+catalog, semantic distinctions, compatibility notes, and intended integration
+directions for System, Services, and Behavioral components. That document
+distinguishes the current library surface from future work so downstream
+integrations can build on these contracts without assuming that planned
+integrations already exist.
