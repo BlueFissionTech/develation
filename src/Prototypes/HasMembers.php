@@ -213,6 +213,6 @@ trait HasMembers
         }
 
         $handle = (string) $value;
-        return $handle === '' ? null : 'handle:stringable:' . $handle;
+        return $handle === '' ? null : 'handle:string:' . $handle;
     }
 }
