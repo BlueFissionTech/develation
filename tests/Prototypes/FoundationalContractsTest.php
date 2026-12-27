@@ -102,7 +102,19 @@ final class FoundationalContractsTest extends TestCase
 
     public function testSemanticVocabulariesHaveOperationalContracts(): void
     {
-        $this->assertTrue(Modality::isObligatory(Modality::REQUIRED));
+        $this->assertSame([
+            Modality::ASSERTION,
+            Modality::REQUIREMENT,
+            Modality::PERMISSION,
+            Modality::CAPABILITY,
+            Modality::PROPENSITY,
+            Modality::SPECIFICATION,
+            Modality::EXPECTATION,
+            Modality::IMPERATIVE,
+            Modality::OPERATION,
+        ], Modality::all());
+        $this->assertTrue(Modality::isKnown(Modality::REQUIREMENT));
+        $this->assertFalse(Modality::isKnown('asserted'));
         $this->assertTrue(Predicate::evaluate(5, 3, Predicate::GREATER_THAN));
         $this->assertTrue(Relator::isAttachment(Relator::ON));
         $this->assertFalse(Relator::isContainment(Relator::ON));
