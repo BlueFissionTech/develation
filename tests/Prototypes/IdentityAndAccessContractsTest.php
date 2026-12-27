@@ -1,17 +1,17 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Prototypes\\Access\\AccessContext;
-use BlueFission\\Prototypes\\Access\\AccessDecision;
-use BlueFission\\Prototypes\\Contracts\\AccessEvaluator;
-use BlueFission\\Prototypes\\Identity\\Authentication;
-use BlueFission\\Prototypes\\Identity\\Handle;
-use BlueFission\\Prototypes\\Identity\\Identifier;
-use BlueFission\\Prototypes\\Identity\\Identity;
-use BlueFission\\Prototypes\\Identity\\Recognition;
-use BlueFission\\Prototypes\\Identity\\Trust;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Prototypes\Access\AccessContext;
+use BlueFission\Prototypes\Access\AccessDecision;
+use BlueFission\Prototypes\Contracts\AccessEvaluator;
+use BlueFission\Prototypes\Identity\Authentication;
+use BlueFission\Prototypes\Identity\Handle;
+use BlueFission\Prototypes\Identity\Identifier;
+use BlueFission\Prototypes\Identity\Identity;
+use BlueFission\Prototypes\Identity\Recognition;
+use BlueFission\Prototypes\Identity\Trust;
+use PHPUnit\Framework\TestCase;
 
 final class IdentityAndAccessContractsTest extends TestCase
 {
