@@ -15,8 +15,8 @@ final class Recognition
         private readonly array $alternatives = [],
         private readonly array $provenance = []
     ) {
-        if ($confidence !== null && ($confidence < 0.0 || $confidence > 1.0)) {
-            throw new \InvalidArgumentException('Recognition confidence must be between 0 and 1.');
+        if ($confidence !== null && (!is_finite($confidence) || $confidence < 0.0 || $confidence > 1.0)) {
+            throw new \InvalidArgumentException('Recognition confidence must be finite and between 0 and 1.');
         }
     }
 
