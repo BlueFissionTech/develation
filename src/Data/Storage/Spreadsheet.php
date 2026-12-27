@@ -152,6 +152,215 @@ class Spreadsheet extends Storage implements IData, IMountable
         }
     }
 
+
+    /**
+     * Read and validate the first logical CSV record without consuming a later
+     * record or allowing the first record to exceed the supplied byte limit.
+     */
+    public static function firstCsvRecordBounded(
+        string $path,
+        int $maxBytes,
+        string $delimiter = ',',
+        string $enclosure = '"',
+        string $escape = '',
+        bool $stripBom = false
+    ): ?array {
+        if ($maxBytes < 0) {
+            throw new \\InvalidArgumentException('The byte limit cannot be negative.');
+        }
+
+        if (
+            strlen($delimiter) !== 1
+            || strlen($enclosure) !== 1
+            || $delimiter === $enclosure
+            || ($escape !== '' && strlen($escape) !== 1)
+            || $escape === $delimiter
+            || $escape === $enclosure
+        ) {
+            throw new \\InvalidArgumentException('Invalid CSV dialect.');
+        }
+
+        $scheme = parse_url($path, PHP_URL_SCHEME);
+        if ($scheme !== null || (file_exists($path) && !is_file($path))) {
+            throw new \\InvalidArgumentException('The CSV target must be a regular file.');
+        }
+
+        if (!is_file($path)) {
+            throw new \\RuntimeException('The CSV file does not exist.');
+        }
+
+        $size = filesize($path);
+        if ($size === false) {
+            throw new \\UnexpectedValueException('Unable to determine the CSV file size.');
+        }
+
+        $handle = @fopen($path, 'rb');
+        if (!$handle) {
+            throw new \\RuntimeException('Unable to open the CSV file.');
+        }
+
+        try {
+            $bytesRead = 0;
+            $field = '';
+            $row = [];
+            $state = 'start';
+
+            // Detect a UTF-8 BOM without reading beyond the byte budget.
+            if ($maxBytes >= 3 && $size >= 3) {
+                $prefix = fread($handle, 3);
+                if ($prefix === "\\xef\\xbb\\xbf") {
+                    $bytesRead = 3;
+                    if (!$stripBom) {
+                        $field = $prefix;
+                    }
+                } else {
+                    rewind($handle);
+                }
+            }
+
+            while (true) {
+                if ($bytesRead >= $maxBytes) {
+                    if ($size > $bytesRead) {
+                        throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                    }
+                    $char = false;
+                } else {
+                    $char = fgetc($handle);
+                    if ($char !== false) {
+                        $bytesRead++;
+                    }
+                }
+
+                if ($char === false) {
+                    if ($state === 'quoted') {
+                        throw new \\DomainException('The first CSV record contains an unterminated quoted field.');
+                    }
+
+                    if ($bytesRead === 0) {
+                        return null;
+                    }
+
+                    $row[] = $field;
+                    return $row;
+                }
+
+                if ($state === 'quoted') {
+                    if ($escape !== '' && $char === $escape) {
+                        if ($bytesRead >= $maxBytes || $size <= $bytesRead) {
+                            throw new \\DomainException('The first CSV record ends with an incomplete escape sequence.');
+                        }
+
+                        $escaped = fgetc($handle);
+                        if ($escaped === false) {
+                            throw new \\DomainException('The first CSV record ends with an incomplete escape sequence.');
+                        }
+                        $bytesRead++;
+
+                        if ($escaped !== $enclosure && $escaped !== $escape) {
+                            throw new \\DomainException('The first CSV record contains an invalid escape sequence.');
+                        }
+
+                        $field .= $escaped;
+                        continue;
+                    }
+
+                    if ($char === $enclosure) {
+                        $state = 'closed';
+                    } else {
+                        $field .= $char;
+                    }
+                    continue;
+                }
+
+                if ($state === 'closed') {
+                    if ($char === $enclosure) {
+                        $field .= $enclosure;
+                        $state = 'quoted';
+                        continue;
+                    }
+
+                    if ($char === $delimiter) {
+                        $row[] = $field;
+                        $field = '';
+                        $state = 'start';
+                        continue;
+                    }
+
+                    if ($char === "\\n") {
+                        $row[] = $field;
+                        return $row;
+                    }
+
+                    if ($char === "\\r") {
+                        if ($bytesRead >= $maxBytes && $size > $bytesRead) {
+                            throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                        }
+                        if ($size > $bytesRead) {
+                            $next = fgetc($handle);
+                            if ($next === "\\n") {
+                                $bytesRead++;
+                                if ($bytesRead > $maxBytes) {
+                                    throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                                }
+                            } elseif ($next !== false) {
+                                fseek($handle, -1, SEEK_CUR);
+                            }
+                        }
+                        $row[] = $field;
+                        return $row;
+                    }
+
+                    throw new \\DomainException('Unexpected data follows a closing CSV enclosure.');
+                }
+
+                if ($char === $delimiter) {
+                    $row[] = $field;
+                    $field = '';
+                    $state = 'start';
+                    continue;
+                }
+
+                if ($char === "\\n") {
+                    $row[] = $field;
+                    return $row;
+                }
+
+                if ($char === "\\r") {
+                    if ($bytesRead >= $maxBytes && $size > $bytesRead) {
+                        throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                    }
+                    if ($size > $bytesRead) {
+                        $next = fgetc($handle);
+                        if ($next === "\\n") {
+                            $bytesRead++;
+                            if ($bytesRead > $maxBytes) {
+                                throw new \\LengthException('The first CSV record exceeds the byte limit.');
+                            }
+                        } elseif ($next !== false) {
+                            fseek($handle, -1, SEEK_CUR);
+                        }
+                    }
+                    $row[] = $field;
+                    return $row;
+                }
+
+                if ($state === 'start' && $char === $enclosure) {
+                    $state = 'quoted';
+                    continue;
+                }
+
+                if ($char === $enclosure) {
+                    throw new \\DomainException('A CSV enclosure appeared inside an unquoted field.');
+                }
+
+                $field .= $char;
+                $state = 'unquoted';
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
     protected function mountItems(?string $path, array $options): iterable
     {
         $rows = is_array($this->_source) ? $this->_source : [];
