@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\Tests\Data\Storage;
+namespace BlueFission\\Tests\\Data\\Storage;
 
-use BlueFission\Connections\Redis as RedisConnection;
-use BlueFission\Data\Storage\Redis;
-use BlueFission\Tests\Support\FakeRedisClient;
+use BlueFission\\Connections\\Redis as RedisConnection;
+use BlueFission\\Data\\Storage\\Redis;
+use BlueFission\\Tests\\Support\\FakeRedisClient;
 use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use PHPUnit\\Framework\\TestCase;
 
 class RedisTest extends TestCase
 {
@@ -36,5 +36,31 @@ class RedisTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $storage->activate();
+    }
+
+    public function testMountPreservesSerializedFalse(): void
+    {
+        $client = new FakeRedisClient();
+        $connection = new RedisConnection([], $client);
+        $storage = new Redis(['key' => 'flag'], $connection);
+        $storage->activate();
+        $storage->contents(false);
+        $storage->write();
+
+        $items = $storage->mountContents();
+
+        $this->assertSame(['flag'], array_keys($items));
+        $this->assertFalse($items['flag']['payload']);
+    }
+
+    public function testInjectedConnectionRemainsOpenWhenStorageDeactivates(): void
+    {
+        $client = new FakeRedisClient();
+        $connection = new RedisConnection([], $client);
+        $storage = new Redis(['key' => 'profile'], $connection);
+        $storage->activate();
+        $storage->deactivate();
+
+        $this->assertFalse($client->closed);
     }
 }

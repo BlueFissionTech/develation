@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\Data\Storage;
+namespace BlueFission\\Data\\Storage;
 
-use BlueFission\IObj;
-use BlueFission\Val;
-use BlueFission\Data\IMountable;
-use BlueFission\Data\IsMountable;
-use BlueFission\Connections\Redis as RedisConnection;
+use BlueFission\\IObj;
+use BlueFission\\Val;
+use BlueFission\\Data\\IMountable;
+use BlueFission\\Data\\IsMountable;
+use BlueFission\\Connections\\Redis as RedisConnection;
 use InvalidArgumentException;
 
 class Redis extends Storage implements IMountable
@@ -57,7 +57,9 @@ class Redis extends Storage implements IMountable
     protected function _read(): void
     {
         $value = $this->_redis->command('get', [$this->storageKey()]);
-        $this->_contents = $value === false ? null : unserialize($value, ['allowed_classes' => true]);
+        $this->_contents = ($value === false || $value === null)
+            ? null
+            : unserialize($value, ['allowed_classes' => true]);
     }
 
     protected function _write(): void
@@ -65,18 +67,18 @@ class Redis extends Storage implements IMountable
         $value = serialize($this->_contents);
         $ttl = (int)$this->config('ttl');
 
-        if ($ttl > 0) {
-            $this->_redis->command('setEx', [$this->storageKey(), $ttl, $value]);
-            return;
-        }
+        $success = $ttl > 0
+            ? $this->_redis->command('setEx', [$this->storageKey(), $ttl, $value])
+            : $this->_redis->command('set', [$this->storageKey(), $value]);
 
-        $this->_redis->command('set', [$this->storageKey(), $value]);
+        $this->status($success ? self::STATUS_SUCCESS : self::STATUS_FAILED);
     }
 
     protected function _delete(): void
     {
         $this->_redis->command('del', [$this->storageKey()]);
         $this->_contents = null;
+        $this->status(self::STATUS_SUCCESS);
     }
 
     private function storageKey(): string
