@@ -256,7 +256,7 @@ final class FoundationalContractsTest extends TestCase
 
     public function testResolutionRejectsNonFiniteConfidence(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         new Resolution(confidence: NAN);
     }
 }
