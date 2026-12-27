@@ -20,14 +20,14 @@ final class PhaseFourContractsTest extends TestCase
     {
         $statement = new Statement([
             'subject' => 'agent.1',
-            'predicate' => \\BlueFission\\Semantics\\Predicate::EXPECTS,
+            'predicate' => \BlueFission\Semantics\Predicate::EXPECTS,
             'relator' => Relator::IN,
             'object' => 'list',
             'negated' => true,
         ]);
 
         $this->assertTrue($statement->isComplete());
-        $this->assertSame(\\BlueFission\\Semantics\\Predicate::EXPECTS, $statement->predicate());
+        $this->assertSame(\BlueFission\Semantics\Predicate::EXPECTS, $statement->predicate());
         $this->assertSame(Relator::IN, $statement->relator());
         $this->assertTrue($statement->negated());
         $this->assertSame([
