@@ -43,6 +43,18 @@ final class IdentityAndAccessContractsTest extends TestCase
         $this->assertNotInstanceOf(Handle::class, new Identifier('record.1', 'registry', 'person'));
     }
 
+    public function testRecognitionRejectsNonFiniteConfidence(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+        new Recognition('subject.1', NAN);
+    }
+
+    public function testTrustRejectsNonFiniteConfidence(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+        new Trust('subject.1', 'provisional', INF);
+    }
+
     public function testAccessContextAndDecisionRemainSeparateContracts(): void
     {
         $context = new AccessContext(
