@@ -45,13 +45,13 @@ final class IdentityAndAccessContractsTest extends TestCase
 
     public function testRecognitionRejectsNonFiniteConfidence(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         new Recognition('subject.1', NAN);
     }
 
     public function testTrustRejectsNonFiniteConfidence(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         new Trust('subject.1', 'provisional', INF);
     }
 
