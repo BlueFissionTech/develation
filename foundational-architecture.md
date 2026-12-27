@@ -1,0 +1,210 @@
+# Foundational Architecture: Contracts, Semantics, and Interoperability
+
+This document records the intent behind the foundational prototype and semantic contracts introduced on the `architecture/foundations-phases-1-3` branch. It is both a reference for the current library surface and a boundary document for downstream integration work.
+
+The goal is not to turn Develation into a universal runtime, ontology, graph engine, authorization engine, or application framework. The goal is to make independently useful parts of the library describe the same subjects and relationships in compatible ways.
+
+## Design intent
+
+The foundational layer should:
+
+- Provide reusable vocabulary, data shapes, and composable capabilities.
+- Preserve the distinction between a subject, its identity, its address, its classification, its state, and the evidence available about it.
+- Allow the same subject to be referenced from multiple domains without forcing those domains to share one representation.
+- Allow downstream systems to add their own execution, graph, policy, persistence, scheduling, and inference mechanisms.
+- Keep descriptive records inspectable and serializable without implying that they are executable.
+- Prefer explicit mappings and contextual relationships over accidental equivalence between identifiers.
+- Avoid universal scoring formulas, mandatory inheritance trees, and consumer-specific coupling.
+
+A trait records a capability or descriptive surface. A semantic token names a concept. A data record carries information. None of these automatically supplies a policy, evaluator, scheduler, interpreter, or runtime.
+
+## Membership, domains, and collectives
+
+`MemberAware` and `HasMembers` provide a small membership contract that does not require `Obj` or `Proto`.
+
+```php
+public function members(bool $recursive = false, bool $unique = true): array;
+```
+
+- A direct read preserves registry keys.
+- Recursive traversal is opt-in and returns a flattened sequence of leaf members.
+- Uniqueness is caller-controlled.
+- Recursive traversal protects against cycles.
+- Handle-like values are preferred for identity comparison; prototype IDs and ordinary IDs are class-scoped; otherwise object identity is used.
+- Arbitrary values remain admissible. Values that cannot safely be compared by a stable identity are not assigned invented semantic identity.
+
+`Domain` and `Collective` share the same live membership implementation. Their snapshot fields are projections of that registry, not competing sources of truth. `Domain::collectives()` and `HasCollectives::collectiveMemberships()` intentionally name different relationships.
+
+A Domain is a context in which members, subdomains, rules, boundaries, and other structures may be related. A Collective describes a grouping or shared context within or across a domain. Neither requires a specific graph engine or a single global world model.
+
+## Semantic vocabulary and statements
+
+### Root classifications
+
+`Semantics\\Classification` provides a stable ordered set of root tokens:
+
+`DOMAIN`, `NODE`, `PATH`, `HANDLE`, `BOUNDARY`, `ACCESS`, `EVENT`, `SIGNAL`, `STATE`, `TRACE`, `MOMENT`, `LINK`, `SHIFT`, `FLOW`, `VOID`, `MODEL`, `SELF`, `VALUE`, `RISK`, `LOAD`, `STRAIN`, and `RESOLVE`.
+
+These are vocabulary anchors, not an exhaustive ontology or a set of required PHP classes. Consumers may extend them through their own taxonomy definitions without changing the root sequence.
+
+VOID is a semantic meta-null: a name for absence or non-presence across contexts. It is not a trait or capability an instantiated object can acquire. Null, empty, unset, deleted, unavailable, and uninstantiated are related but distinct conditions. False and zero remain valid values unless a domain defines otherwise.
+
+### Modality, predicate, and relator
+
+- `Modality` describes the mode of a statement: assertion, requirement, permission, capability, propensity, specification, expectation, imperative, or operation.
+- `Predicate` supplies verbal predicate vocabulary such as `is`, `has`, `expects`, `observed`, `supports`, and `causes`. It does not evaluate truth or compare values.
+- `Relator` expresses relational orientation or structure such as containment, attachment, direction, association, or origin. It is not interchangeable with a predicate.
+
+Negation qualifies a statement rather than requiring a compound predicate. For example, “unexpected in list” can be represented as predicate `expects`, relator `in`, object `list`, and `negated: true`.
+
+### Statement and taxonomy
+
+`Statement` is an extensible data contract. It preserves opaque downstream values and unknown fields. Its canonical fields include `subject`, `predicate`, `relator`, `object`, `indirect_object`, `modality`, `condition`, `context`, `position`, and `negated`. Earlier Automata field names are accepted at the construction boundary and normalized to canonical names.
+
+`Taxonomy` is a prototype-backed registry of opaque definitions. It does not classify objects automatically, interpret definitions, or impose inheritance rules.
+
+## Identity is not address, authentication, or access
+
+The identity records are intentionally separate:
+
+| Contract | Meaning |
+|---|---|
+| `Identifier` | A value assigned within an issuer or namespace. |
+| `Handle` | An opaque address used to refer to a subject or resource. |
+| `Identity` | A descriptive claim about a subject. |
+| `Recognition` | A candidate match supported by evidence. |
+| `Authentication` | A recorded authentication method and outcome. |
+| `Trust` | A contextual assessment supported by evidence and reasons. |
+| `AccessContext` | The actor, operation, resource, boundary, and contextual facts presented for evaluation. |
+| `AccessDecision` | An inspectable contextual outcome. |
+| `AccessEvaluator` | A policy-owned contract that evaluates an access context. |
+
+A Handle can refer to an operator, agent, artifact, asset, database row, or compound resource. Its presence does not prove identity, ownership, reachability, authentication, trust, or permission. Optional scheme, namespace, and type metadata qualify the address and must not be discarded when comparing qualified handles.
+
+A PID, user ID, session ID, command name, executable path, and application handle may all refer to one underlying subject from different domains. They are not interchangeable identifiers. Each is a projection issued for a particular purpose and scope; explicit mappings relate them.
+
+Likewise, read access to an Application, read access to its files, and access to its running Process are distinct questions. Access must be evaluated against the relevant subject, operation, resource, boundary, and context. A single boolean attached to an entire application cannot express these distinctions.
+
+Evidence is not proof. Recognition is not authentication. Authentication is not trust. Trust is not permission. An AccessDecision is not a credential or durable identity assertion. Implementations own policy and evidence interpretation; Develation does not prescribe a universal authorization algorithm.
+
+## Basis, position, transformation, and topology
+
+The dimensional contracts make reference systems explicit without choosing a universal geometry.
+
+- `Basis` describes a reference system: dimensions, units, origin, orientation, and metadata.
+- `Position` records coordinates interpreted relative to a Basis. Coordinates may be spatial, temporal, sequential, graph-relative, conceptual, or interface-relative.
+- `Transformation` records a mapping between positions or bases.
+- `Translation` records positional displacement, a narrower case than general transformation.
+- `Continuum` describes an ordered or bounded extent.
+- `Lattice` provides an optional relationship or interaction structure.
+- `Region`, `Zone`, `Path`, and `Boundary` describe structural distinctions and traversal or containment context.
+
+These records do not supply a universal coordinate algebra, graph traversal algorithm, or physical interpretation. Consumers define units, dimensional compatibility, transform composition, and topology appropriate to their domain.
+
+The intended model permits a subject to have several coordinate representations. A process identifier may be a one- or two-dimensional projection (“shadow”) of a richer application/process context; a user identifier may be a projection of an operator's identity and behavioral context. Such projections are useful precisely because they are partial. They should be connected by explicit transformations and provenance, not treated as equivalent coordinates.
+
+A Lattice may describe relationships between a System and a FileSystem, or between application-level and process-level structures. It is optional: a consumer may use a graph, table, mapping, or another representation instead.
+
+## Descriptive carriers and history
+
+The descriptive prototype traits are deliberately lightweight:
+
+- `Signal`: a captured input or indication.
+- `Trace`: an ordered record of observations or transitions.
+- `Shift`: a change between conditions or positions.
+- `Flow`: movement or transfer with optional endpoints, direction, and rate.
+- `Model`: a descriptive model with inputs, outputs, assumptions, and limitations.
+- `Moment`: a time or reference instant.
+- `Value`: a quantity with optional unit and uncertainty.
+- `Risk`: exposure descriptors, controls, and evidence.
+- `Load`: demand or burden on a subject or resource.
+- `Strain`: a response or condition under load.
+
+These are data-bearing descriptions, not automatic calculations or behaviors. In particular, `Trace` stores trace entries; it does not promise that a carrier is observable or automatically traced. A future `IsTraceable` contract should only be introduced if a real, reusable capability contract emerges.
+
+`Event` and `State` remain existing concepts. Histories can later support selections of Phase, Shift, and Moment, but this foundation does not yet define a universal history query language or temporal segmentation policy.
+
+## Resolution is not an operation result
+
+`Resolution` records the outcome of resolving a reference, ambiguity, or candidate interpretation. It can retain alternatives, confidence, uncertainty, reasons, evidence, and provenance.
+
+A service or process `Result` ordinarily describes the outcome of an operation. These concepts may be composed, but should not be collapsed or made to inherit from one another without a concrete shared contract. A result may contain a resolution when resolving something was part of the operation; many results will not require one.
+
+Confidence values are finite and bounded between zero and one. Confidence does not itself establish truth, evidence quality, trust, or authorization.
+
+## Programmatic composition
+
+`Blueprint` remains the existing prototype for reusable patterns. `Macro` is an inspectable programmatic composition record for parameters, slots, operations, requirements, source expression, provenance, and optional expansion metadata.
+
+Neither is a parser or interpreter. Parser-specific `MacroElement` remains separate. Macro expansion, grammar, scheduling, and execution belong to the downstream system that owns those policies.
+
+## Downstream integration map
+
+The following are intended integration directions, not features claimed to be implemented by this branch. They should be pursued in separate, focused work with their own tests and design decisions.
+
+### System
+
+**Machine**
+- Compose Strain, Risk, Load, and Flow descriptions where useful.
+- Consider a Self designation for the machine's own perspective or subject reference.
+- Consider whether a Machine is a root Domain in a particular system model; do not make every Machine a Domain by default.
+
+**System**
+- Relate System and Machine through shared or nested Domains and optional Lattice structures.
+- Represent process relationships as graphs or other topologies, including parent/child flow, shared resources, and assets.
+- Model bridges between System and FileSystem without requiring either to own the other's graph.
+- Register Boundaries, Access contexts, and coordinate Bases at the appropriate scopes.
+- Aggregate machine/service/system Load, Risk, Strain, and Flow only where the chosen model defines meaningful aggregation.
+
+**Process**
+- Use a Handle for cross-domain addressing and Identifiers for scoped names such as command names and PIDs.
+- Treat PID as a process-domain identifier, not as universal identity.
+- Consider load packets, trace packets, parent/child process references, spawned processes, and command relationships.
+- Use Event and Trace records to support an auditable lifecycle. Decide separately whether a traceability capability contract is needed.
+
+### Services
+
+**Uri and Mapping**
+- Let URI parsing expose a readable path and path segments for routing, calls, and transfers.
+- Model URI relationships as Paths or graph edges where useful.
+- Relate URI nodes, Locations, Boundaries, and application-level Domains without forcing every route to become a graph object.
+
+**Request and Response**
+- Consider Request as a Pulse or signal-bearing input where the semantics fit.
+- Treat requests as Statements only when they contain a meaningful subject/predicate/relator/object structure; do not force every HTTP field into semantic grammar.
+- Allow a Response to carry an optional Resolution when the payload includes a resolved target, interpretation, or ambiguity. Keep ordinary response payloads independent.
+
+**Service and Application**
+- Services may expose Strain, Risk, Load, and Flow descriptions and an optional Self perspective.
+- Applications may aggregate those descriptions while retaining their sources and scope.
+- Application-level Boundaries, Access contexts, and coordinate Bases should support distinct permissions over application behavior, files, processes, and other resources.
+- A Request may be interpreted as a Signal or Statement by an Application, but that interpretation remains contextual and explicit.
+
+**Deferred, Credentials, Authenticator, and Sessions**
+- Mature Deferred around queue and asynchronous execution contracts without assuming a particular queue backend or scheduler.
+- Credentials may carry Identifiers, Handles, and references to Access contexts or policies.
+- Authenticator integrations may produce Recognition, Authentication, Trust, and Access-related records while preserving their distinct meanings.
+- Sessions may represent Actors or Agents as application operators and record interactions among operators and the application. Session identity must not be confused with operator identity or process identity.
+
+### Behavioral StateMachine
+
+Explore whether prototypes and graph structures can standardize parts of StateMachine's internal representation and lifecycle. Keep transition execution, guards, scheduling, and policy with the behavioral engine. Reuse descriptive state/event/history contracts where they genuinely fit; do not force the state machine to become a generic graph interpreter.
+
+## Interoperability rules for future work
+
+1. **Reference, do not conflate.** Use Handles and Identifiers to connect representations; do not make unlike IDs interchangeable.
+2. **Keep scope explicit.** A name or permission should declare the domain, basis, issuer, or boundary that gives it meaning.
+3. **Preserve provenance.** When one representation is derived from another, retain the source and transformation where practical.
+4. **Keep partial views partial.** A PID, URI, session, or user ID may expose only one projection of a richer subject.
+5. **Keep descriptions separate from mechanisms.** Flow does not schedule; Trace does not log automatically; Risk does not score universally; AccessContext does not authorize; Resolution does not execute.
+6. **Compose optionally.** Traits and records should be useful independently. Consumers choose which concepts to combine.
+7. **Do not centralize prematurely.** No mandatory universal graph, ontology, runtime, evaluator, or object hierarchy is implied.
+8. **Preserve domain freedom.** Downstream libraries may use their own models, algorithms, storage, protocols, and execution engines while interoperating through stable values and signatures.
+
+## Compatibility notes in this foundation
+
+- `HasCollectives::collectives()` is named `collectiveMemberships()` to avoid collision with `Domain::collectives()`.
+- `Space::collections()` is replaced by `Space::collectiveGroups()`; no deprecated alias is retained.
+- Predicate vocabulary is verbal; relational orientation belongs to Relator.
+- Statement accepts the earlier Automata field names `behavior`, `relationship`, and `negation` at construction and compatibility accessors, while canonical serialization uses `predicate`, `relator`, and `negated`.
+- VOID is a semantic classification only; no Void trait or class is provided.
