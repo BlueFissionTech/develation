@@ -57,7 +57,7 @@ trait PrototypeTools
             'conditions' => [],
             'causes' => [],
             'effects' => [],
-            'confidence' => 0.0,
+            'integrity' => null,
             'history' => [],
             'summary' => '',
             'domain' => null,
