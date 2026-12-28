@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
 /**
  * Context
@@ -45,7 +45,7 @@ trait Context
 
     protected function contextSnapshotValue(mixed $value): mixed
     {
-        if ($value instanceof \\JsonSerializable) return $value->jsonSerialize();
+        if ($value instanceof \JsonSerializable) return $value->jsonSerialize();
         if (is_array($value)) {
             $snapshot = [];
             foreach ($value as $key => $item) $snapshot[$key] = $this->contextSnapshotValue($item);
