@@ -54,6 +54,16 @@ class Pulse extends Behavior
 
     public function pulseSnapshot(): array
     {
+        $members = [];
+        foreach ($this->routine() as $key => $behavior) {
+            $members[$key] = [
+                'name' => $behavior->name(),
+                'priority' => $behavior->priority(),
+                'passive' => $behavior->is_passive(),
+                'persistent' => $behavior->is_persistent(),
+            ];
+        }
+
         return [
             'name' => $this->name(),
             'priority' => $this->priority(),
@@ -64,15 +74,6 @@ class Pulse extends Behavior
             'lane' => $this->_lane,
             'duration' => $this->_duration,
             'delay' => $this->_delay,
-            'behaviors' => array_map(
-                static fn (Behavior $behavior): array => [
-                    'name' => $behavior->name(),
-                    'priority' => $behavior->priority(),
-                    'passive' => $behavior->is_passive(),
-                    'persistent' => $behavior->is_persistent(),
-                ],
-                $this->routine()
-            ),
+            'behaviors' => $members,
         ];
-    }
-}
+    }}
