@@ -231,6 +231,8 @@ class Disk extends Storage implements IData, IMountable
 		}
 
 		$this->_sourceDeleteConfirmed = false;
+		// Release the local handle before unlinking (notably on Windows).
+		$source->close();
 		$source->delete();
 
 		// A delete acknowledgement is not enough: verify the target is absent.
