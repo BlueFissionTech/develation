@@ -222,12 +222,7 @@ final class FileSystemExecutor
             throw new RuntimeException('Filesystem create payload must be string-compatible.');
         }
 
-        $flags = LOCK_EX | ($overwrite ? 0 : FILE_EXCL);
-        $bytes = file_put_contents($path, (string) $contents, $flags);
-        if ($bytes === false) {
-            throw new RuntimeException('Filesystem create failed.');
-        }
-
+        $bytes = $this->writeContents($path, (string) $contents, !$overwrite);
         return ['action' => 'create', 'path' => $path, 'bytes' => $bytes];
     }
 
@@ -240,12 +235,46 @@ final class FileSystemExecutor
             throw new RuntimeException('Filesystem update payload must be string-compatible.');
         }
 
-        $bytes = file_put_contents($path, (string) $contents, LOCK_EX);
-        if ($bytes === false) {
-            throw new RuntimeException('Filesystem update failed.');
+        $bytes = $this->writeContents($path, (string) $contents, false);
+        return ['action' => 'update', 'path' => $path, 'bytes' => $bytes];
+    }
+
+    private function writeContents(string $path, string $contents, bool $exclusive): int
+    {
+        $handle = @fopen($path, $exclusive ? 'x+b' : 'c+b');
+        if ($handle === false) {
+            throw new RuntimeException($exclusive
+                ? 'Filesystem create failed or target already exists.'
+                : 'Filesystem target could not be opened for writing.');
         }
 
-        return ['action' => 'update', 'path' => $path, 'bytes' => $bytes];
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                throw new RuntimeException('Filesystem target could not be locked for writing.');
+            }
+            if (!$exclusive && !ftruncate($handle, 0)) {
+                throw new RuntimeException('Filesystem target could not be truncated for replacement.');
+            }
+
+            $written = 0;
+            $length = strlen($contents);
+            while ($written < $length) {
+                $count = fwrite($handle, substr($contents, $written));
+                if ($count === false || $count === 0) {
+                    throw new RuntimeException('Filesystem write stopped before all bytes were written.');
+                }
+                $written += $count;
+            }
+
+            if (!fflush($handle)) {
+                throw new RuntimeException('Filesystem write could not be flushed.');
+            }
+
+            return $written;
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
     }
 
     private function delete(string $path): array
