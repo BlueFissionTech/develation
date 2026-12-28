@@ -57,6 +57,121 @@ final class FileSystemResolverTest extends TestCase
         }
     }
 
+    public function testCrudReadResolvesAgainstObservedContents(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'bf-operation-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        $path = $directory . DIRECTORY_SEPARATOR . 'report.txt';
+        file_put_contents($path, 'report');
+
+        try {
+            $operation = new Operation(
+                Macro::crud('read', $path),
+                static fn (Macro $macro): string|false => file_get_contents($macro->operations()[0]['resource']),
+                static function (string|false $result) use ($path): Statement {
+                    return new Statement([
+                        'subject' => $path,
+                        'predicate' => 'contents',
+                        'object' => $result,
+                        'modality' => 'assertion',
+                    ]);
+                },
+                new FileSystemResolver()
+            );
+            $operation->addExpectation(new Statement([
+                'subject' => $path,
+                'predicate' => 'contents',
+                'object' => 'report',
+                'modality' => 'expectation',
+            ]));
+
+            $this->assertSame('report', $operation->execute());
+            $this->assertSame(ResolutionStatus::RESOLVED, $operation->resolution()?->status());
+        } finally {
+            if (is_file($path)) unlink($path);
+            if (is_dir($directory)) rmdir($directory);
+        }
+    }
+
+    public function testCrudUpdateResolvesAgainstObservedReplacementContents(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'bf-operation-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        $path = $directory . DIRECTORY_SEPARATOR . 'report.txt';
+        file_put_contents($path, 'old');
+
+        try {
+            $operation = new Operation(
+                Macro::crud('update', $path, ['contents' => 'updated']),
+                static fn (Macro $macro): bool => file_put_contents(
+                    $macro->operations()[0]['resource'],
+                    $macro->parameters()['contents']
+                ) !== false,
+                static function () use ($path): Statement {
+                    return new Statement([
+                        'subject' => $path,
+                        'predicate' => 'contents',
+                        'object' => file_get_contents($path),
+                        'modality' => 'assertion',
+                    ]);
+                },
+                new FileSystemResolver()
+            );
+            $operation->addExpectation(new Statement([
+                'subject' => $path,
+                'predicate' => 'contents',
+                'object' => 'updated',
+                'modality' => 'expectation',
+            ]));
+
+            $this->assertTrue($operation->execute());
+            $this->assertSame(ResolutionStatus::RESOLVED, $operation->resolution()?->status());
+        } finally {
+            if (is_file($path)) unlink($path);
+            if (is_dir($directory)) rmdir($directory);
+        }
+    }
+
+    public function testCrudDeleteResolvesOnlyAfterReadableParentConfirmsAbsence(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'bf-operation-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        $path = $directory . DIRECTORY_SEPARATOR . 'report.txt';
+        file_put_contents($path, 'report');
+
+        try {
+            $operation = new Operation(
+                Macro::crud('delete', $path),
+                static fn (Macro $macro): bool => unlink($macro->operations()[0]['resource']),
+                static function () use ($path, $directory): Statement {
+                    $confirmedAbsent = is_dir($directory)
+                        && is_readable($directory)
+                        && !file_exists($path);
+
+                    return new Statement([
+                        'subject' => $path,
+                        'predicate' => 'exists',
+                        'object' => !$confirmedAbsent,
+                        'modality' => 'assertion',
+                    ]);
+                },
+                new FileSystemResolver()
+            );
+            $operation->addExpectation(new Statement([
+                'subject' => $path,
+                'predicate' => 'exists',
+                'object' => false,
+                'modality' => 'expectation',
+            ]));
+
+            $this->assertTrue($operation->execute());
+            $this->assertSame(ResolutionStatus::RESOLVED, $operation->resolution()?->status());
+        } finally {
+            if (is_file($path)) unlink($path);
+            if (is_dir($directory)) rmdir($directory);
+        }
+    }
+
     public function testExecutionWithoutObservationIsInsufficientNotResolved(): void
     {
         $resolver = new FileSystemResolver();
