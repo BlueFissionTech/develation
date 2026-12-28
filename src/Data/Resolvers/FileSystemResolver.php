@@ -32,11 +32,11 @@ final class FileSystemResolver implements Resolver
         }
 
         $expectations = array_values(array_filter(
-            $subject['expectations'] ?? [],
+            is_array($subject['expectations'] ?? null) ? $subject['expectations'] : [],
             static fn ($statement): bool => $statement instanceof Statement
         ));
         $observations = array_values(array_filter(
-            $subject['observations'] ?? [],
+            is_array($subject['observations'] ?? null) ? $subject['observations'] : [],
             static fn ($statement): bool => $statement instanceof Statement
         ));
 
@@ -68,6 +68,7 @@ final class FileSystemResolver implements Resolver
 
         $matched = [];
         $contradictions = [];
+        $missing = false;
 
         foreach ($expectations as $expectation) {
             $candidates = array_values(array_filter(
@@ -94,16 +95,7 @@ final class FileSystemResolver implements Resolver
                     'observed' => $candidates,
                 ];
             } else {
-                return new Resolution(
-                    ResolutionStatus::INSUFFICIENT,
-                    null,
-                    [],
-                    null,
-                    ['At least one expected filesystem proposition has no corresponding observation.'],
-                    ['Not every declared postcondition was observed.'],
-                    $matched,
-                    ['resolver' => self::class]
-                );
+                $missing = true;
             }
         }
 
@@ -116,6 +108,19 @@ final class FileSystemResolver implements Resolver
                 ['One or more observations contradict the declared filesystem expectation.'],
                 ['Observed filesystem state differs from the expected proposition.'],
                 $observations,
+                ['resolver' => self::class]
+            );
+        }
+
+        if ($missing) {
+            return new Resolution(
+                ResolutionStatus::INSUFFICIENT,
+                null,
+                [],
+                null,
+                ['At least one expected filesystem proposition has no corresponding observation.'],
+                ['Not every declared postcondition was observed.'],
+                $matched,
                 ['resolver' => self::class]
             );
         }
