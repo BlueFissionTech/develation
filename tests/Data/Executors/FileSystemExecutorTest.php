@@ -81,9 +81,9 @@ final class FileSystemExecutorTest extends TestCase
             'predicate' => 'contents',
             'object' => 'second',
         ]));
-        $this->assertSame('second', $update->execute(['contents' => 'second'])['bytes'] === 6
-            ? file_get_contents($this->root . DIRECTORY_SEPARATOR . 'report.txt')
-            : null);
+        $updated = $update->execute(['contents' => 'second']);
+        $this->assertSame(6, $updated['bytes']);
+        $this->assertSame('second', file_get_contents($this->root . DIRECTORY_SEPARATOR . 'report.txt'));
         $this->assertSame(ResolutionStatus::RESOLVED, $update->resolution()?->status());
 
         $delete = new Operation(
