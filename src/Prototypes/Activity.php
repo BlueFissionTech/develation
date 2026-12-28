@@ -10,7 +10,7 @@ use InvalidArgumentException;
 /**
  * Activity
  *
- * A system/data-layer Behavior whose constituent Behaviors form a routine
+ * An action-oriented environmental Behavior whose constituent Behaviors form a routine
  * represented in the information and process graph.
  */
 class Activity extends Behavior
