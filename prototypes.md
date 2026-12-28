@@ -319,3 +319,14 @@ Statements; it does not perform filesystem I/O itself. The operation's
 observer must gather evidence appropriate to the filesystem and access
 conditions. In particular, an inaccessible target must not be reported as
 confirmed absence.
+
+
+## Semantic Macros And Conditional Operations
+
+`Macro` exposes the common Statement terms directly: `subject`, `predicate`, `relator`, `object`, `indirectObject`, and `modality`. Terms retain live PHP values and object identity. They describe the interaction; they do not prescribe how a domain executor performs it.
+
+`parameters()` (also available as `arguments()`) holds declared/default values on the reusable Macro. `Operation::execute($arguments, $context)` accepts run-specific arguments separately from ambient context. Effective arguments are the Macro defaults overridden by that run's argument payload. The executor receives `(Macro, arguments, context, Operation)`; observers receive `(result, arguments, context, Operation)`. Run arguments are not written back into the Macro or carried into subsequent executions.
+
+Operations compose `HasConditions` and expose the `Conditional` contract. Conditions are evaluated before the executor is invoked. Condition paths can address `arguments.*` and `context.*` independently. An unmet condition leaves the Operation in `BLOCKED` state, with unmet records available for inspection; it is not an execution exception.
+
+`Data\\Executors\\FileSystemExecutor` is the first object-aware domain executor. It interprets CRUD Macro predicates and path subjects, supports string and path-object subjects, and can be configured with a root directory that constrains target resolution. Its `observe()` method is an optional observer callback; it inspects the resulting file state and returns a `Statement`. `FileSystemResolver` remains a separate evidence resolver. Neither observation nor resolution is mandatory for execution.
