@@ -1,8 +1,8 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
-use BlueFission\\Prototypes\\Identity\\Handle;
+use BlueFission\Prototypes\Identity\Handle;
 use InvalidArgumentException;
 
 /**
@@ -70,7 +70,7 @@ final class Link implements Relation
 
     private function normalize(mixed $value): mixed
     {
-        if ($value instanceof \\JsonSerializable) {
+        if ($value instanceof \JsonSerializable) {
             return $value->jsonSerialize();
         }
 

@@ -1,13 +1,13 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Prototypes\\Identity\\Handle;
-use BlueFission\\Prototypes\\Link;
-use BlueFission\\Prototypes\\Relation;
-use BlueFission\\Semantics\\Relator;
+use BlueFission\Prototypes\Identity\Handle;
+use BlueFission\Prototypes\Link;
+use BlueFission\Prototypes\Relation;
+use BlueFission\Semantics\Relator;
 use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
+use PHPUnit\Framework\TestCase;
 
 final class RelationContractsTest extends TestCase
 {

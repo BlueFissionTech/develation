@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
 /**
  * Describes a typed connection between two addressable subjects.
@@ -9,7 +9,7 @@ namespace BlueFission\\Prototypes;
  * the connection is true, authorize access, or define how it is traversed.
  * Semantic claims belong in Statement.
  */
-interface Relation extends \\JsonSerializable
+interface Relation extends \JsonSerializable
 {
     /** The subject at the originating end of the relation. */
     public function source(): mixed;
