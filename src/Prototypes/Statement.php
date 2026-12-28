@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
 /**
  * Minimal interoperable semantic statement.
@@ -15,7 +15,7 @@ namespace BlueFission\\Prototypes;
  * or through); it does not define a structural Link or storage channel.
  * Modality qualifies the kind or force of the statement.
  */
-class Statement implements \\JsonSerializable
+class Statement implements \JsonSerializable
 {
     private array $fields = [];
 
@@ -45,7 +45,7 @@ class Statement implements \\JsonSerializable
     public function field(string $name, mixed ...$value): mixed
     {
         if (trim($name) === '') {
-            throw new \\InvalidArgumentException('A statement field requires a name.');
+            throw new \InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;

@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Prototypes\\Statement;
-use BlueFission\\Semantics\\Modality;
-use BlueFission\\Semantics\\Predicate;
-use BlueFission\\Semantics\\Relator;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Prototypes\Statement;
+use BlueFission\Semantics\Modality;
+use BlueFission\Semantics\Predicate;
+use BlueFission\Semantics\Relator;
+use PHPUnit\Framework\TestCase;
 
 final class StatementContractsTest extends TestCase
 {

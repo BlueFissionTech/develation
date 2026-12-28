@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\\Tests\\Prototypes;
+namespace BlueFission\Tests\Prototypes;
 
-use BlueFission\\Prototypes\\Identity\\Handle;
-use BlueFission\\Prototypes\\Link;
-use BlueFission\\Prototypes\\Relation;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Prototypes\Identity\Handle;
+use BlueFission\Prototypes\Link;
+use BlueFission\Prototypes\Relation;
+use PHPUnit\Framework\TestCase;
 
 final class RelationContractsTest extends TestCase
 {
@@ -52,7 +52,7 @@ final class RelationContractsTest extends TestCase
 
     public function testLinkRequiresBothEndpointsAndANonEmptyType(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         new Link('', 'target');
     }
 
