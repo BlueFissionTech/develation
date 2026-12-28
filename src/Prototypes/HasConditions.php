@@ -12,7 +12,9 @@ use BlueFission\Prototypes\Contracts\Conditional;
  *
  * Provides normalized condition registration and lightweight evaluation
  * against runtime context, state, and object properties. This is intentionally
- * generic so downstream systems can layer richer reasoning on top.
+ * generic so downstream systems can layer richer reasoning on top. Condition
+ * confidence is metadata; conditionsMet() reports predicate satisfaction and
+ * does not interpret confidence as a probability or resolution.
  */
 trait HasConditions
 {
