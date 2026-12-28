@@ -1,0 +1,60 @@
+<?php
+
+namespace BlueFission\\Prototypes;
+
+/**
+ * Context
+ *
+ * A generic named value collection. Values are intentionally unconstrained:
+ * consumers decide what they mean, how they are selected, and whether they
+ * represent state, observations, references, or other contextual material.
+ */
+trait Context
+{
+    protected array $_contextValues = [];
+
+    public function context(?array $context = null): array|static
+    {
+        if ($context === null) return $this->_contextValues;
+        $this->_contextValues = $context;
+        return $this;
+    }
+
+    public function contextValue(string $key, mixed ...$value): mixed
+    {
+        if ($value === []) return $this->_contextValues[$key] ?? null;
+        $this->_contextValues[$key] = $value[0];
+        return $this;
+    }
+
+    public function contextHas(string $key): bool
+    {
+        return array_key_exists($key, $this->_contextValues);
+    }
+
+    public function contextRemove(string $key): static
+    {
+        unset($this->_contextValues[$key]);
+        return $this;
+    }
+
+    public function contextSnapshot(): array
+    {
+        return $this->contextSnapshotValue($this->_contextValues);
+    }
+
+    protected function contextSnapshotValue(mixed $value): mixed
+    {
+        if ($value instanceof \\JsonSerializable) return $value->jsonSerialize();
+        if (is_array($value)) {
+            $snapshot = [];
+            foreach ($value as $key => $item) $snapshot[$key] = $this->contextSnapshotValue($item);
+            return $snapshot;
+        }
+        if (is_object($value)) {
+            if (method_exists($value, 'snapshot')) return $value->snapshot();
+            if (method_exists($value, 'toArray')) return $value->toArray();
+        }
+        return $value;
+    }
+}
