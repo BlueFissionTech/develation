@@ -18,6 +18,7 @@ use BlueFission\Prototypes\Support\PrototypeTools;
 trait Proto
 {
     use PrototypeTools;
+    use Context;
 
     /**
      * Get or assign the stable prototype identifier.
@@ -400,6 +401,7 @@ trait Proto
             'causes' => Arr::toArray($this->prototypeGet('causes', [])),
             'effects' => Arr::toArray($this->prototypeGet('effects', [])),
             'integrity' => $this->integrity(),
+            'context' => $this->contextSnapshot(),
             'history' => $this->history(),
             'summary' => (string) $this->prototypeGet('summary', ''),
             'domain' => $this->prototypeSnapshotValue($this->prototypeGet('domain')),
