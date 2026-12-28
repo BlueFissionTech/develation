@@ -288,3 +288,34 @@ An operation may execute, be acknowledged, produce an observed result, and
 then be resolved against its expectations. Each is a distinct stage. Missing
 observation is not evidence of absence; `void` should denote confirmed
 absence, not unknown or inaccessible state.
+
+
+## Operations And Evidence Lifecycle
+
+`Macro` is a declarative composition. `Macro::crud()` provides a small
+starting vocabulary for create, read, update, and delete intent; it does not
+perform I/O or claim that a postcondition was achieved.
+
+`Operation` executes a Macro through a consumer-supplied executor. Its
+optional observer is a callable local to that operation, not a universal
+Observer interface. An existing `Contracts\\Resolver` may then resolve the
+declared expectations against explicit Statement observations.
+
+The stages are intentionally independent:
+
+1. Execution may complete successfully.
+2. An observer may or may not produce evidence.
+3. A resolver may or may not be supplied.
+4. A supplied resolver may return resolved, contradictory, insufficient, or
+   indeterminate.
+
+A successful execution therefore remains successful even when no observation
+or resolution exists. An insufficient resolution does not retroactively mean
+that execution failed.
+
+`Data\\Resolvers\\FileSystemResolver` is the first domain resolver. It
+compares filesystem expectation Statements with explicit observation
+Statements; it does not perform filesystem I/O itself. The operation's
+observer must gather evidence appropriate to the filesystem and access
+conditions. In particular, an inaccessible target must not be reported as
+confirmed absence.
