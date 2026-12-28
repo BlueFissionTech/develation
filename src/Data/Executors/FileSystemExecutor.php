@@ -143,7 +143,7 @@ final class FileSystemExecutor
                 $subject = $subject->getPathname();
             } elseif (method_exists($subject, 'path')) {
                 $base = $subject->path();
-                $name = $subject->filename ?? null;
+                $name = $subject->basename ?? $subject->filename ?? null;
                 $subject = is_string($name) && $name !== ''
                     ? $base . DIRECTORY_SEPARATOR . $name
                     : $base;
