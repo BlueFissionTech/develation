@@ -21,7 +21,7 @@ of signatures, metadata contracts, hooks, and event surfaces.
 
 ### Traits
 
-- `Proto`
+- `Proto` (composes the generic `Context` value collection)
 - `Blueprint`
 - `Artifact`
 - `Entity`
