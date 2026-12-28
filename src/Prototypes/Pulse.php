@@ -62,6 +62,7 @@ class Pulse extends Behavior
         return $this;
     }
 
+    /** Duration and delay are descriptive metadata, not scheduling instructions. */
     public function pulseSnapshot(): array
     {
         $members = [];
