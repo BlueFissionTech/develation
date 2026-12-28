@@ -1,13 +1,11 @@
 <?php
 
-namespace BlueFission\Tests\Prototypes;
+namespace BlueFission\\Tests\\Prototypes;
 
-use BlueFission\Prototypes\Identity\Handle;
-use BlueFission\Prototypes\Link;
-use BlueFission\Prototypes\Relation;
-use BlueFission\Semantics\Relator;
-use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use BlueFission\\Prototypes\\Identity\\Handle;
+use BlueFission\\Prototypes\\Link;
+use BlueFission\\Prototypes\\Relation;
+use PHPUnit\\Framework\\TestCase;
 
 final class RelationContractsTest extends TestCase
 {
@@ -16,19 +14,17 @@ final class RelationContractsTest extends TestCase
         $source = new Handle('asset:one', 'asset');
         $target = new Handle('asset:two', 'asset');
 
-        $link = new Link($source, $target, 'references', Relator::TO, ['weight' => 0.75]);
+        $link = new Link($source, $target, 'references', ['weight' => 0.75]);
 
         $this->assertInstanceOf(Relation::class, $link);
         $this->assertSame($source, $link->source());
         $this->assertSame($target, $link->target());
         $this->assertSame('references', $link->type());
-        $this->assertSame(Relator::TO, $link->relator());
         $this->assertSame(['weight' => 0.75], $link->metadata());
         $this->assertSame([
             'source' => $source->jsonSerialize(),
             'target' => $target->jsonSerialize(),
             'type' => 'references',
-            'relator' => Relator::TO,
             'metadata' => ['weight' => 0.75],
         ], $link->toArray());
     }
@@ -45,22 +41,24 @@ final class RelationContractsTest extends TestCase
         $this->assertSame('node:b', $link->target());
     }
 
-    public function testLinkCanUseDomainSpecificRelatorTokens(): void
+    public function testLinkDoesNotOwnSemanticRelatorOrientation(): void
     {
-        $link = new Link('a', 'b', 'custom', 'beside');
+        $link = new Link('a', 'b', 'custom', ['domain' => 'example']);
 
-        $this->assertSame('beside', $link->relator());
+        $this->assertSame('custom', $link->type());
+        $this->assertSame(['domain' => 'example'], $link->metadata());
+        $this->assertArrayNotHasKey('relator', $link->toArray());
     }
 
     public function testLinkRequiresBothEndpointsAndANonEmptyType(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\\InvalidArgumentException::class);
         new Link('', 'target');
     }
 
     public function testLinkSerializesAsItsCanonicalArray(): void
     {
-        $link = new Link('a', 'b', 'depends_on', metadata: ['required' => true]);
+        $link = new Link('a', 'b', 'depends_on', ['required' => true]);
 
         $this->assertSame($link->toArray(), $link->jsonSerialize());
         $this->assertSame($link->toArray(), json_decode(json_encode($link), true));

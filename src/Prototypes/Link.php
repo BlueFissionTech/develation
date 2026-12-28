@@ -1,16 +1,16 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
-use BlueFission\Prototypes\Identity\Handle;
+use BlueFission\\Prototypes\\Identity\\Handle;
 use InvalidArgumentException;
 
 /**
  * A concrete, descriptive connection between two subjects.
  *
- * Link is intentionally independent of graph storage and traversal. Its
- * endpoints may be Handles, identifiers, domain objects, or other opaque
- * references understood by the owning system.
+ * Link is intentionally independent of semantic interpretation, graph
+ * storage, and traversal. Its endpoints may be Handles, identifiers, domain
+ * objects, or other opaque references understood by the owning system.
  */
 final class Link implements Relation
 {
@@ -18,7 +18,6 @@ final class Link implements Relation
         private readonly mixed $source,
         private readonly mixed $target,
         private readonly string $type = 'link',
-        private readonly ?string $relator = null,
         private readonly array $metadata = [],
         private readonly ?Handle $handle = null
     ) {
@@ -33,10 +32,6 @@ final class Link implements Relation
         if (trim($type) === '') {
             throw new InvalidArgumentException('A link requires a non-empty type.');
         }
-
-        if ($relator !== null && trim($relator) === '') {
-            throw new InvalidArgumentException('A link relator must be null or non-empty.');
-        }
     }
 
     public function source(): mixed { return $this->source; }
@@ -44,8 +39,6 @@ final class Link implements Relation
     public function target(): mixed { return $this->target; }
 
     public function type(): string { return $this->type; }
-
-    public function relator(): ?string { return $this->relator; }
 
     public function metadata(): array { return $this->metadata; }
 
@@ -58,7 +51,6 @@ final class Link implements Relation
             'source' => $this->normalize($this->source),
             'target' => $this->normalize($this->target),
             'type' => $this->type,
-            'relator' => $this->relator,
             'metadata' => $this->normalize($this->metadata),
         ], static fn ($value) => $value !== null);
     }
@@ -70,7 +62,7 @@ final class Link implements Relation
 
     private function normalize(mixed $value): mixed
     {
-        if ($value instanceof \JsonSerializable) {
+        if ($value instanceof \\JsonSerializable) {
             return $value->jsonSerialize();
         }
 

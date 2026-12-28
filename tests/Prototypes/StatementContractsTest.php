@@ -1,11 +1,12 @@
 <?php
 
-namespace BlueFission\Tests\Prototypes;
+namespace BlueFission\\Tests\\Prototypes;
 
-use BlueFission\Prototypes\Statement;
-use BlueFission\Semantics\Predicate;
-use BlueFission\Semantics\Relator;
-use PHPUnit\Framework\TestCase;
+use BlueFission\\Prototypes\\Statement;
+use BlueFission\\Semantics\\Modality;
+use BlueFission\\Semantics\\Predicate;
+use BlueFission\\Semantics\\Relator;
+use PHPUnit\\Framework\\TestCase;
 
 final class StatementContractsTest extends TestCase
 {
@@ -71,5 +72,25 @@ final class StatementContractsTest extends TestCase
         $this->assertArrayNotHasKey('behavior', $statement->toArray());
         $this->assertArrayNotHasKey('relationship', $statement->toArray());
         $this->assertArrayNotHasKey('negation', $statement->toArray());
+    }
+
+    public function testUnaryPhenomenaCanBeCompleteWithoutAnObjectTerm(): void
+    {
+        $statement = new Statement([
+            'subject' => 'sensor.temperature',
+            'predicate' => Predicate::OBSERVED,
+            'modality' => Modality::ASSERTION,
+            'context' => ['unit' => 'celsius', 'value' => 21.5],
+        ]);
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertSame(['sensor.temperature'], $statement->entities());
+        $this->assertSame($statement->toArray(), $statement->jsonSerialize());
+    }
+
+    public function testMissingSubjectOrPredicateIsNotComplete(): void
+    {
+        $this->assertFalse((new Statement(['predicate' => 'observed']))->isComplete());
+        $this->assertFalse((new Statement(['subject' => 'sensor']))->isComplete());
     }
 }

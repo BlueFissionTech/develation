@@ -1,23 +1,27 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
 /**
  * Minimal interoperable semantic statement.
  *
- * This is a data contract, not a grammar, parser, evaluator, or execution plan.
- * Values remain opaque so downstream semantic systems can retain richer types.
+ * A Statement describes a claim, observation, expectation, or other
+ * proposition about a subject. It is a data contract, not a grammar, parser,
+ * evaluator, proof system, or execution plan. Values remain opaque so
+ * downstream semantic systems can retain richer domain representations.
  *
- * Predicate and relator are distinct semantic slots. Negation qualifies the
- * statement and never needs to be encoded by inventing a compound predicate.
+ * Predicate names what is being said about the subject. Relator qualifies
+ * the semantic relation between statement terms (for example, in, from, to,
+ * or through); it does not define a structural Link or storage channel.
+ * Modality qualifies the kind or force of the statement.
  */
-class Statement
+class Statement implements \\JsonSerializable
 {
     private array $fields = [];
 
     public function __construct(array $fields = [])
     {
-        // Normalize the earlier Automata field names at the boundary while
+        // Normalize earlier Automata field names at the boundary while
         // keeping the canonical serialized statement vocabulary explicit.
         $aliases = [
             'behavior' => 'predicate',
@@ -41,7 +45,7 @@ class Statement
     public function field(string $name, mixed ...$value): mixed
     {
         if (trim($name) === '') {
-            throw new \InvalidArgumentException('A statement field requires a name.');
+            throw new \\InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;
@@ -99,9 +103,14 @@ class Statement
         ], static fn ($value) => $value !== null));
     }
 
+    /**
+     * A statement is structurally present when it identifies a subject and
+     * predicate. Object terms are optional because many observed or asserted
+     * phenomena are unary; domain-specific validation may impose more.
+     */
     public function isComplete(): bool
     {
-        foreach (['subject', 'predicate', 'object'] as $field) {
+        foreach (['subject', 'predicate'] as $field) {
             $value = $this->field($field);
             if ($value === null || $value === '' || $value === []) {
                 return false;
@@ -111,5 +120,8 @@ class Statement
     }
 
     public function toArray(): array { return $this->fields; }
+
     public function snapshot(): array { return $this->toArray(); }
+
+    public function jsonSerialize(): array { return $this->toArray(); }
 }

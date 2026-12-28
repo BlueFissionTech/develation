@@ -1,27 +1,25 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
 /**
- * Describes a typed connection between two addressable subjects.
+ * Describes a typed connection between two subjects.
  *
- * A Relation records connectivity and orientation; it does not assert that
- * the connection is true, authorize access, or define how it is traversed.
- * Semantic claims belong in Statement.
+ * A Relation records structural connectivity. Its type is a domain-defined
+ * description of that connection, not a semantic relator or a claim about
+ * the connection's truth. Semantic orientation and claims belong in
+ * Statement.
  */
-interface Relation extends \JsonSerializable
+interface Relation extends \\JsonSerializable
 {
-    /** The subject at the originating end of the relation. */
+    /** The subject at the originating end of the connection. */
     public function source(): mixed;
 
-    /** The subject at the receiving end of the relation. */
+    /** The subject at the receiving end of the connection. */
     public function target(): mixed;
 
     /** A domain-defined label describing the kind of connection. */
     public function type(): string;
-
-    /** Optional semantic orientation, such as from, to, in, or through. */
-    public function relator(): ?string;
 
     /** Descriptive information about this particular connection. */
     public function metadata(): array;
