@@ -68,7 +68,7 @@ Prototype-bearing carriers should be able to expose, directly or through
 - `conditions`
 - `causes`
 - `effects`
-- `confidence`
+- `integrity`
 - `history`
 - `summary`
 - `domain`
@@ -79,6 +79,9 @@ Additional metadata may be present for blueprint, artifact, agent, domain, and
 collective-specific concerns.
 
 ## Conditions
+
+Condition `confidence` defaults to `0.0` for callable, array, and shorthand records. It is metadata for a downstream resolution policy, not a measure of predicate truth: `conditionsMet()` evaluates the registered predicate and does not apply a confidence threshold. Prototype `integrity` is a separate intrinsic condition measure and is `null` until assessed.
+
 
 `HasConditions` is intentionally simple. It is meant to support:
 
@@ -247,3 +250,37 @@ directions for System, Services, and Behavioral components. That document
 distinguishes the current library surface from future work so downstream
 integrations can build on these contracts without assuming that planned
 integrations already exist.
+
+## Informative Prototype Forms
+
+- `Signal` is an informative value-bearing capability. Its payload may be any
+  PHP value, including domain objects and statements. Live access preserves
+  type and object identity; `signalSnapshot()` is the explicit portable boundary.
+- `Pulse` is an immediate, stateless `Behavior` prototype that composes
+  `Signal` and `HasRoutines`. It does not imply a scheduler, delivery system,
+  or spatial event.
+- `Phase` is a state-bound `Behavior` prototype that composes
+  `HasRoutines` and the generic `Context` value collection.
+- `Activity` is an action-oriented `Behavior` prototype that composes
+  `HasRoutines` and `Exchange`.
+
+These are sibling prototype forms. They do not replace internal
+`Behavior` / `State` / `Event` / `Action` semantics.
+
+## Context, Statements, And Resolution
+
+`Context` is a named key/value collection with no restrictions on value type
+or interpretation. It can hold state, references, statements, signals, or
+domain-specific material. A phase may carry ambient context; an exchange may
+refer to that same context when a communication operation needs it.
+
+`Statement` is the shared semantic communication structure for claims,
+expectations, observations, and evidence. `Resolution` may express a
+resolved, unresolved, or indeterminate result with optional confidence,
+evidence, uncertainty, reasons, and provenance. These structures do not
+require every operation or object to complete an evidence lifecycle.
+
+An operation may execute, be acknowledged, produce an observed result, and
+then be resolved against its expectations. Each is a distinct stage. Missing
+observation is not evidence of absence; `void` should denote confirmed
+absence, not unknown or inaccessible state.
