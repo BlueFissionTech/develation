@@ -130,7 +130,7 @@ trait HasConditions
             'path' => (string) $condition,
             'expected' => true,
             'operator' => 'requires',
-            'confidence' => 1.0,
+            'confidence' => 0.0,
         ], $meta);
     }
 
