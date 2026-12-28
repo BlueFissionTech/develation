@@ -1,0 +1,141 @@
+<?php
+
+namespace BlueFission\\Tests\\Data\\Executors;
+
+use BlueFission\\Data\\Executors\\FileSystemExecutor;
+use BlueFission\\Data\\Resolvers\\FileSystemResolver;
+use BlueFission\\Prototypes\\Macro;
+use BlueFission\\Prototypes\\Operation;
+use BlueFission\\Prototypes\\ResolutionStatus;
+use BlueFission\\Prototypes\\Statement;
+use PHPUnit\\Framework\\TestCase;
+use SplFileInfo;
+
+final class FileSystemExecutorTest extends TestCase
+{
+    private string $root;
+    private FileSystemExecutor $executor;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'develation-fs-' . bin2hex(random_bytes(6));
+        mkdir($this->root, 0777, true);
+        $this->executor = new FileSystemExecutor($this->root);
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_dir($this->root)) {
+            foreach (new \\FilesystemIterator($this->root) as $entry) {
+                if ($entry->isDir()) {
+                    rmdir($entry->getPathname());
+                } else {
+                    unlink($entry->getPathname());
+                }
+            }
+            rmdir($this->root);
+        }
+    }
+
+    public function testCrudMacrosExecuteAndResolveFilesystemEvidence(): void
+    {
+        $create = new Operation(
+            Macro::crud('create', 'report.txt', ['contents' => 'first']),
+            $this->executor,
+            [$this->executor, 'observe'],
+            new FileSystemResolver()
+        );
+        $create->addExpectation(new Statement([
+            'subject' => 'report.txt',
+            'predicate' => 'contents',
+            'object' => 'first',
+        ]));
+
+        $created = $create->execute();
+        $this->assertSame('create', $created['action']);
+        $this->assertSame(ResolutionStatus::RESOLVED, $create->resolution()?->status());
+        $this->assertSame('first', file_get_contents($this->root . DIRECTORY_SEPARATOR . 'report.txt'));
+
+        $read = new Operation(
+            Macro::crud('read', 'report.txt'),
+            $this->executor,
+            [$this->executor, 'observe'],
+            new FileSystemResolver()
+        );
+        $read->addExpectation(new Statement([
+            'subject' => 'report.txt',
+            'predicate' => 'contents',
+            'object' => 'first',
+        ]));
+        $this->assertSame('first', $read->execute());
+        $this->assertSame(ResolutionStatus::RESOLVED, $read->resolution()?->status());
+
+        $update = new Operation(
+            Macro::crud('update', 'report.txt'),
+            $this->executor,
+            [$this->executor, 'observe'],
+            new FileSystemResolver()
+        );
+        $update->addExpectation(new Statement([
+            'subject' => 'report.txt',
+            'predicate' => 'contents',
+            'object' => 'second',
+        ]));
+        $this->assertSame('second', $update->execute(['contents' => 'second'])['bytes'] === 6
+            ? file_get_contents($this->root . DIRECTORY_SEPARATOR . 'report.txt')
+            : null);
+        $this->assertSame(ResolutionStatus::RESOLVED, $update->resolution()?->status());
+
+        $delete = new Operation(
+            Macro::crud('delete', 'report.txt'),
+            $this->executor,
+            [$this->executor, 'observe'],
+            new FileSystemResolver()
+        );
+        $delete->addExpectation(new Statement([
+            'subject' => 'report.txt',
+            'predicate' => 'exists',
+            'object' => false,
+        ]));
+        $this->assertTrue($delete->execute()['deleted']);
+        $this->assertSame(ResolutionStatus::RESOLVED, $delete->resolution()?->status());
+        $this->assertFileDoesNotExist($this->root . DIRECTORY_SEPARATOR . 'report.txt');
+    }
+
+    public function testFilesystemExecutorAcceptsObjectAwarePathSubjects(): void
+    {
+        $path = $this->root . DIRECTORY_SEPARATOR . 'object.txt';
+        file_put_contents($path, 'object value');
+
+        $macro = (new Macro('filesystem.read'))
+            ->subject(new SplFileInfo($path))
+            ->predicate('read');
+
+        $operation = new Operation($macro, $this->executor);
+        $this->assertSame('object value', $operation->execute());
+    }
+
+    public function testFilesystemExecutorRejectsTargetsOutsideConfiguredRoot(): void
+    {
+        $operation = new Operation(
+            Macro::crud('create', '../outside.txt', ['contents' => 'blocked']),
+            $this->executor
+        );
+
+        $this->expectException(\\RuntimeException::class);
+        $operation->execute();
+    }
+
+    public function testCreateDoesNotOverwriteUnlessExplicitlyRequested(): void
+    {
+        file_put_contents($this->root . DIRECTORY_SEPARATOR . 'existing.txt', 'original');
+
+        $operation = new Operation(
+            Macro::crud('create', 'existing.txt', ['contents' => 'replacement']),
+            $this->executor
+        );
+
+        $this->expectException(\\RuntimeException::class);
+        $operation->execute();
+    }
+}
