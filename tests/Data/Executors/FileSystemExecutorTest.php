@@ -113,6 +113,13 @@ final class FileSystemExecutorTest extends TestCase
 
         $operation = new Operation($macro, $this->executor);
         $this->assertSame('object value', $operation->execute());
+
+        $file = new FileSystem($path);
+        $fileOperation = new Operation(
+            (new Macro('filesystem.read'))->subject($file)->predicate('read'),
+            $this->executor
+        );
+        $this->assertSame('object value', $fileOperation->execute());
     }
 
     public function testFilesystemExecutorRejectsTargetsOutsideConfiguredRoot(): void
