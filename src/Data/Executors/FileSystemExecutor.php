@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Data\\Executors;
+namespace BlueFission\Data\Executors;
 
-use BlueFission\\Prototypes\\Macro;
-use BlueFission\\Prototypes\\Operation;
-use BlueFission\\Prototypes\\Statement;
+use BlueFission\Prototypes\Macro;
+use BlueFission\Prototypes\Operation;
+use BlueFission\Prototypes\Statement;
 use RuntimeException;
 use SplFileInfo;
 
@@ -147,12 +147,12 @@ final class FileSystemExecutor
                 $subject = is_string($name) && $name !== ''
                     ? $base . DIRECTORY_SEPARATOR . $name
                     : $base;
-            } elseif ($subject instanceof \\Stringable) {
+            } elseif ($subject instanceof \Stringable) {
                 $subject = (string) $subject;
             }
         }
 
-        if (!is_string($subject) || trim($subject) === '' || str_contains($subject, "\\0")) {
+        if (!is_string($subject) || trim($subject) === '' || str_contains($subject, "\0")) {
             throw new RuntimeException('Filesystem Macro requires a valid path subject.');
         }
 
@@ -160,8 +160,11 @@ final class FileSystemExecutor
             return $subject;
         }
 
-        $isAbsolute = str_starts_with($subject, DIRECTORY_SEPARATOR)
-            || preg_match('/^[A-Za-z]:[\\\\\\/]/', $subject) === 1;
+        $isDriveAbsolute = strlen($subject) >= 3
+            && ctype_alpha($subject[0])
+            && $subject[1] === ':'
+            && ($subject[2] === '/' || $subject[2] === chr(92));
+        $isAbsolute = str_starts_with($subject, DIRECTORY_SEPARATOR) || $isDriveAbsolute;
 
         if ($isAbsolute) {
             $candidate = $subject;
@@ -218,7 +221,7 @@ final class FileSystemExecutor
         if ((file_exists($path) || is_link($path)) && !$overwrite) {
             throw new RuntimeException('Filesystem target already exists.');
         }
-        if (!is_string($contents) && !is_numeric($contents) && !($contents instanceof \\Stringable)) {
+        if (!is_string($contents) && !is_numeric($contents) && !($contents instanceof \Stringable)) {
             throw new RuntimeException('Filesystem create payload must be string-compatible.');
         }
 
@@ -231,7 +234,7 @@ final class FileSystemExecutor
         if (!is_file($path) || !is_writable($path)) {
             throw new RuntimeException('Filesystem update requires an existing writable file.');
         }
-        if (!is_string($contents) && !is_numeric($contents) && !($contents instanceof \\Stringable)) {
+        if (!is_string($contents) && !is_numeric($contents) && !($contents instanceof \Stringable)) {
             throw new RuntimeException('Filesystem update payload must be string-compatible.');
         }
 
