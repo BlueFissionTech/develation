@@ -212,3 +212,28 @@ Explore whether prototypes and graph structures can standardize parts of StateMa
 - Predicate vocabulary is verbal; relational orientation belongs to Relator.
 - Statement accepts the earlier Automata field names `behavior`, `relationship`, and `negation` at construction and compatibility accessors, while canonical serialization uses `predicate`, `relator`, and `negated`.
 - VOID is a semantic classification only; no Void trait or class is provided.
+
+
+## Operation, Macro, And Evidence Lifecycle
+
+`Macro` remains declarative. Its CRUD factory describes one create, read,
+update, or delete intent without performing I/O or assuming that the intended
+postcondition was achieved.
+
+`Prototypes\\Operation` is the optional execution coordinator. It accepts a
+consumer-supplied executor, an optional observation callback, and an optional
+implementation of the existing `Contracts\\Resolver`. It is not the same
+thing as an internal behavioral `Action`: it coordinates a semantic
+operation lifecycle and does not require a particular dispatch engine.
+
+Execution completion is recorded independently from post-execution work.
+Observation and resolution may be omitted; a resolver may also return
+insufficient or contradictory evidence without changing the fact that the
+executor completed. Operation trace records distinguish execution failure
+from post-execution observation or resolution failure.
+
+The first domain-specific resolver is
+`Data\\Resolvers\\FileSystemResolver`. It compares expected and observed
+Statements but does not perform filesystem inspection. The observer must
+supply evidence appropriate to the access path and its limitations. A failed
+or inaccessible inspection must not be translated into confirmed absence.
