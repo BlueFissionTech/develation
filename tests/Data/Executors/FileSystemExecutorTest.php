@@ -27,7 +27,11 @@ final class FileSystemExecutorTest extends TestCase
     protected function tearDown(): void
     {
         if (is_dir($this->root)) {
-            foreach (new \FilesystemIterator($this->root) as $entry) {
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($this->root, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST
+            );
+            foreach ($iterator as $entry) {
                 if ($entry->isDir()) {
                     rmdir($entry->getPathname());
                 } else {
