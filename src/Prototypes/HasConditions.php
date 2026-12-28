@@ -109,7 +109,7 @@ trait HasConditions
                 'name' => 'condition_' . uniqid(),
                 'resolver' => $condition,
                 'operator' => 'resolver',
-                'confidence' => 1.0,
+                'confidence' => 0.0,
             ], $meta);
         }
 
@@ -119,7 +119,7 @@ trait HasConditions
                 'path' => $condition['path'] ?? $condition['property'] ?? null,
                 'expected' => $condition['expected'] ?? ($condition['value'] ?? true),
                 'operator' => $condition['operator'] ?? 'requires',
-                'confidence' => (float) ($condition['confidence'] ?? 1.0),
+                'confidence' => (float) ($condition['confidence'] ?? 0.0),
             ], $condition, $meta);
         }
 
