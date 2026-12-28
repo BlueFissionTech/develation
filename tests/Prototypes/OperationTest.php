@@ -187,6 +187,12 @@ final class OperationTest extends TestCase
             'path' => 'arguments.payload',
             'operator' => 'truthy',
         ]);
+        $operation->addCondition([
+            'name' => 'actor-required',
+            'path' => 'context.actor',
+            'expected' => 'test',
+            'operator' => 'equals',
+        ]);
 
         $this->assertNull($operation->execute([], ['actor' => 'test']));
         $this->assertSame(Operation::BLOCKED, $operation->status());
