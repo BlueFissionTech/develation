@@ -47,7 +47,7 @@ final class FileSystemExecutor
             $subject = $this->descriptor($macro)['resource'] ?? null;
         }
 
-        $path = $this->resolvePath($subject);
+        $path = $this->resolvePath($subject, $macro->indirectObject());
         $payload = array_key_exists('contents', $arguments)
             ? $arguments['contents']
             : (array_key_exists('data', $arguments)
@@ -139,7 +139,7 @@ final class FileSystemExecutor
         return [];
     }
 
-    private function resolvePath(mixed $subject): string
+    private function resolvePath(mixed $subject, mixed $base = null): string
     {
         if ($subject instanceof SplFileInfo) {
             $subject = $subject->getPathname();
@@ -159,6 +159,16 @@ final class FileSystemExecutor
 
         if (!is_string($subject) || trim($subject) === '' || str_contains($subject, "\0")) {
             throw new RuntimeException('Filesystem Macro requires a valid path subject.');
+        }
+
+        $isSubjectAbsolute = str_starts_with($subject, DIRECTORY_SEPARATOR)
+            || (strlen($subject) >= 3 && ctype_alpha($subject[0])
+                && $subject[1] === ':' && ($subject[2] === '/' || $subject[2] === chr(92)));
+        if (!$isSubjectAbsolute && $base !== null) {
+            $basePath = $this->basePath($base);
+            if ($basePath !== null && $basePath !== '') {
+                $subject = rtrim($basePath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $subject;
+            }
         }
 
         if ($this->root === null) {
@@ -191,6 +201,18 @@ final class FileSystemExecutor
         }
 
         return $parent . DIRECTORY_SEPARATOR . basename($candidate);
+    }
+
+    private function basePath(mixed $base): ?string
+    {
+        if (is_string($base)) return $base;
+        if ($base instanceof SplFileInfo) return $base->getPathname();
+        if (is_object($base) && method_exists($base, 'path')) {
+            $path = $base->path();
+            return is_string($path) ? $path : null;
+        }
+        if ($base instanceof \\Stringable) return (string) $base;
+        return null;
     }
 
     private function isWithinRoot(string $path): bool
