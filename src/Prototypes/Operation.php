@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
-use BlueFission\\Obj;
-use BlueFission\\Prototypes\\Contracts\\Conditional;
-use BlueFission\\Prototypes\\Contracts\\Resolver;
+use BlueFission\Obj;
+use BlueFission\Prototypes\Contracts\Conditional;
+use BlueFission\Prototypes\Contracts\Resolver;
 use DateTimeImmutable;
 use DateTimeInterface;
 use LogicException;
@@ -15,7 +15,7 @@ use Throwable;
  * It qualifies execution, delegates domain work, and may subsequently observe
  * and resolve evidence. These stages remain independently optional.
  */
-final class Operation extends Obj implements Conditional, \\JsonSerializable
+final class Operation extends Obj implements Conditional, \JsonSerializable
 {
     use Proto;
     use HasConditions;
@@ -38,8 +38,8 @@ final class Operation extends Obj implements Conditional, \\JsonSerializable
     private array $trace = [];
     private int $runCount = 0;
 
-    private \\Closure $executor;
-    private ?\\Closure $observer;
+    private \Closure $executor;
+    private ?\Closure $observer;
 
     public function __construct(
         private Macro $macro,
@@ -49,8 +49,8 @@ final class Operation extends Obj implements Conditional, \\JsonSerializable
     ) {
         parent::__construct();
         $this->prototypeBoot('operation');
-        $this->executor = \\Closure::fromCallable($executor);
-        $this->observer = $observer === null ? null : \\Closure::fromCallable($observer);
+        $this->executor = \Closure::fromCallable($executor);
+        $this->observer = $observer === null ? null : \Closure::fromCallable($observer);
     }
 
     public function macro(): Macro { return $this->macro; }
