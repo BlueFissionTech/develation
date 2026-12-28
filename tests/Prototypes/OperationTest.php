@@ -29,7 +29,7 @@ final class OperationTest extends TestCase
         $macro = Macro::crud('read', 'files/report.txt');
         $operation = new Operation(
             $macro,
-            static fn (Macro $macro, array $context): string => 'contents'
+            static fn (Macro $macro, array $arguments, array $context): string => 'contents'
         );
 
         $this->assertSame('contents', $operation->execute());
@@ -82,7 +82,7 @@ final class OperationTest extends TestCase
         );
 
         $operation->addExpectation($expectation);
-        $this->assertSame('contents', $operation->execute(['actor' => 'test']));
+        $this->assertSame('contents', $operation->execute([], ['actor' => 'test']));
 
         $this->assertCount(1, $operation->observations());
         $this->assertSame($expectation, $operation->expectations()[0]);
@@ -133,6 +133,93 @@ final class OperationTest extends TestCase
         $this->assertSame(Operation::EXECUTED, $operation->status());
         $this->assertInstanceOf(\RuntimeException::class, $operation->failure());
         $this->assertSame('post-execution.failed', $operation->trace()[2]['stage']);
+    }
+
+    public function testOperationArgumentsArePerRunAndSeparateFromContext(): void
+    {
+        $macro = (new Macro('write', ['encoding' => 'utf-8']))
+            ->subject('report.txt')
+            ->predicate('write')
+            ->object('default');
+
+        $operation = new Operation(
+            $macro,
+            static fn (Macro $macro, array $arguments, array $context): array => [
+                'arguments' => $arguments,
+                'context' => $context,
+                'subject' => $macro->subject(),
+                'object' => $macro->object(),
+            ]
+        );
+
+        $result = $operation->execute(
+            ['contents' => 'run value'],
+            ['actor' => 'operator']
+        );
+
+        $this->assertSame([
+            'encoding' => 'utf-8',
+            'contents' => 'run value',
+        ], $result['arguments']);
+        $this->assertSame(['actor' => 'operator'], $result['context']);
+        $this->assertSame('report.txt', $result['subject']);
+        $this->assertSame('default', $result['object']);
+        $this->assertSame(['encoding' => 'utf-8', 'contents' => 'run value'], $operation->arguments());
+
+        $second = $operation->execute([], ['actor' => 'second']);
+        $this->assertSame(['encoding' => 'utf-8'], $second['arguments']);
+        $this->assertSame(['actor' => 'second'], $second['context']);
+    }
+
+    public function testUnmetConditionsBlockExecutionAndRemainInspectable(): void
+    {
+        $called = false;
+        $operation = new Operation(
+            new Macro('requires-payload'),
+            static function () use (&$called): string {
+                $called = true;
+                return 'executed';
+            }
+        );
+
+        $operation->addCondition([
+            'name' => 'payload-required',
+            'path' => 'arguments.payload',
+            'operator' => 'truthy',
+        ]);
+
+        $this->assertNull($operation->execute([], ['actor' => 'test']));
+        $this->assertSame(Operation::BLOCKED, $operation->status());
+        $this->assertFalse($called);
+        $this->assertCount(1, $operation->unmet());
+        $this->assertSame('payload-required', $operation->unmet()[0]['name']);
+
+        $this->assertSame('executed', $operation->execute(['payload' => 'present'], ['actor' => 'test']));
+        $this->assertSame(Operation::EXECUTED, $operation->status());
+        $this->assertTrue($called);
+        $this->assertSame([], $operation->unmet());
+    }
+
+    public function testMacroSemanticTermsRetainLiveObjectIdentity(): void
+    {
+        $subject = new \\stdClass();
+        $object = new \\stdClass();
+        $indirect = new \\stdClass();
+
+        $macro = (new Macro('semantic-interaction'))
+            ->subject($subject)
+            ->predicate('transfers')
+            ->relator('through')
+            ->object($object)
+            ->indirectObject($indirect)
+            ->modality('operation');
+
+        $this->assertSame($subject, $macro->subject());
+        $this->assertSame($object, $macro->object());
+        $this->assertSame($indirect, $macro->indirectObject());
+        $this->assertSame('transfers', $macro->predicate());
+        $this->assertSame('through', $macro->relator());
+        $this->assertSame('operation', $macro->modality());
     }
 
     public function testCrudMacroRejectsAnEmptyResource(): void
