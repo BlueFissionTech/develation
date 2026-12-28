@@ -109,7 +109,7 @@ A Lattice may describe relationships between a System and a FileSystem, or betwe
 
 The descriptive prototype traits are deliberately lightweight:
 
-- `Signal`: a captured input or indication.
+- `Signal`: an informative value-bearing capability; its payload may describe an object property, measurement, change, statement, or other domain value. It does not imply an event or delivery.
 - `Trace`: an ordered record of observations or transitions.
 - `Shift`: a change between conditions or positions.
 - `Flow`: movement or transfer with optional endpoints, direction, and rate.
@@ -120,7 +120,9 @@ The descriptive prototype traits are deliberately lightweight:
 - `Load`: demand or burden on a subject or resource.
 - `Strain`: a response or condition under load.
 
-These are data-bearing descriptions, not automatic calculations or behaviors. In particular, `Trace` stores trace entries; it does not promise that a carrier is observable or automatically traced. A future `IsTraceable` contract should only be introduced if a real, reusable capability contract emerges.
+These are data-bearing descriptions and compositional capabilities, not automatic calculations or behaviors. In particular, `Trace` stores trace entries; it does not promise that a carrier is observable or automatically traced. A future `IsTraceable` contract should only be introduced if a real, reusable capability contract emerges.
+
+`Context` is a generic named value collection with no prescribed value schema. `Proto` carriers may compose it as ambient context, and `Phase` carries it directly. `Activity` carries `Exchange`; `Pulse` is an immediate, stateless `Behavior` prototype carrying `Signal`. These three are sibling environmental forms, not aliases for internal `State`, `Event`, and `Action`.
 
 `Event` and `State` remain existing concepts. Histories can later support selections of Phase, Shift, and Moment, but this foundation does not yet define a universal history query language or temporal segmentation policy.
 
@@ -130,7 +132,9 @@ These are data-bearing descriptions, not automatic calculations or behaviors. In
 
 A service or process `Result` ordinarily describes the outcome of an operation. These concepts may be composed, but should not be collapsed or made to inherit from one another without a concrete shared contract. A result may contain a resolution when resolving something was part of the operation; many results will not require one.
 
-Confidence values are finite and bounded between zero and one. Confidence does not itself establish truth, evidence quality, trust, or authorization.
+Resolution confidence is optional and, when supplied, finite and bounded between zero and one. Prototype `integrity` is a separate intrinsic condition measure and remains unassessed (`null`) until explicitly set. Condition-record confidence defaults to zero and does not change boolean predicate evaluation. Confidence does not itself establish truth, evidence quality, trust, or authorization.
+
+An operation may pass through execution, expectation, observation, and resolution without being required to complete every stage. An execution acknowledgment is not necessarily evidence of a postcondition. Missing observation is not evidence of absence; `VOID` represents confirmed absence, not unknown, inaccessible, or unobserved state.
 
 ## Programmatic composition
 
