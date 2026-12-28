@@ -1,0 +1,262 @@
+<?php
+
+namespace BlueFission\\Data\\Executors;
+
+use BlueFission\\Prototypes\\Macro;
+use BlueFission\\Prototypes\\Operation;
+use BlueFission\\Prototypes\\Statement;
+use RuntimeException;
+use SplFileInfo;
+
+/**
+ * Executes filesystem-oriented Macros without making Macro or Operation
+ * dependent on filesystem APIs. A root optionally constrains all targets.
+ */
+final class FileSystemExecutor
+{
+    private ?string $root;
+
+    public function __construct(?string $root = null)
+    {
+        if ($root === null) {
+            $this->root = null;
+            return;
+        }
+
+        $resolved = realpath($root);
+        if ($resolved === false || !is_dir($resolved)) {
+            throw new RuntimeException('Filesystem executor root must be an existing directory.');
+        }
+
+        $this->root = rtrim($resolved, DIRECTORY_SEPARATOR);
+    }
+
+    /**
+     * Callable executor contract:
+     * (Macro $macro, array $arguments, array $context, Operation $operation)
+     */
+    public function __invoke(
+        Macro $macro,
+        array $arguments = [],
+        array $context = [],
+        ?Operation $operation = null
+    ): mixed {
+        $action = $this->action($macro);
+        $subject = $macro->subject();
+
+        if ($subject === null) {
+            $subject = $this->descriptor($macro)['resource'] ?? null;
+        }
+
+        $path = $this->resolvePath($subject);
+        $payload = array_key_exists('contents', $arguments)
+            ? $arguments['contents']
+            : (array_key_exists('data', $arguments)
+                ? $arguments['data']
+                : $macro->object());
+
+        return match ($action) {
+            'read' => $this->read($path),
+            'create' => $this->create($path, $payload, (bool) ($arguments['overwrite'] ?? false)),
+            'update' => $this->update($path, $payload),
+            'delete' => $this->delete($path),
+            default => throw new RuntimeException("Unsupported filesystem macro action: {$action}"),
+        };
+    }
+
+    /**
+     * Optional observer suitable for Operation's observer callback.
+     * It inspects the filesystem independently of the executor's return value.
+     */
+    public function observe(
+        mixed $result,
+        array $arguments,
+        array $context,
+        Operation $operation
+    ): Statement {
+        $macro = $operation->macro();
+        $action = $this->action($macro);
+        $subject = $macro->subject();
+        if ($subject === null) {
+            $subject = $this->descriptor($macro)['resource'] ?? null;
+        }
+        $path = $this->resolvePath($subject);
+
+        if ($action === 'delete') {
+            $parent = dirname($path);
+            if (!is_dir($parent) || !is_readable($parent)) {
+                throw new RuntimeException('Cannot establish file absence because the parent directory is not readable.');
+            }
+
+            return new Statement([
+                'subject' => $subject,
+                'predicate' => 'exists',
+                'object' => file_exists($path) || is_link($path),
+                'modality' => 'assertion',
+            ]);
+        }
+
+        if (!is_file($path) || !is_readable($path)) {
+            throw new RuntimeException('Filesystem target is not readable for observation.');
+        }
+
+        $contents = file_get_contents($path);
+        if ($contents === false) {
+            throw new RuntimeException('Filesystem target could not be observed.');
+        }
+
+        return new Statement([
+            'subject' => $subject,
+            'predicate' => 'contents',
+            'object' => $contents,
+            'modality' => 'assertion',
+        ]);
+    }
+
+    private function action(Macro $macro): string
+    {
+        $predicate = $macro->predicate();
+        if (is_string($predicate) && $predicate !== '') {
+            return strtolower($predicate);
+        }
+
+        $action = $this->descriptor($macro)['action'] ?? null;
+        return is_string($action) ? strtolower($action) : '';
+    }
+
+    private function descriptor(Macro $macro): array
+    {
+        foreach ($macro->operations() as $operation) {
+            if (is_array($operation)) {
+                return $operation;
+            }
+        }
+        return [];
+    }
+
+    private function resolvePath(mixed $subject): string
+    {
+        if ($subject instanceof SplFileInfo) {
+            $subject = $subject->getPathname();
+        } elseif (is_object($subject)) {
+            if (method_exists($subject, 'getPathname')) {
+                $subject = $subject->getPathname();
+            } elseif (method_exists($subject, 'path')) {
+                $base = $subject->path();
+                $name = $subject->filename ?? null;
+                $subject = is_string($name) && $name !== ''
+                    ? $base . DIRECTORY_SEPARATOR . $name
+                    : $base;
+            } elseif ($subject instanceof \\Stringable) {
+                $subject = (string) $subject;
+            }
+        }
+
+        if (!is_string($subject) || trim($subject) === '' || str_contains($subject, "\\0")) {
+            throw new RuntimeException('Filesystem Macro requires a valid path subject.');
+        }
+
+        if ($this->root === null) {
+            return $subject;
+        }
+
+        $isAbsolute = str_starts_with($subject, DIRECTORY_SEPARATOR)
+            || preg_match('/^[A-Za-z]:[\\\\\\/]/', $subject) === 1;
+
+        if ($isAbsolute) {
+            $candidate = $subject;
+        } else {
+            $candidate = $this->root . DIRECTORY_SEPARATOR . $subject;
+        }
+
+        $parent = realpath(dirname($candidate));
+        if ($parent === false || !$this->isWithinRoot($parent)) {
+            throw new RuntimeException('Filesystem target is outside the configured root or its parent does not exist.');
+        }
+
+        if (file_exists($candidate) || is_link($candidate)) {
+            $resolved = realpath($candidate);
+            if ($resolved === false || !$this->isWithinRoot($resolved)) {
+                throw new RuntimeException('Filesystem target resolves outside the configured root.');
+            }
+            return $resolved;
+        }
+
+        return $parent . DIRECTORY_SEPARATOR . basename($candidate);
+    }
+
+    private function isWithinRoot(string $path): bool
+    {
+        if ($this->root === null) return true;
+        $root = rtrim($this->root, DIRECTORY_SEPARATOR);
+        $path = rtrim($path, DIRECTORY_SEPARATOR);
+
+        return $path === $root
+            || str_starts_with($path, $root . DIRECTORY_SEPARATOR);
+    }
+
+    private function read(string $path): string
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            throw new RuntimeException('Filesystem target does not exist as a readable file.');
+        }
+
+        $contents = file_get_contents($path);
+        if ($contents === false) {
+            throw new RuntimeException('Filesystem read failed.');
+        }
+
+        return $contents;
+    }
+
+    private function create(string $path, mixed $contents, bool $overwrite): array
+    {
+        $parent = dirname($path);
+        if (!is_dir($parent) || !is_writable($parent)) {
+            throw new RuntimeException('Filesystem parent directory is not writable.');
+        }
+        if ((file_exists($path) || is_link($path)) && !$overwrite) {
+            throw new RuntimeException('Filesystem target already exists.');
+        }
+        if (!is_string($contents) && !is_numeric($contents) && !($contents instanceof \\Stringable)) {
+            throw new RuntimeException('Filesystem create payload must be string-compatible.');
+        }
+
+        $flags = LOCK_EX | ($overwrite ? 0 : FILE_EXCL);
+        $bytes = file_put_contents($path, (string) $contents, $flags);
+        if ($bytes === false) {
+            throw new RuntimeException('Filesystem create failed.');
+        }
+
+        return ['action' => 'create', 'path' => $path, 'bytes' => $bytes];
+    }
+
+    private function update(string $path, mixed $contents): array
+    {
+        if (!is_file($path) || !is_writable($path)) {
+            throw new RuntimeException('Filesystem update requires an existing writable file.');
+        }
+        if (!is_string($contents) && !is_numeric($contents) && !($contents instanceof \\Stringable)) {
+            throw new RuntimeException('Filesystem update payload must be string-compatible.');
+        }
+
+        $bytes = file_put_contents($path, (string) $contents, LOCK_EX);
+        if ($bytes === false) {
+            throw new RuntimeException('Filesystem update failed.');
+        }
+
+        return ['action' => 'update', 'path' => $path, 'bytes' => $bytes];
+    }
+
+    private function delete(string $path): array
+    {
+        if (!is_file($path) || !is_writable($path)) {
+            throw new RuntimeException('Filesystem delete requires an existing writable file.');
+        }
+        if (!unlink($path)) {
+            throw new RuntimeException('Filesystem delete failed.');
+        }
+
+        return ['action' => 'delete', 'path' => $path, 'deleted' => true];
+    }
+}
