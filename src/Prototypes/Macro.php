@@ -27,6 +27,33 @@ final class Macro implements \JsonSerializable
         }
     }
 
+    /**
+     * Create a declarative CRUD macro for one resource operation.
+     *
+     * The macro describes intent only. It does not perform storage access,
+     * infer postconditions, or verify the result.
+     */
+    public static function crud(string $action, string $resource, array $parameters = []): static
+    {
+        $action = strtolower(trim($action));
+        if (!in_array($action, ['create', 'read', 'update', 'delete'], true)) {
+            throw new \\InvalidArgumentException('CRUD action must be create, read, update, or delete.');
+        }
+        if (trim($resource) === '') {
+            throw new \\InvalidArgumentException('A CRUD macro requires a resource identifier.');
+        }
+
+        return new static(
+            'crud.' . $action,
+            $parameters,
+            [],
+            [[
+                'action' => $action,
+                'resource' => $resource,
+            ]]
+        );
+    }
+
     public function name(?string $name = null): string|static
     {
         if ($name === null) return $this->name;
