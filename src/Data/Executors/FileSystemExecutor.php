@@ -3,7 +3,6 @@
 namespace BlueFission\Data\Executors;
 
 use BlueFission\Prototypes\Macro;
-use BlueFission\Prototypes\Operation;
 use BlueFission\Prototypes\Statement;
 use RuntimeException;
 use SplFileInfo;
@@ -33,7 +32,7 @@ final class FileSystemExecutor
 
     /**
      * Callable executor contract:
-     * (Macro $macro, array $arguments, array $context, Operation $operation)
+     * (Macro $macro, array $arguments, array $context, mixed $operation)
      */
     public function __invoke(
         Macro $macro,
