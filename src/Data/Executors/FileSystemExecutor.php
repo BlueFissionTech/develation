@@ -39,7 +39,7 @@ final class FileSystemExecutor
         Macro $macro,
         array $arguments = [],
         array $context = [],
-        ?Operation $operation = null
+        mixed $operation = null
     ): mixed {
         $action = $this->action($macro);
         $subject = $macro->subject();
@@ -72,9 +72,15 @@ final class FileSystemExecutor
         mixed $result,
         array $arguments,
         array $context,
-        Operation $operation
+        mixed $operation
     ): Statement {
+        if (!is_object($operation) || !method_exists($operation, 'macro')) {
+            throw new RuntimeException('Filesystem observation requires an operation-like carrier.');
+        }
         $macro = $operation->macro();
+        if (!$macro instanceof Macro) {
+            throw new RuntimeException('Filesystem observation requires a Macro-bearing operation.');
+        }
         $action = $this->action($macro);
         $subject = $macro->subject();
         if ($subject === null) {
