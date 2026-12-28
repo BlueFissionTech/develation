@@ -31,6 +31,16 @@ class Pulse extends Behavior
         $this->compositionMode($compositionMode);
     }
 
+    public function source(mixed ...$source): mixed
+    {
+        return $source === [] ? $this->signalSource() : $this->signalSource($source[0]);
+    }
+
+    public function pulseSource(mixed ...$source): mixed
+    {
+        return $this->source(...$source);
+    }
+
     public function lane(?string $lane = null): string|static|null
     {
         if (func_num_args() === 0) return $this->_lane;
@@ -76,4 +86,5 @@ class Pulse extends Behavior
             'delay' => $this->_delay,
             'behaviors' => $members,
         ];
-    }}
+    }
+}
