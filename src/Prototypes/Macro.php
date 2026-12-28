@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
 /**
  * Macro is a declarative composition of semantic terms, parameters, and
  * operations. It describes an interaction without interpreting or executing it.
  */
-final class Macro implements \\JsonSerializable
+final class Macro implements \JsonSerializable
 {
     private array $terms = [];
 
@@ -22,7 +22,7 @@ final class Macro implements \\JsonSerializable
         array $terms = []
     ) {
         if (trim($name) === '') {
-            throw new \\InvalidArgumentException('A macro requires a non-empty name.');
+            throw new \InvalidArgumentException('A macro requires a non-empty name.');
         }
 
         foreach (['subject', 'predicate', 'relator', 'object', 'indirect_object', 'modality'] as $term) {
@@ -40,10 +40,10 @@ final class Macro implements \\JsonSerializable
     {
         $action = strtolower(trim($action));
         if (!in_array($action, ['create', 'read', 'update', 'delete'], true)) {
-            throw new \\InvalidArgumentException('CRUD action must be create, read, update, or delete.');
+            throw new \InvalidArgumentException('CRUD action must be create, read, update, or delete.');
         }
         if (trim($resource) === '') {
-            throw new \\InvalidArgumentException('A CRUD macro requires a resource identifier.');
+            throw new \InvalidArgumentException('A CRUD macro requires a resource identifier.');
         }
 
         $macro = new static(
@@ -66,7 +66,7 @@ final class Macro implements \\JsonSerializable
     public function name(?string $name = null): string|static
     {
         if ($name === null) return $this->name;
-        if (trim($name) === '') throw new \\InvalidArgumentException('A macro requires a non-empty name.');
+        if (trim($name) === '') throw new \InvalidArgumentException('A macro requires a non-empty name.');
         $this->name = trim($name);
         return $this;
     }
@@ -95,7 +95,7 @@ final class Macro implements \\JsonSerializable
     public function term(string $name, mixed ...$value): mixed
     {
         if (!in_array($name, ['subject', 'predicate', 'relator', 'object', 'indirect_object', 'modality'], true)) {
-            throw new \\InvalidArgumentException("Unsupported macro semantic term: {$name}");
+            throw new \InvalidArgumentException("Unsupported macro semantic term: {$name}");
         }
         if ($value === []) return $this->terms[$name] ?? null;
         $this->terms[$name] = $value[0];
