@@ -1,8 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes;
-
-use BlueFission\\Arr;
+namespace BlueFission\Prototypes;
 
 /**
  * Signal
@@ -70,7 +68,7 @@ trait Signal
 
     protected function signalSnapshotValue(mixed $value): mixed
     {
-        if ($value instanceof \\JsonSerializable) return $value->jsonSerialize();
+        if ($value instanceof \JsonSerializable) return $value->jsonSerialize();
         if (is_array($value)) {
             $snapshot = [];
             foreach ($value as $key => $item) $snapshot[$key] = $this->signalSnapshotValue($item);
