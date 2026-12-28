@@ -113,6 +113,34 @@ final class OperationTest extends TestCase
         $this->assertSame('execution.failed', $operation->trace()[1]['stage']);
     }
 
+    public function testObservationFailureDoesNotRewriteSuccessfulExecutionAsFailure(): void
+    {
+        $operation = new Operation(
+            Macro::crud('read', 'files/report.txt'),
+            static fn (): string => 'contents',
+            static function (): never {
+                throw new \\RuntimeException('inspection unavailable');
+            }
+        );
+
+        try {
+            $operation->execute();
+            $this->fail('Expected observation to throw.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertSame('inspection unavailable', $exception->getMessage());
+        }
+
+        $this->assertSame(Operation::EXECUTED, $operation->status());
+        $this->assertInstanceOf(\\RuntimeException::class, $operation->failure());
+        $this->assertSame('post-execution.failed', $operation->trace()[2]['stage']);
+    }
+
+    public function testCrudMacroRejectsAnEmptyResource(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+        Macro::crud('delete', ' ');
+    }
+
     public function testCrudMacroRejectsUnsupportedActionsAndEmptyResources(): void
     {
         $this->expectException(\InvalidArgumentException::class);
