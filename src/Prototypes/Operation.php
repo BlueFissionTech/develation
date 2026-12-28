@@ -31,6 +31,7 @@ final class Operation implements \JsonSerializable
     private ?Throwable $failure = null;
     private array $expectations = [];
     private array $observations = [];
+    private array $pendingObservations = [];
     private ?Resolution $resolution = null;
     private array $trace = [];
     private int $runCount = 0;
@@ -102,7 +103,7 @@ final class Operation implements \JsonSerializable
 
     public function addObservation(Statement $statement): static
     {
-        $this->observations[] = $statement;
+        $this->pendingObservations[] = $statement;
         return $this;
     }
 
@@ -120,6 +121,8 @@ final class Operation implements \JsonSerializable
         $this->result = null;
         $this->failure = null;
         $this->resolution = null;
+        $this->observations = $this->pendingObservations;
+        $this->pendingObservations = [];
         $this->runCount++;
 
         $this->record('execution.started', ['run' => $this->runCount]);
@@ -127,7 +130,7 @@ final class Operation implements \JsonSerializable
         try {
             $this->result = ($this->executor)($this->macro, $context, $this);
             $this->status = self::EXECUTED;
-            $this->record('execution.completed', ['result' => $this->result]);
+            $this->record('execution.completed', ['result_type' => get_debug_type($this->result)]);
 
             if ($this->observer !== null) {
                 $observed = ($this->observer)($this->result, $context, $this);
@@ -146,7 +149,7 @@ final class Operation implements \JsonSerializable
                     'expectations' => $this->expectations,
                     'observations' => $this->observations,
                 ], $context);
-                $this->record('resolution.completed', ['resolution' => $this->resolution]);
+                $this->record('resolution.completed', ['resolution' => $this->resolution->snapshot()]);
             }
 
             return $this->result;
@@ -155,8 +158,9 @@ final class Operation implements \JsonSerializable
             if ($this->status === self::RUNNING) {
                 $this->status = self::FAILED;
             }
-            $this->record('operation.failed', [
-                'stage' => $this->status === self::EXECUTED ? 'post-execution' : 'execution',
+            $stage = $this->status === self::EXECUTED ? 'post-execution' : 'execution';
+            $this->record($stage . '.failed', [
+                'stage' => $stage,
                 'exception' => $exception::class,
                 'message' => $exception->getMessage(),
             ]);
