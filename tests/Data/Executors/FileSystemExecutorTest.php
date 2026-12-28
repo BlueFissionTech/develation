@@ -1,14 +1,14 @@
 <?php
 
-namespace BlueFission\\Tests\\Data\\Executors;
+namespace BlueFission\Tests\Data\Executors;
 
-use BlueFission\\Data\\Executors\\FileSystemExecutor;
-use BlueFission\\Data\\Resolvers\\FileSystemResolver;
-use BlueFission\\Prototypes\\Macro;
-use BlueFission\\Prototypes\\Operation;
-use BlueFission\\Prototypes\\ResolutionStatus;
-use BlueFission\\Prototypes\\Statement;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Data\Executors\FileSystemExecutor;
+use BlueFission\Data\Resolvers\FileSystemResolver;
+use BlueFission\Prototypes\Macro;
+use BlueFission\Prototypes\Operation;
+use BlueFission\Prototypes\ResolutionStatus;
+use BlueFission\Prototypes\Statement;
+use PHPUnit\Framework\TestCase;
 use SplFileInfo;
 
 final class FileSystemExecutorTest extends TestCase
@@ -26,7 +26,7 @@ final class FileSystemExecutorTest extends TestCase
     protected function tearDown(): void
     {
         if (is_dir($this->root)) {
-            foreach (new \\FilesystemIterator($this->root) as $entry) {
+            foreach (new \FilesystemIterator($this->root) as $entry) {
                 if ($entry->isDir()) {
                     rmdir($entry->getPathname());
                 } else {
@@ -122,7 +122,7 @@ final class FileSystemExecutorTest extends TestCase
             $this->executor
         );
 
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $operation->execute();
     }
 
@@ -135,7 +135,7 @@ final class FileSystemExecutorTest extends TestCase
             $this->executor
         );
 
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $operation->execute();
     }
 }
