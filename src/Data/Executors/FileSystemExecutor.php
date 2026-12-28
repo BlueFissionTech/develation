@@ -211,7 +211,7 @@ final class FileSystemExecutor
             $path = $base->path();
             return is_string($path) ? $path : null;
         }
-        if ($base instanceof \\Stringable) return (string) $base;
+        if ($base instanceof \Stringable) return (string) $base;
         return null;
     }
 
