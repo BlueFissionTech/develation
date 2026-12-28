@@ -298,7 +298,7 @@ trait Proto
         }
 
         if ($integrity !== null && (!is_finite($integrity) || $integrity < 0.0 || $integrity > 1.0)) {
-            throw new \\InvalidArgumentException('Prototype integrity must be finite and between 0 and 1.');
+            throw new \InvalidArgumentException('Prototype integrity must be finite and between 0 and 1.');
         }
 
         return $this->prototypeSet('integrity', $integrity, 'prototypes.proto.integrity_changed');
