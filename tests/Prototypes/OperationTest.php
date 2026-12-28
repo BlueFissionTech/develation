@@ -202,9 +202,9 @@ final class OperationTest extends TestCase
 
     public function testMacroSemanticTermsRetainLiveObjectIdentity(): void
     {
-        $subject = new \\stdClass();
-        $object = new \\stdClass();
-        $indirect = new \\stdClass();
+        $subject = new \stdClass();
+        $object = new \stdClass();
+        $indirect = new \stdClass();
 
         $macro = (new Macro('semantic-interaction'))
             ->subject($subject)
