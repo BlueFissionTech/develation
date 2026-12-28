@@ -85,7 +85,7 @@ final class FileSystemExecutor
         if ($subject === null) {
             $subject = $this->descriptor($macro)['resource'] ?? null;
         }
-        $path = $this->resolvePath($subject);
+        $path = $this->resolvePath($subject, $macro->indirectObject());
 
         if ($action === 'delete') {
             $parent = dirname($path);
