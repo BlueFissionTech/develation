@@ -29,7 +29,7 @@ final class PrototypeSubstrateTest extends TestCase
             ->addTrait('animal')
             ->property('color', 'brown')
             ->measure('speed', 4)
-            ->confidence(0.75)
+            ->integrity(0.75)
             ->record('observed', ['by' => 'camera']);
 
         $snapshot = $object->snapshot();
@@ -39,6 +39,7 @@ final class PrototypeSubstrateTest extends TestCase
         $this->assertSame('entity', $snapshot['kind']);
         $this->assertSame('brown', $snapshot['properties']['color']);
         $this->assertSame(4, $snapshot['measures']['speed']);
+        $this->assertSame(0.75, $snapshot['integrity']);
         $this->assertCount(1, $snapshot['history']);
     }
 
