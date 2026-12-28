@@ -37,10 +37,10 @@ final class Macro implements \JsonSerializable
     {
         $action = strtolower(trim($action));
         if (!in_array($action, ['create', 'read', 'update', 'delete'], true)) {
-            throw new \\InvalidArgumentException('CRUD action must be create, read, update, or delete.');
+            throw new \InvalidArgumentException('CRUD action must be create, read, update, or delete.');
         }
         if (trim($resource) === '') {
-            throw new \\InvalidArgumentException('A CRUD macro requires a resource identifier.');
+            throw new \InvalidArgumentException('A CRUD macro requires a resource identifier.');
         }
 
         return new static(
