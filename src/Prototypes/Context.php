@@ -13,7 +13,7 @@ trait Context
 {
     protected array $_contextValues = [];
 
-    public function context(?array $context = null): array|static
+    public function contextData(?array $context = null): array|static
     {
         if ($context === null) return $this->_contextValues;
         $this->_contextValues = $context;
