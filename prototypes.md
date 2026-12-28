@@ -30,6 +30,8 @@ of signatures, metadata contracts, hooks, and event surfaces.
 - `Domain`
 - `Collective`
 - `HasConditions`
+- `Signal`
+- `Context`
 - `IsCausal`
 - `HasCollectives`
 
@@ -252,6 +254,8 @@ integrations can build on these contracts without assuming that planned
 integrations already exist.
 
 ## Informative Prototype Forms
+
+The concrete environmental routine forms are `Phase`, `Pulse`, and `Activity`.
 
 - `Signal` is an informative value-bearing capability. Its payload may be any
   PHP value, including domain objects and statements. Live access preserves
