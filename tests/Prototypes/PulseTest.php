@@ -42,6 +42,6 @@ final class PulseTest extends TestCase
         $pulse->addBehavior(new Behavior('refresh'));
 
         $this->assertSame(1, $pulse->behaviorCount());
-        $this->assertSame('refresh', $pulse->pulseSnapshot()['behaviors'][0]['name']);
+        $this->assertSame('refresh', reset($pulse->pulseSnapshot()['behaviors'])['name']);
     }
 }

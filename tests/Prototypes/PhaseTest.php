@@ -23,7 +23,7 @@ final class PhaseTest extends TestCase
 
     public function testPhaseCarriesGenericContextValuesWithoutNormalizingLiveObjects(): void
     {
-        $value = new \\stdClass();
+        $value = new \stdClass();
         $value->color = 'blue';
         $phase = new Phase('observe', State::RUNNING);
 

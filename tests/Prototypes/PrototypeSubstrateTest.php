@@ -53,7 +53,7 @@ final class PrototypeSubstrateTest extends TestCase
         $object->integrity(0.65);
         $this->assertSame(0.65, $object->snapshot()['integrity']);
 
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $object->integrity(1.5);
     }
 
