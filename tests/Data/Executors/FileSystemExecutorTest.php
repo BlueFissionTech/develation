@@ -3,6 +3,7 @@
 namespace BlueFission\Tests\Data\Executors;
 
 use BlueFission\Data\Executors\FileSystemExecutor;
+use BlueFission\Data\FileSystem;
 use BlueFission\Data\Resolvers\FileSystemResolver;
 use BlueFission\Prototypes\Macro;
 use BlueFission\Prototypes\Operation;
