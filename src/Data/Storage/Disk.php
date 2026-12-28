@@ -37,6 +37,8 @@ class Disk extends Storage implements IData, IMountable
 	private bool $_sourceWriteConfirmed = false;
 	private ?object $_observedReadSource = null;
 	private bool $_sourceReadConfirmed = false;
+	private ?object $_observedDeleteSource = null;
+	private bool $_sourceDeleteConfirmed = false;
 
 	public function contents($data = null): mixed
 	{
@@ -221,7 +223,28 @@ class Disk extends Storage implements IData, IMountable
 			return;
 		}
 
+		if ($this->_observedDeleteSource !== $source) {
+			$source->when(Event::DELETED, function (): void {
+				$this->_sourceDeleteConfirmed = true;
+			});
+			$this->_observedDeleteSource = $source;
+		}
+
+		$this->_sourceDeleteConfirmed = false;
 		$source->delete();
+
+		// A delete acknowledgement is not enough: verify the target is absent.
+		if (!$this->_sourceDeleteConfirmed || $source->exists()) {
+			$this->status(self::STATUS_FAILED);
+			$this->perform(
+				[Event::ACTION_FAILED, Event::FAILURE],
+				new Meta(when: Action::DELETE, info: 'Disk source did not confirm deletion and absence.')
+			);
+			return;
+		}
+
+		$this->status(self::STATUS_SUCCESS);
+		$this->perform(Event::SUCCESS, new Meta(when: Action::DELETE, info: 'Disk source deletion verified.'));
 	}
 
 		/**
