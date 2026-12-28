@@ -24,12 +24,13 @@ final class PulseTest extends TestCase
 
         $pulse = new Pulse('object.color');
         $pulse->signalPayload($payload)
-            ->signalSource($payload)
+            ->source($payload)
             ->signalChannel('appearance')
             ->signalStrength(0.8);
 
         $this->assertSame($payload, $pulse->signalPayload());
         $this->assertSame($payload, $pulse->signalSource());
+        $this->assertSame($payload, $pulse->source());
         $this->assertSame($payload, $pulse->pulseSnapshot()['signal']['payload']);
         $this->assertSame('appearance', $pulse->signalChannel());
         $this->assertSame(0.8, $pulse->signalStrength());
