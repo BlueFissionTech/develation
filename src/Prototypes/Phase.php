@@ -15,6 +15,7 @@ use BlueFission\Behavioral\Behaviors\State;
 class Phase extends Behavior
 {
     use HasRoutines;
+    use Context;
 
     protected State $_state;
 
@@ -68,6 +69,7 @@ class Phase extends Behavior
             'passive' => $this->is_passive(),
             'persistent' => $this->is_persistent(),
             'state' => $this->_state->name(),
+            'context' => $this->contextSnapshot(),
             'composition_mode' => $this->compositionMode(),
             'behaviors' => $members,
         ];
