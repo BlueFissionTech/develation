@@ -43,6 +43,32 @@ final class PrototypeSubstrateTest extends TestCase
         $this->assertCount(1, $snapshot['history']);
     }
 
+    public function testPrototypeIntegrityIsUnassessedUntilExplicitlySet(): void
+    {
+        $object = new PrototypeFixture();
+
+        $this->assertNull($object->integrity());
+        $this->assertNull($object->snapshot()['integrity']);
+
+        $object->integrity(0.65);
+        $this->assertSame(0.65, $object->snapshot()['integrity']);
+
+        $this->expectException(\\InvalidArgumentException::class);
+        $object->integrity(1.5);
+    }
+
+    public function testConditionConfidenceDefaultsToZeroWithoutChangingPredicateEvaluation(): void
+    {
+        $object = new ConditionalEntityFixture();
+        $object->property('ready', true)
+            ->addCondition('ready')
+            ->addCondition(['name' => 'available', 'path' => 'ready'])
+            ->addCondition(static fn () => true);
+
+        $this->assertSame([0.0, 0.0, 0.0], array_column($object->conditions(), 'confidence'));
+        $this->assertTrue($object->conditionsMet());
+    }
+
     public function testBlueprintArtifactEntityAndAgentExposeDistinctMetadata(): void
     {
         $blueprint = new BlueprintFixture();
