@@ -143,15 +143,15 @@ final class FileSystemResolverTest extends TestCase
             $operation = new Operation(
                 Macro::crud('delete', $path),
                 static fn (Macro $macro): bool => unlink($macro->operations()[0]['resource']),
-                static function () use ($path, $directory): Statement {
-                    $confirmedAbsent = is_dir($directory)
-                        && is_readable($directory)
-                        && !file_exists($path);
+                static function () use ($path, $directory): ?Statement {
+                    if (!is_dir($directory) || !is_readable($directory)) {
+                        return null;
+                    }
 
                     return new Statement([
                         'subject' => $path,
                         'predicate' => 'exists',
-                        'object' => !$confirmedAbsent,
+                        'object' => file_exists($path),
                         'modality' => 'assertion',
                     ]);
                 },
