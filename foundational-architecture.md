@@ -237,3 +237,14 @@ The first domain-specific resolver is
 Statements but does not perform filesystem inspection. The observer must
 supply evidence appropriate to the access path and its limitations. A failed
 or inaccessible inspection must not be translated into confirmed absence.
+
+
+### Semantic binding and execution arguments
+
+`Macro` exposes the common Statement terms directly: subject, predicate, relator, object, indirect object, and modality. These terms may retain live objects or values; the Macro declares their semantic roles without prescribing how an executor interprets them. Macro parameters/arguments are reusable defaults, while each `Operation::execute($arguments, $context)` call supplies run-specific overrides and a separate ambient context. Effective arguments are merged for that run only and are not written back into the Macro.
+
+The executor receives the Macro, effective arguments, ambient context, and Operation. The optional observer receives the result plus the same run arguments and context. This creates a common signature across domain executors without forcing those executors to share domain implementation.
+
+Operation composes `HasConditions` and implements `Contracts\\Conditional`. Conditions qualify execution before the executor is called. Paths under `arguments.*` and `context.*` address those scopes independently. Unmet conditions produce a `blocked` status and remain inspectable; the executor is not invoked. This is distinct from an execution failure.
+
+`Data\\Executors\\FileSystemExecutor` is the first domain executor. It interprets CRUD predicates and path subjects, accepts string or path-object subjects, and optionally confines resolution to a configured root. Its `observe()` method can be supplied as the Operation observer. `Data\\Resolvers\\FileSystemResolver` remains separate: it compares explicit Statements and does not perform filesystem I/O. This separation keeps semantic declaration, run binding, domain execution, observation, and resolution independently replaceable.
