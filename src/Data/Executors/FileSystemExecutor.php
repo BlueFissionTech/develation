@@ -182,7 +182,7 @@ final class FileSystemExecutor
             if ($resolved === false || !$this->isWithinRoot($resolved)) {
                 throw new RuntimeException('Filesystem target resolves outside the configured root.');
             }
-            return $resolved;
+            return $parent . DIRECTORY_SEPARATOR . basename($candidate);
         }
 
         return $parent . DIRECTORY_SEPARATOR . basename($candidate);
