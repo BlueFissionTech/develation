@@ -110,7 +110,7 @@ final class OperationTest extends TestCase
 
         $this->assertSame(Operation::FAILED, $operation->status());
         $this->assertInstanceOf(\RuntimeException::class, $operation->failure());
-        $this->assertSame('operation.failed', $operation->trace()[1]['stage']);
+        $this->assertSame('execution.failed', $operation->trace()[1]['stage']);
     }
 
     public function testCrudMacroRejectsUnsupportedActionsAndEmptyResources(): void
