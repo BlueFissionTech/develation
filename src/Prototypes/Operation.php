@@ -5,7 +5,6 @@ namespace BlueFission\Prototypes;
 use BlueFission\Prototypes\Contracts\Resolver;
 use DateTimeImmutable;
 use DateTimeInterface;
-use InvalidArgumentException;
 use LogicException;
 use Throwable;
 
@@ -121,7 +120,6 @@ final class Operation implements \JsonSerializable
         $this->result = null;
         $this->failure = null;
         $this->resolution = null;
-        $this->observations = [];
         $this->runCount++;
 
         $this->record('execution.started', ['run' => $this->runCount]);
