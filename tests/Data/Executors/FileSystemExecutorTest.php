@@ -123,6 +123,25 @@ final class FileSystemExecutorTest extends TestCase
         $this->assertSame('object value', $fileOperation->execute());
     }
 
+
+    public function testIndirectObjectCanSupplyTheFilesystemBaseLocation(): void
+    {
+        $directory = $this->root . DIRECTORY_SEPARATOR . 'subdir';
+        mkdir($directory);
+
+        $macro = (new Macro('filesystem.create'))
+            ->subject('nested.txt')
+            ->predicate('create')
+            ->object('nested data')
+            ->indirectObject('subdir');
+
+        $operation = new Operation($macro, $this->executor);
+        $result = $operation->execute();
+
+        $this->assertSame('create', $result['action']);
+        $this->assertSame('nested data', file_get_contents($directory . DIRECTORY_SEPARATOR . 'nested.txt'));
+    }
+
     public function testFilesystemExecutorRejectsTargetsOutsideConfiguredRoot(): void
     {
         $operation = new Operation(
