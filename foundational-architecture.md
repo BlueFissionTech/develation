@@ -258,8 +258,10 @@ array of Statements, or null.
 Operation's status describes execution only: `ready`, `blocked`, `running`,
 `executed`, or `failed`. It does not encode observation or resolution
 quality. A successful executor return marks the operation `executed`,
-including when the returned value is null or false. An exception from the
-executor marks it `failed` and is rethrown. An observer or resolver exception
+including when the returned value is null or false. An exception during
+condition qualification or executor invocation marks the run `failed`; the
+trace distinguishes `qualification.failed` from `execution.failed`. Both are
+re-thrown. An observer or resolver exception
 is also rethrown, but the status remains `executed`; the trace identifies the
 specific failed stage.
 
