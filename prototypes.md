@@ -301,28 +301,56 @@ executor is optional at construction time and may be assigned later; attempting
 to execute without one raises a configuration error rather than pretending the
 operation ran.
 
-A small `Contracts\\Executor` interface provides a suggested object convention
-with an `execute(Macro, arguments, context, Operation)` method. It is not a
-requirement: Operation accepts any PHP callable, including invokable objects,
-closures, callable arrays, and `BlueFission\\Func`. Objects implementing the
-contract are dispatched through `execute()`; other callables are invoked
-directly. This keeps the low-level boundary permissive while giving downstream
-libraries a discoverable convention. The optional observer remains a callable
-local to the operation, not a universal Observer interface. An existing
-`Contracts\\Resolver` may then resolve the declared expectations against
-explicit Statement observations.
+The optional `Contracts\\Executor` interface defines the object-executor
+convention as `execute(Macro, arguments, context)`. It deliberately does not
+receive an Operation instance, keeping contract implementations independent of
+the coordinator. It is not mandatory: Operation also accepts PHP callables,
+including closures, callable arrays, invokable objects, and `BlueFission\\Func`.
+Callable executors receive `(Macro, arguments, context, Operation)`; objects
+implementing the contract receive its three declared arguments. The optional
+observer is a separate callable with signature
+`(result, arguments, context, Operation)`; no universal Observer interface is
+imposed.
 
-The stages are intentionally independent:
+The lifecycle has distinct execution, observation, and resolution stages:
 
-1. Execution may complete successfully.
-2. An observer may or may not produce evidence.
-3. A resolver may or may not be supplied.
-4. A supplied resolver may return resolved, contradictory, insufficient, or
-   indeterminate.
+1. Configuration is checked before a run begins. Missing executor raises
+   `LogicException` and does not increment the run count or create a trace.
+2. Conditions qualify the effective run arguments and ambient context. An
+   unmet condition produces `blocked`; the executor is not invoked.
+3. The executor runs. A thrown exception produces `failed`; a returned value,
+   including `null` or `false`, marks execution `executed`.
+4. An optional observer may append explicit `Statement` evidence. Observer
+   failure is recorded separately and does not rewrite successful execution.
+5. An optional resolver evaluates the retained expectations and observations.
+   Its resolution status is independent of Operation's execution status.
 
-A successful execution therefore remains successful even when no observation
-or resolution exists. An insufficient resolution does not retroactively mean
-that execution failed.
+The Operation status describes execution, not evidence quality:
+`ready`, `blocked`, `running`, `executed`, or `failed`. A resolver may
+return resolved, contradictory, insufficient, or indeterminate without
+changing `executed` to `failed`. Exceptions in observation and resolution
+are rethrown to the caller and recorded as `observation.failed` or
+`resolution.failed`, respectively.
+
+After an observer or resolver failure, the corresponding stage can be retried
+with `observe()` or `resolve()` without invoking the executor again. These
+methods require a successfully executed operation and a configured callback.
+Repeated observation appends new Statements; resolution uses the evidence
+currently retained by the Operation. A retry clears the previous failure only
+when that retry succeeds.
+
+Each call to `execute()` begins a new run and replaces the latest run's
+arguments, context, result, observations, failure, and resolution. Expectations
+remain attached to the Operation. The trace is cumulative across runs, and
+`run_count` includes blocked attempts. Statements queued with
+`addObservation()` are consumed by the next admitted run; a blocked attempt
+does not consume them. Recursive execution and lifecycle reconfiguration from
+inside an active callback are rejected.
+
+Observers must return a `Statement`, an array containing only Statements, or
+`null`. Invalid evidence is an observation-stage error rather than silently
+discarded data. Execution can finish without an observer or resolver, and
+neither stage is mandatory.
 
 `Data\\Resolvers\\FileSystemResolver` is the first domain resolver. It
 compares filesystem expectation Statements with explicit observation
