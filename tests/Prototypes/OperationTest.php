@@ -368,4 +368,158 @@ final class OperationTest extends TestCase
         $readMissing = new Operation(Macro::crud('read', 'record-1'), $executor);
         $this->assertNull($readMissing->execute());
     }
+
+    public function testObserverCanBeRetriedWithoutReexecutingTheMacro(): void
+    {
+        $executions = 0;
+        $observations = 0;
+        $operation = new Operation(
+            new Macro('retry-observation'),
+            static function () use (&$executions): string {
+                $executions++;
+                return 'done';
+            },
+            static function () use (&$observations): Statement {
+                $observations++;
+                if ($observations === 1) {
+                    throw new \\RuntimeException('temporarily unavailable');
+                }
+                return new Statement(['subject' => 'job', 'predicate' => 'is', 'object' => 'done']);
+            }
+        );
+
+        try {
+            $operation->execute();
+            $this->fail('Expected the first observation to fail.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertSame('temporarily unavailable', $exception->getMessage());
+        }
+
+        $this->assertSame(Operation::EXECUTED, $operation->status());
+        $this->assertSame(1, $executions);
+        $this->assertSame([], $operation->observations());
+        $this->assertCount(1, $operation->observe());
+        $this->assertSame(1, $executions);
+        $this->assertSame(2, $observations);
+        $this->assertSame('observation.completed', $operation->trace()[5]['stage']);
+    }
+
+    public function testResolverCanBeRetriedWithoutReexecution(): void
+    {
+        $executions = 0;
+        $resolver = new class implements Resolver {
+            public int $calls = 0;
+            public function resolve(mixed $subject, array $context = []): Resolution
+            {
+                $this->calls++;
+                if ($this->calls === 1) {
+                    throw new \\RuntimeException('resolver unavailable');
+                }
+                return new Resolution(ResolutionStatus::RESOLVED, true);
+            }
+        };
+        $operation = new Operation(
+            new Macro('retry-resolution'),
+            static function () use (&$executions): string {
+                $executions++;
+                return 'done';
+            },
+            null,
+            $resolver
+        );
+
+        try {
+            $operation->execute();
+            $this->fail('Expected the first resolution to fail.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertSame('resolver unavailable', $exception->getMessage());
+        }
+
+        $this->assertSame(Operation::EXECUTED, $operation->status());
+        $this->assertSame(1, $executions);
+        $this->assertSame(ResolutionStatus::RESOLVED, $operation->resolve()?->status());
+        $this->assertSame(1, $executions);
+        $this->assertSame(2, $resolver->calls);
+        $this->assertNull($operation->failure());
+    }
+
+    public function testBlockedRunDoesNotConsumeQueuedObservations(): void
+    {
+        $operation = new Operation(new Macro('queued-evidence'), static fn (): string => 'done');
+        $operation->addCondition([
+            'name' => 'must-be-enabled',
+            'path' => 'arguments.enabled',
+            'expected' => true,
+            'operator' => 'equals',
+        ]);
+        $statement = new Statement(['subject' => 'job', 'predicate' => 'is', 'object' => 'ready']);
+        $operation->addObservation($statement);
+
+        $this->assertNull($operation->execute());
+        $this->assertSame([], $operation->observations());
+        $this->assertSame('done', $operation->execute(['enabled' => true]));
+        $this->assertSame($statement, $operation->observations()[0]);
+    }
+
+    public function testObserverRejectsMalformedEvidenceInsteadOfSilentlyDiscardingIt(): void
+    {
+        $operation = new Operation(
+            new Macro('invalid-observation'),
+            static fn (): string => 'done',
+            static fn (): array => [new \\stdClass()]
+        );
+
+        try {
+            $operation->execute();
+            $this->fail('Expected invalid observer output to throw.');
+        } catch (\\UnexpectedValueException) {
+            $this->assertSame(Operation::EXECUTED, $operation->status());
+            $this->assertSame('observation.failed', $operation->trace()[3]['stage']);
+        }
+    }
+
+    public function testOperationRejectsRecursiveExecutionDuringExecutorCallback(): void
+    {
+        $operation = null;
+        $operation = new Operation(
+            new Macro('recursive'),
+            static function () use (&$operation): string {
+                $operation->execute();
+                return 'unreachable';
+            }
+        );
+
+        $this->expectException(\\LogicException::class);
+        try {
+            $operation->execute();
+        } finally {
+            $this->assertSame(Operation::FAILED, $operation->status());
+        }
+    }
+
+    public function testConditionEvaluationFailureIsRecordedBeforeExecution(): void
+    {
+        $called = false;
+        $operation = new Operation(
+            new Macro('qualification-failure'),
+            static function () use (&$called): string {
+                $called = true;
+                return 'done';
+            }
+        );
+        $operation->addCondition(static function (): never {
+            throw new \\RuntimeException('condition unavailable');
+        });
+
+        try {
+            $operation->execute();
+            $this->fail('Expected condition evaluation to throw.');
+        } catch (\\RuntimeException) {
+            $this->assertFalse($called);
+            $this->assertSame(Operation::FAILED, $operation->status());
+            $this->assertSame('qualification.failed', $operation->trace()[0]['stage']);
+            $this->assertSame(1, $operation->snapshot()['run_count']);
+        }
+    }
+
 }
