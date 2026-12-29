@@ -30,6 +30,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
     private string $status = self::READY;
     private mixed $result = null;
     private ?Throwable $failure = null;
+    private ?string $failureStage = null;
     private array $executionArguments = [];
     private array $executionContext = [];
     private array $unmet = [];
@@ -133,6 +134,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
             $this->executionContext = $context;
             $this->result = null;
             $this->failure = null;
+            $this->failureStage = null;
             $this->resolution = null;
             $this->observations = [];
             $this->unmet = [];
@@ -219,8 +221,8 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
 
         $this->processing = true;
         try {
-            $this->failure = null;
             $this->performObservation();
+            $this->clearFailureForStage('observation');
             return $this->observations;
         } catch (Throwable $exception) {
             $this->failure = $exception;
@@ -244,8 +246,8 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
 
         $this->processing = true;
         try {
-            $this->failure = null;
             $this->performResolution();
+            $this->clearFailureForStage('resolution');
             return $this->resolution;
         } catch (Throwable $exception) {
             $this->failure = $exception;
@@ -317,8 +319,17 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
         ];
     }
 
+    private function clearFailureForStage(string $stage): void
+    {
+        if ($this->failureStage === $stage) {
+            $this->failure = null;
+            $this->failureStage = null;
+        }
+    }
+
     private function recordFailure(string $event, string $stage, Throwable $exception): void
     {
+        $this->failureStage = $stage;
         $this->record($event, [
             'stage' => $stage,
             'exception' => $exception::class,
@@ -346,6 +357,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
             'unmet_conditions' => $this->unmet,
             'result' => $this->result,
             'failure' => $this->failure === null ? null : [
+                'stage' => $this->failureStage,
                 'type' => $this->failure::class,
                 'message' => $this->failure->getMessage(),
             ],
