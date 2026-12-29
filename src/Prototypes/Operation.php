@@ -131,14 +131,23 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
         try {
             $this->executionArguments = array_replace($this->macro->arguments(), $arguments);
             $this->executionContext = $context;
-            $this->unmet = $this->unmetConditions(
-                $this->conditionScope($this->executionArguments, $context)
-            );
             $this->result = null;
             $this->failure = null;
             $this->resolution = null;
             $this->observations = [];
+            $this->unmet = [];
             $this->runCount++;
+
+            try {
+                $this->unmet = $this->unmetConditions(
+                    $this->conditionScope($this->executionArguments, $context)
+                );
+            } catch (Throwable $exception) {
+                $this->failure = $exception;
+                $this->status = self::FAILED;
+                $this->recordFailure('qualification.failed', 'qualification', $exception);
+                throw $exception;
+            }
 
             if ($this->unmet !== []) {
                 $this->status = self::BLOCKED;
