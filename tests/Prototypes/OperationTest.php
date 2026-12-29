@@ -2,6 +2,8 @@
 
 namespace BlueFission\Tests\Prototypes;
 
+use BlueFission\Func;
+use BlueFission\Prototypes\Contracts\Executor;
 use BlueFission\Prototypes\Contracts\Resolver;
 use BlueFission\Prototypes\Macro;
 use BlueFission\Prototypes\Operation;
