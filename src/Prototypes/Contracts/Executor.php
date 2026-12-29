@@ -3,7 +3,6 @@
 namespace BlueFission\Prototypes\Contracts;
 
 use BlueFission\Prototypes\Macro;
-use BlueFission\Prototypes\Operation;
 
 /**
  * Optional convention for objects that execute declarative Macros.
@@ -16,7 +15,6 @@ interface Executor
     public function execute(
         Macro $macro,
         array $arguments = [],
-        array $context = [],
-        ?Operation $operation = null
+        array $context = []
     ): mixed;
 }
