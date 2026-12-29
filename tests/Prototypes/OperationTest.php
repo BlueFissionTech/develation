@@ -257,16 +257,15 @@ final class OperationTest extends TestCase
             public function execute(
                 Macro $macro,
                 array $arguments = [],
-                array $context = [],
-                ?Operation $operation = null
+                array $context = []
             ): mixed {
-                return [$macro->name(), $arguments, $context, $operation instanceof Operation];
+                return [$macro->name(), $arguments, $context];
             }
         };
 
         $operation = new Operation(new Macro('contract-backed'), $executor);
         $this->assertSame(
-            ['contract-backed', ['value' => 1], ['actor' => 'test'], true],
+            ['contract-backed', ['value' => 1], ['actor' => 'test']],
             $operation->execute(['value' => 1], ['actor' => 'test'])
         );
     }
