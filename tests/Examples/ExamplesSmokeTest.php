@@ -49,9 +49,12 @@ class ExamplesSmokeTest extends TestCase
 
         $game = $this->runExample(['examples/game/gangs.php', 'script']);
 
-        $this->assertStringContainsString('Scripted DevElation Gangs run.', $game);
-        $this->assertStringContainsString('Territory:', $game);
-        $this->assertStringContainsString('Recap of NPC actions:', $game);
+        $this->assertStringContainsString('Scripted DevElation Gangs simulation.', $game);
+        $this->assertStringContainsString('Player territory=', $game);
+        $this->assertStringContainsString('Rival  territory=', $game);
+        $this->assertStringContainsString('Statements recorded:', $game);
+        $this->assertStringContainsString('Exchange records:', $game);
+        $this->assertStringContainsString('Recap:', $game);
 
         $todo = $this->runExample(['examples/todo/index.php']);
 
