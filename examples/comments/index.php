@@ -63,7 +63,13 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
                 $main->set($id, $comment);
                 $threadsArr->set('main', $main->val());
                 return $comment;
-            }
+            },
+            static fn (mixed $result): Statement => new Statement([
+                'subject' => 'comments/main/' . $result['id'],
+                'predicate' => 'contains',
+                'object' => $result,
+                'modality' => 'assertion',
+            ])
         );
         $operation->addExpectation(new Statement([
             'subject' => 'comments/main/' . $id,
