@@ -312,7 +312,33 @@ observer is a separate callable with signature
 `(result, arguments, context, Operation)`; no universal Observer interface is
 imposed.
 
-The lifecycle has distinct execution, observation, and resolution stages:
+The lifecycle has distinct execution, observation, and resolution stages.
+The diagram shows the normal path and the independently retryable post-execution
+stages.
+
+```mermaid
+flowchart TD
+    A["Operation::execute()"] --> B{"Executor configured?"}
+    B -->|No| C["LogicException; no run"]
+    B -->|Yes| D["Qualify conditions"]
+    D -->|Exception| E["FAILED: qualification.failed"]
+    D -->|Unmet| F["BLOCKED; executor not called"]
+    D -->|Satisfied| G["RUNNING"]
+    G -->|Throws| H["FAILED: execution.failed"]
+    G -->|Returns| I["EXECUTED"]
+    I --> J{"Observer configured?"}
+    J -->|Yes| K["Observe"]
+    J -->|No| M{"Resolver configured?"}
+    K -->|Throws| N["observation.failed"]
+    K -->|Returns Statements| M
+    M -->|Yes| O["Resolve"]
+    M -->|No| P["Return execution result"]
+    O -->|Throws| Q["resolution.failed"]
+    O -->|Returns Resolution| P
+    N --> R["observe(): retry observation only"]
+    Q --> S["resolve(): retry resolution only"]
+```
+
 
 1. Configuration is checked before a run begins. Missing executor raises
    `LogicException` and does not increment the run count or create a trace.
@@ -353,6 +379,116 @@ Observers must return a `Statement`, an array containing only Statements, or
 `null`. Invalid evidence is an observation-stage error rather than silently
 discarded data. Execution can finish without an observer or resolver, and
 neither stage is mandatory.
+
+
+### Conditional operations
+
+`Operation` composes `HasConditions` and implements the `Conditional`
+contract. Conditions are qualification gates, not evidence statements and not
+authorization policy by themselves. They are evaluated before the executor is
+called, against a scope containing the effective run arguments, ambient
+context, Macro, and Operation. Use `arguments.*` and `context.*` paths to
+avoid confusing operation inputs with ambient facts.
+
+```php
+$operation = new Operation(
+    Macro::crud('update', 'inventory/widget-17', [
+        'data' => ['quantity' => 12],
+    ]),
+    $inventoryExecutor,
+    $inventoryObserver,
+    $inventoryResolver
+);
+
+$operation
+    ->addCondition([
+        'name' => 'quantity-supplied',
+        'path' => 'arguments.data.quantity',
+        'operator' => 'truthy',
+    ])
+    ->addCondition([
+        'name' => 'operator-identified',
+        'path' => 'context.actor',
+        'operator' => 'truthy',
+    ])
+    ->addCondition([
+        'name' => 'inventory-service-available',
+        'resolver' => static fn (array $scope): bool =>
+            ($scope['context']['inventory_available'] ?? false) === true,
+    ]);
+
+if (!$operation->canExecute(
+    ['data' => ['quantity' => 12]],
+    ['actor' => 'operator-42', 'inventory_available' => true]
+)) {
+    // Inspect unmet conditions or change the run inputs.
+}
+
+$result = $operation->execute(
+    ['data' => ['quantity' => 12]],
+    ['actor' => 'operator-42', 'inventory_available' => true]
+);
+```
+
+The example uses illustrative collaborators; the executor, observer, and
+resolver remain domain-supplied. `canExecute()` is a qualification preview,
+not a reservation or guarantee: state may change between the preview and
+execution, so `execute()` evaluates conditions again. Condition callbacks
+receive the same scope array, the Operation, and the normalized condition
+record. Condition confidence is metadata and does not alter the boolean
+qualification result.
+
+### Expectations, feedback, and cybernetic use
+
+An expectation is a Statement describing a desired or anticipated condition.
+It is not an instruction to the executor and does not prove that the condition
+will occur. An observer returns Statements describing what it can actually
+establish. A resolver evaluates the relationship between expectations and
+observations and returns a Resolution with status, reasons, evidence, and
+optional confidence.
+
+```php
+$operation->addExpectation(new Statement([
+    'subject' => 'inventory/widget-17',
+    'predicate' => Predicate::HAS,
+    'object' => ['quantity' => 12],
+    'modality' => Modality::EXPECTATION,
+]));
+
+$result = $operation->execute($arguments, $context);
+$resolution = $operation->resolution();
+
+if ($resolution?->status() === ResolutionStatus::CONTRADICTORY) {
+    // A policy or controller may decide how to respond.
+}
+```
+
+This supports a cybernetic feedback pattern:
+
+```mermaid
+flowchart LR
+    A["Desired condition / expectation"] --> B["Operation"]
+    B --> C["Executor changes a domain"]
+    C --> D["Observer gathers evidence"]
+    D --> E["Resolver compares evidence"]
+    E --> F["Feedback / Resolution"]
+    F --> G["External policy or controller"]
+    G -->|adjusts next inputs, context, or expectation| A
+```
+
+The loop is a composition pattern, not an autonomous feature of Operation.
+Operation does not automatically modify expectations, retry failed domain
+actions, tune parameters, or decide corrective behavior. A downstream
+controller may use Resolution and its evidence to choose a subsequent
+Operation, revise arguments, or establish a new expectation. This preserves
+the distinction between execution, feedback, and control policy.
+
+The feedback signal must also retain its epistemic limits. An executor return
+is an execution acknowledgment; an observation is evidence gathered through a
+particular access path; a resolution is an evaluation of that evidence against
+expectations. An inaccessible or unobserved condition is not confirmed
+absence. Confidence, when supplied by a resolver, qualifies its resolution
+assessment and is not a universal probability or proof.
 
 `Data\\Resolvers\\FileSystemResolver` is the first domain resolver. It
 compares filesystem expectation Statements with explicit observation
