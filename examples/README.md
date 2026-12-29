@@ -111,3 +111,31 @@ These examples intentionally stay small, but there are several DevElation featur
 - **Example smoke tests** (`tests/Examples/ExamplesSmokeTest.php`): keep non-interactive examples executable as the helper surface evolves. Run them with `vendor/bin/phpunit --do-not-cache-result tests/Examples/ExamplesSmokeTest.php`.
 
 Each of these modules already exists in `src/` and can be layered into the examples as you grow them into more full‑featured reference apps.
+
+
+## Prototype and cybernetic examples
+
+The comments, todo, and gangs examples demonstrate the prototype substrate.
+They use Operation for explicit execution coordination, Statement for
+expectations and observations, and Activity / Exchange where an interaction
+has a delivery shape. These are composition examples, not requirements for
+every application.
+
+Exchange describes payload, source, target, channel, delivery status, receipt,
+persistence, and TTL. It does not transport a message or independently verify
+delivery. The example that sets a delivery status must be read as recording
+application knowledge, not as proof that a remote receiver accepted a message.
+
+### Cybernetics: examples/cybernetics/thermostat.php
+
+A deterministic in-memory thermostat scaffold demonstrates a feedback loop:
+desired temperature, sensor observation, conditional actuation, and a
+subsequent measurement. It runs without hardware or external services. The
+controller is explicit application code; Develation supplies composable
+records and execution coordination, not an autonomous control policy.
+
+Run:
+
+\`\`\`sh
+php examples/cybernetics/thermostat.php
+\`\`\`
