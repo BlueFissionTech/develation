@@ -14,7 +14,7 @@ The downstream Composer manifests currently declare tagged DevElation ranges:
 | Synematic | \`^1.3.43\` |
 | Automata | \`^1.3.39\` |
 | Presence | \`^1.3.43\` |
-| BlueCore | current alpha manifest; review against its exact lock before adoption |
+| BlueCore | `^1.3.44` |
 | SynthetIQ | \`^1.3.42\` |
 | Wise | \`^1.3.47\` |
 | Opus | \`^1.3.43\` |
@@ -163,13 +163,16 @@ The current branch is not automatically consumed by these constraints. A tagged 
 
 ## Recommended order of future proof work
 
-1. Automata: sensory-to-Pulse mapping and simulation/feedback separation.
-2. Chronicler: provenance and integrity distinction, plus Statement/Trace references.
-3. Synematic: Exchange-to-envelope mapping and delivery/receipt semantics.
+The review sequence above should also be preserved when running concrete proof
+experiments:
+
+1. Chronicler: provenance and integrity distinction, plus Statement/Trace references.
+2. Synematic: Exchange-to-envelope mapping and delivery/receipt semantics.
+3. Automata: sensory-to-Pulse mapping and simulation/feedback separation.
 4. Presence: explicit authorization before Operation execution.
-5. Wise: one authorized resource handler using Operation.
-6. BlueCore: service/gateway boundary proof.
-7. SynthetIQ: side-effecting skill only if a concrete use case appears.
+5. BlueCore: service/gateway boundary proof.
+6. SynthetIQ: side-effecting skill only if a concrete use case appears.
+7. Wise: one authorized resource handler using Operation.
 8. Opus: host service composition after lower-level proofs.
 9. Mix: specification mapping and conformance thought experiment; keep implementation in owning runtime repos.
 
