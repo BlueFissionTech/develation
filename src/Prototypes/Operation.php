@@ -147,7 +147,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
 
         try {
             $this->result = $this->executor instanceof ExecutorContract
-                ? $this->executor->execute($this->macro, $this->executionArguments, $context, $this)
+                ? $this->executor->execute($this->macro, $this->executionArguments, $context)
                 : ($this->executor)($this->macro, $this->executionArguments, $context, $this);
             $this->status = self::EXECUTED;
             $this->record('execution.completed', ['result_type' => get_debug_type($this->result)]);
