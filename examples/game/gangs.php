@@ -145,11 +145,11 @@ final class GangEnvironment
         // A Pulse carries the rival's immediate pressure signal. It does not
         // schedule or dispatch anything; this example's turn controller reacts.
         $pulse = new Pulse('rival.pressure');
-        $pulse->source($this->rival->name())->signal([
+        $pulse->source($this->rival->name())->signalPayload([
             'pressure' => random_int(1, 3),
             'turn' => $this->turn,
         ]);
-        $pressure = (int) ($pulse->signal()['pressure'] ?? 1);
+        $pressure = (int) ($pulse->signalPayload()['pressure'] ?? 1);
         if ($pressure === 3 && $this->rival->resources() > 0) {
             $this->rival->change('resource-');
             $this->rival->change('influence+');
