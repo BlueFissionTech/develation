@@ -276,7 +276,7 @@ final class OperationTest extends TestCase
         $operation = new Operation(new Macro('deferred-execution'));
 
         $this->assertFalse($operation->hasExecutor());
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         $operation->execute();
     }
 
