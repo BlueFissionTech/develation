@@ -54,7 +54,7 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
             'source' => $comment['author'],
             'target' => 'thread:main',
             'channel' => 'web-form',
-            'delivery_status' => 'pending',
+            'delivery_status' => 'staged',
             'persistence' => 'session',
         ]);
         $operation = new Operation(
@@ -73,9 +73,9 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
         ]));
         $operation->execute();
         $activity->result($operation->result())
-            ->deliveryStatus('accepted')
-            ->receipt(['kind' => 'session-mutation', 'resource' => 'comments/main/' . $id])
-            ->recordLifecycle('accepted', meta: ['operation_status' => $operation->status()]);
+            ->deliveryStatus('staged')
+            ->receipt(['kind' => 'session-write-staged', 'resource' => 'comments/main/' . $id])
+            ->recordLifecycle('staged', meta: ['operation_status' => $operation->status()]);
 
         $logger->push("comment.created: {$comment['author']} – " . Str::truncate($comment['body'] ?? '', 80));
     }
