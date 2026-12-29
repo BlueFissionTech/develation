@@ -450,9 +450,9 @@ optional confidence.
 ```php
 $operation->addExpectation(new Statement([
     'subject' => 'inventory/widget-17',
-    'predicate' => Predicate::HAS,
+    'predicate' => 'has',
     'object' => ['quantity' => 12],
-    'modality' => Modality::EXPECTATION,
+    'modality' => 'expectation',
 ]));
 
 $result = $operation->execute($arguments, $context);
