@@ -12,6 +12,10 @@ use BlueFission\Num;
 use BlueFission\Str;
 use BlueFission\Arr;
 use BlueFission\Data\Storage\Session;
+use BlueFission\Prototypes\Activity;
+use BlueFission\Prototypes\Macro;
+use BlueFission\Prototypes\Operation;
+use BlueFission\Prototypes\Statement;
 
 // Backing store: DevElation Session storage for threads.
 // This could be any IData/Storage (file, DB, spreadsheet adaptor) injected
@@ -45,8 +49,33 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
             'votes' => 0,
             'created_at' => Date::formatTimestamp(time(), 'Y-m-d H:i:s'),
         ];
-        $main->set($id, $comment);
-        $threadsArr->set('main', $main->val());
+        $activity = new Activity('comment.publish', exchange: [
+            'payload' => $comment,
+            'source' => $comment['author'],
+            'target' => 'thread:main',
+            'channel' => 'web-form',
+            'delivery_status' => 'pending',
+            'persistence' => 'session',
+        ]);
+        $operation = new Operation(
+            Macro::crud('create', 'comments/main/' . $id, ['data' => $comment]),
+            static function () use ($main, $threadsArr, $id, $comment): array {
+                $main->set($id, $comment);
+                $threadsArr->set('main', $main->val());
+                return $comment;
+            }
+        );
+        $operation->addExpectation(new Statement([
+            'subject' => 'comments/main/' . $id,
+            'predicate' => 'contains',
+            'object' => $comment,
+            'modality' => 'expectation',
+        ]));
+        $operation->execute();
+        $activity->result($operation->result())
+            ->deliveryStatus('accepted')
+            ->receipt(['kind' => 'session-mutation', 'resource' => 'comments/main/' . $id])
+            ->recordLifecycle('accepted', meta: ['operation_status' => $operation->status()]);
 
         $logger->push("comment.created: {$comment['author']} – " . Str::truncate($comment['body'] ?? '', 80));
     }
@@ -56,8 +85,21 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
     if ($main->hasKey($id)) {
         $comment = $main->get($id);
         $comment['votes'] = Num::add((int)($comment['votes'] ?? 0), 1);
-        $main->set($id, $comment);
-        $threadsArr->set('main', $main->val());
+        $operation = new Operation(
+            Macro::crud('update', 'comments/main/' . $id, ['data' => $comment]),
+            static function () use ($main, $threadsArr, $id, $comment): array {
+                $main->set($id, $comment);
+                $threadsArr->set('main', $main->val());
+                return $comment;
+            }
+        );
+        $operation->addCondition([
+            'name' => 'comment-exists',
+            'resolver' => static fn (array $scope): bool => $main->hasKey($id),
+        ]);
+        if ($operation->canExecute()) {
+            $operation->execute();
+        }
 
         $logger->push("comment.upvoted: {$comment['id']} [votes={$comment['votes']}]");
     }
