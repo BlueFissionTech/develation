@@ -328,3 +328,40 @@ has reached a desired state.
 
 The executable conditional example and lifecycle/feedback diagrams are
 documented in `prototypes.md` under **Operations And Evidence Lifecycle**.
+
+
+## Base-library architectural intentions and non-goals
+
+Develation provides low-level interoperable contracts and compositional
+capabilities. It should make downstream systems easier to build without
+becoming the owner of their application architecture.
+
+The foundation is intentionally composable, descriptive, explicit,
+domain-neutral, and interoperable. Capabilities can be adopted independently;
+semantic records describe meaning without silently executing policy; execution,
+observation, resolution, feedback, delivery, and control remain distinct; and
+downstream systems retain their own domain models and runtimes.
+
+The foundation is not intended to provide a universal interpreter, scheduler,
+message broker, controller, authorization engine, graph engine, simulation
+runtime, or adaptive policy system. Those may be built by downstream
+compositions, but they are not implied by the presence of descriptive
+contracts.
+
+### Responsibility boundaries
+
+| Capability | Base-library responsibility | Consumer responsibility |
+|---|---|---|
+| Macro | Declare semantic intent and parameters | Interpret intent for a domain |
+| Operation | Coordinate optional execution and evidence stages | Supply executor, observer, resolver, and policy |
+| Statement | Carry a proposition or expectation | Establish domain meaning and evidence |
+| Resolution | Represent an assessment | Decide whether and how to respond |
+| Exchange | Describe an information transfer | Perform transport, delivery, and receipt handling |
+| Phase / Activity / Pulse | Provide composable environmental behavior forms | Define domain transitions and runtime |
+| Context | Carry named values | Define schema, ownership, and interpretation |
+| Conditions | Qualify a candidate action or state | Enforce authorization and domain policy |
+| Routines | Compose behaviors and subroutines | Choose dispatch, timing, and concurrency policy |
+
+A capability should be promoted into the foundation only when it has a
+reusable contract independent of one example's domain. Example convenience
+must not become a hidden core requirement.
