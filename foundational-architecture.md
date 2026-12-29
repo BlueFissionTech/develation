@@ -278,9 +278,9 @@ blocked attempts.
 Observation and resolution are independently retryable after execution:
 `observe()` invokes only the observer, while `resolve()` invokes only the
 resolver against the evidence currently retained. Neither method re-executes
-the Macro. Repeated observation appends evidence. A successful retry clears
-the prior failure; a failed retry retains its exception and adds a stage-
-specific trace entry. Both methods require status `executed` and their
+the Macro. Repeated observation appends evidence. A successful retry clears a prior failure only when it succeeds at that
+same stage; success in a different stage does not erase an unresolved failure.
+A failed retry retains its exception and adds a stage-specific trace entry. Both methods require status `executed` and their
 respective configured collaborator.
 
 Recursive execution and replacement of lifecycle collaborators or expectations
