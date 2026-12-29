@@ -309,14 +309,14 @@ final class OperationTest extends TestCase
                     'read' => $this->records[$resource] ?? null,
                     'update' => $this->update($resource, $payload),
                     'delete' => $this->delete($resource),
-                    default => throw new \\InvalidArgumentException('Unsupported array action.'),
+                    default => throw new \InvalidArgumentException('Unsupported array action.'),
                 };
             }
 
             private function create(string $resource, mixed $payload): array
             {
                 if (array_key_exists($resource, $this->records)) {
-                    throw new \\RuntimeException('Resource already exists.');
+                    throw new \RuntimeException('Resource already exists.');
                 }
                 $this->records[$resource] = $payload;
                 return ['created' => true, 'resource' => $resource];
@@ -325,7 +325,7 @@ final class OperationTest extends TestCase
             private function update(string $resource, mixed $payload): array
             {
                 if (!array_key_exists($resource, $this->records)) {
-                    throw new \\RuntimeException('Resource does not exist.');
+                    throw new \RuntimeException('Resource does not exist.');
                 }
                 $this->records[$resource] = $payload;
                 return ['updated' => true, 'resource' => $resource];
@@ -334,7 +334,7 @@ final class OperationTest extends TestCase
             private function delete(string $resource): array
             {
                 if (!array_key_exists($resource, $this->records)) {
-                    throw new \\RuntimeException('Resource does not exist.');
+                    throw new \RuntimeException('Resource does not exist.');
                 }
                 unset($this->records[$resource]);
                 return ['deleted' => true, 'resource' => $resource];
