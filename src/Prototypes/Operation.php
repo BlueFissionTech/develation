@@ -15,6 +15,10 @@ use UnexpectedValueException;
 /**
  * Coordinates one Macro execution and its optional observation/resolution.
  * Execution success is independent from the success or outcome of later stages.
+ *
+ * This coordinator is not a controller, scheduler, message broker, or policy
+ * engine. Feedback is returned to its consumer; corrective action remains
+ * explicit application or downstream policy.
  */
 final class Operation extends Obj implements Conditional, \JsonSerializable
 {
