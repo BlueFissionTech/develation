@@ -296,10 +296,21 @@ absence, not unknown or inaccessible state.
 starting vocabulary for create, read, update, and delete intent; it does not
 perform I/O or claim that a postcondition was achieved.
 
-`Operation` executes a Macro through a consumer-supplied executor. Its
-optional observer is a callable local to that operation, not a universal
-Observer interface. An existing `Contracts\\Resolver` may then resolve the
-declared expectations against explicit Statement observations.
+`Operation` executes a Macro through a consumer-supplied executor. The
+executor is optional at construction time and may be assigned later; attempting
+to execute without one raises a configuration error rather than pretending the
+operation ran.
+
+A small `Contracts\\Executor` interface provides a suggested object convention
+with an `execute(Macro, arguments, context, Operation)` method. It is not a
+requirement: Operation accepts any PHP callable, including invokable objects,
+closures, callable arrays, and `BlueFission\\Func`. Objects implementing the
+contract are dispatched through `execute()`; other callables are invoked
+directly. This keeps the low-level boundary permissive while giving downstream
+libraries a discoverable convention. The optional observer remains a callable
+local to the operation, not a universal Observer interface. An existing
+`Contracts\\Resolver` may then resolve the declared expectations against
+explicit Statement observations.
 
 The stages are intentionally independent:
 
