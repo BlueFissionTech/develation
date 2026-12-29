@@ -110,6 +110,18 @@ final class GangEnvironment
                     }
                     $this->player->change('influence+');
                     return ['result' => 'repelled', 'influence_gained' => 1];
+                },
+                function (mixed $result): Statement {
+                    return new Statement([
+                        'subject' => 'district:territory',
+                        'predicate' => 'observed',
+                        'object' => [
+                            'player' => $this->player->snapshot(),
+                            'rival' => $this->rival->snapshot(),
+                            'operation_result' => $result,
+                        ],
+                        'modality' => 'assertion',
+                    ]);
                 }
             );
             $operation->addCondition([
