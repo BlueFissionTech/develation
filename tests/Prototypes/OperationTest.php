@@ -551,4 +551,32 @@ final class OperationTest extends TestCase
         $this->assertSame('observation', $operation->snapshot()['failure']['stage']);
     }
 
+
+    public function testCanExecutePreviewsConditionsWithoutStartingARun(): void
+    {
+        $operation = new Operation(
+            new Macro('conditional-preview'),
+            static fn (): string => 'done'
+        );
+        $operation->addCondition([
+            'name' => 'payload-required',
+            'path' => 'arguments.payload',
+            'operator' => 'truthy',
+        ]);
+        $operation->addCondition([
+            'name' => 'actor-required',
+            'path' => 'context.actor',
+            'operator' => 'truthy',
+        ]);
+
+        $this->assertFalse($operation->canExecute([], ['actor' => 'operator-42']));
+        $this->assertTrue($operation->canExecute(
+            ['payload' => 'present'],
+            ['actor' => 'operator-42']
+        ));
+        $this->assertSame(Operation::READY, $operation->status());
+        $this->assertSame(0, $operation->snapshot()['run_count']);
+        $this->assertSame([], $operation->trace());
+    }
+
 }
