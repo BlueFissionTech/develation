@@ -10,8 +10,9 @@ use InvalidArgumentException;
 /**
  * Activity
  *
- * An action-oriented environmental Behavior whose constituent Behaviors form a routine
- * represented in the information and process graph.
+ * An action-oriented environmental Behavior whose constituent Behaviors form a routine.
+ * Exchange describes the information transfer associated with the Activity;
+ * it does not execute delivery or imply that a receiver acknowledged it.
  */
 class Activity extends Behavior
 {
