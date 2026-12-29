@@ -153,8 +153,8 @@ final class GangEnvironment
         if ($pressure === 3 && $this->rival->resources() > 0) {
             $this->rival->change('resource-');
             $this->rival->change('influence+');
+            $this->player->change('territory-');
             $this->rival->change('territory+');
-            $this->rival->change('territory-');
         } elseif ($pressure === 2) {
             $this->rival->change('resource+');
         }
