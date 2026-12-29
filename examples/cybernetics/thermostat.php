@@ -57,12 +57,12 @@ final class ThermostatDemo
         for ($cycle = 1; $cycle <= $cycles; $cycle++) {
             // A Pulse carries one sensor reading; it does not schedule polling.
             $measurement = new Pulse('temperature.measurement');
-            $measurement->source('sensor:living-room')->signal([
+            $measurement->source('sensor:living-room')->signalPayload([
                 'temperature' => $this->plant->temperature(),
                 'unit' => 'celsius',
                 'cycle' => $cycle,
             ]);
-            $observed = (float) $measurement->signal()['temperature'];
+            $observed = (float) $measurement->signalPayload()['temperature'];
 
             $error = $this->target - $observed;
             $action = abs($error) <= 0.4 ? 'hold' : ($error > 0 ? 'heat' : 'cool');
