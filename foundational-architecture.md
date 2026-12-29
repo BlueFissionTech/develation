@@ -243,17 +243,48 @@ or inaccessible inspection must not be translated into confirmed absence.
 
 `Macro` exposes the common Statement terms directly: subject, predicate, relator, object, indirect object, and modality. These terms may retain live objects or values; the Macro declares their semantic roles without prescribing how an executor interprets them. Macro parameters/arguments are reusable defaults, while each `Operation::execute($arguments, $context)` call supplies run-specific overrides and a separate ambient context. Effective arguments are merged for that run only and are not written back into the Macro.
 
-The executor receives the Macro, effective arguments, ambient context, and Operation. The optional observer receives the result plus the same run arguments and context. This creates a common signature across domain executors without forcing those executors to share domain implementation.
-
-The executor is optional at construction and may be assigned later. Calling
-`execute()` without an executor raises a configuration error; it does not
-pretend an operation was performed. `Contracts\\Executor` is a lightweight,
-suggested object convention with an `execute()` method. It is not mandatory:
-Operation accepts any PHP callable, including closures, callable arrays,
-invokable objects, and `BlueFission\\Func`. Contract implementations are
-dispatched through their `execute()` method; other callables are invoked
-directly.
-
-Operation composes `HasConditions` and implements `Contracts\\Conditional`. Conditions qualify execution before the executor is called. Paths under `arguments.*` and `context.*` address those scopes independently. Unmet conditions produce a `blocked` status and remain inspectable; the executor is not invoked. This is distinct from an execution failure.
+Callable executors receive the Macro, effective arguments, ambient context, and
+Operation. Objects implementing `Contracts\\Executor` receive only the Macro,
+arguments, and context; the contract intentionally does not couple domain
+executors to the Operation coordinator. The optional observer receives the
+result plus the same run arguments and context and may return one Statement, an
+array of Statements, or null.
 
 `Data\\Executors\\FileSystemExecutor` is the first domain executor. It interprets CRUD predicates and path subjects, accepts string or path-object subjects, can use an indirect object as a base location, and optionally confines resolution to a configured root. Its `observe()` method can be supplied as the Operation observer. `Data\\Resolvers\\FileSystemResolver` remains separate: it compares explicit Statements and does not perform filesystem I/O. This separation keeps semantic declaration, run binding, domain execution, observation, and resolution independently replaceable.
+
+
+### Operation lifecycle guarantees
+
+Operation's status describes execution only: `ready`, `blocked`, `running`,
+`executed`, or `failed`. It does not encode observation or resolution
+quality. A successful executor return marks the operation `executed`,
+including when the returned value is null or false. An exception from the
+executor marks it `failed` and is rethrown. An observer or resolver exception
+is also rethrown, but the status remains `executed`; the trace identifies the
+specific failed stage.
+
+The executor must be configured before execution. A missing executor raises
+`LogicException` before a run is counted or traced. Conditions are evaluated
+against separately namespaced `arguments.*` and `context.*` values. A blocked
+attempt does not invoke the executor and does not consume Statements queued
+with `addObservation()`.
+
+Each admitted execution is a new run. Run arguments and context are replaced,
+not accumulated; the Macro's declared arguments remain unchanged. Expectations
+remain attached to the Operation. Observations, result, failure, and resolution
+describe the latest run. The trace is cumulative, and `run_count` includes
+blocked attempts.
+
+Observation and resolution are independently retryable after execution:
+`observe()` invokes only the observer, while `resolve()` invokes only the
+resolver against the evidence currently retained. Neither method re-executes
+the Macro. Repeated observation appends evidence. A successful retry clears
+the prior failure; a failed retry retains its exception and adds a stage-
+specific trace entry. Both methods require status `executed` and their
+respective configured collaborator.
+
+Recursive execution and replacement of lifecycle collaborators or expectations
+while a callback is active are rejected. Observer output is validated rather
+than silently filtered: only a Statement, an array of Statements, or null is
+accepted. These guarantees keep execution acknowledgement, observation, and
+resolution separate while making post-execution recovery explicit.
