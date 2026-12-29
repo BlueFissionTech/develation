@@ -66,6 +66,8 @@ class ExamplesSmokeTest extends TestCase
         $smartHome = $this->runExample(['examples/cybernetics/smart_home_security.php']);
 
         $this->assertStringContainsString('Smart-home and home-security demonstration', $smartHome);
+        $this->assertStringContainsString('mode: armed-away', $smartHome);
+        $this->assertStringContainsString('alarm: active', $smartHome);
         $this->assertStringContainsString('alarm activated', $smartHome);
         $this->assertStringContainsString('entry lights on', $smartHome);
         $this->assertStringContainsString('No real devices or external services were contacted.', $smartHome);
