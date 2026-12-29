@@ -382,7 +382,7 @@ final class OperationTest extends TestCase
             static function () use (&$observations): Statement {
                 $observations++;
                 if ($observations === 1) {
-                    throw new \\RuntimeException('temporarily unavailable');
+                    throw new \RuntimeException('temporarily unavailable');
                 }
                 return new Statement(['subject' => 'job', 'predicate' => 'is', 'object' => 'done']);
             }
@@ -391,7 +391,7 @@ final class OperationTest extends TestCase
         try {
             $operation->execute();
             $this->fail('Expected the first observation to fail.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertSame('temporarily unavailable', $exception->getMessage());
         }
 
@@ -413,7 +413,7 @@ final class OperationTest extends TestCase
             {
                 $this->calls++;
                 if ($this->calls === 1) {
-                    throw new \\RuntimeException('resolver unavailable');
+                    throw new \RuntimeException('resolver unavailable');
                 }
                 return new Resolution(ResolutionStatus::RESOLVED, true);
             }
@@ -431,7 +431,7 @@ final class OperationTest extends TestCase
         try {
             $operation->execute();
             $this->fail('Expected the first resolution to fail.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertSame('resolver unavailable', $exception->getMessage());
         }
 
@@ -466,13 +466,13 @@ final class OperationTest extends TestCase
         $operation = new Operation(
             new Macro('invalid-observation'),
             static fn (): string => 'done',
-            static fn (): array => [new \\stdClass()]
+            static fn (): array => [new \stdClass()]
         );
 
         try {
             $operation->execute();
             $this->fail('Expected invalid observer output to throw.');
-        } catch (\\UnexpectedValueException) {
+        } catch (\UnexpectedValueException) {
             $this->assertSame(Operation::EXECUTED, $operation->status());
             $this->assertSame('observation.failed', $operation->trace()[3]['stage']);
         }
@@ -489,7 +489,7 @@ final class OperationTest extends TestCase
             }
         );
 
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         try {
             $operation->execute();
         } finally {
@@ -508,18 +508,17 @@ final class OperationTest extends TestCase
             }
         );
         $operation->addCondition(static function (): never {
-            throw new \\RuntimeException('condition unavailable');
+            throw new \RuntimeException('condition unavailable');
         });
 
         try {
             $operation->execute();
             $this->fail('Expected condition evaluation to throw.');
-        } catch (\\RuntimeException) {
+        } catch (\RuntimeException) {
             $this->assertFalse($called);
             $this->assertSame(Operation::FAILED, $operation->status());
             $this->assertSame('qualification.failed', $operation->trace()[0]['stage']);
             $this->assertSame(1, $operation->snapshot()['run_count']);
         }
     }
-
 }
