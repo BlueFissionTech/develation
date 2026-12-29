@@ -10,11 +10,11 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use LogicException;
 use Throwable;
+use UnexpectedValueException;
 
 /**
- * Operation binds a declarative Macro to one execution's arguments and context.
- * It qualifies execution, delegates domain work, and may subsequently observe
- * and resolve evidence. These stages remain independently optional.
+ * Coordinates one Macro execution and its optional observation/resolution.
+ * Execution success is independent from the success or outcome of later stages.
  */
 final class Operation extends Obj implements Conditional, \JsonSerializable
 {
@@ -31,6 +31,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
     private mixed $result = null;
     private ?Throwable $failure = null;
     private array $executionArguments = [];
+    private array $executionContext = [];
     private array $unmet = [];
     private array $expectations = [];
     private array $observations = [];
@@ -38,6 +39,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
     private ?Resolution $resolution = null;
     private array $trace = [];
     private int $runCount = 0;
+    private bool $processing = false;
 
     private mixed $executor = null;
     private ?\Closure $observer;
@@ -56,12 +58,11 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
         $this->observer = $observer === null ? null : \Closure::fromCallable($observer);
     }
 
-    /** Whether an execution strategy has been supplied. */
     public function hasExecutor(): bool { return $this->executor !== null; }
 
-    /** Configure or replace the optional execution strategy. */
     public function executor(callable|ExecutorContract|null $executor): static
     {
+        $this->assertNotProcessing('replace the executor');
         $this->executor = $executor instanceof ExecutorContract
             ? $executor
             : ($executor === null ? null : \Closure::fromCallable($executor));
@@ -74,123 +75,226 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
     public function failure(): ?Throwable { return $this->failure; }
     public function resolution(): ?Resolution { return $this->resolution; }
     public function arguments(): array { return $this->executionArguments; }
+    public function context(): array { return $this->executionContext; }
     public function unmet(): array { return $this->unmet; }
     public function expectations(): array { return $this->expectations; }
     public function observations(): array { return $this->observations; }
     public function trace(): array { return $this->trace; }
 
+    public function observer(?callable $observer): static
+    {
+        $this->assertNotProcessing('replace the observer');
+        $this->observer = $observer === null ? null : \Closure::fromCallable($observer);
+        return $this;
+    }
+
     public function resolver(?Resolver $resolver): static
     {
+        $this->assertNotProcessing('replace the resolver');
         $this->resolver = $resolver;
         return $this;
     }
 
     public function addExpectation(Statement $statement): static
     {
+        $this->assertNotProcessing('change expectations');
         $this->expectations[] = $statement;
         return $this;
     }
 
+    /** Queue explicit evidence for the next permitted execution run. */
     public function addObservation(Statement $statement): static
     {
+        $this->assertNotProcessing('queue an observation');
         $this->pendingObservations[] = $statement;
         return $this;
     }
 
-    /**
-     * Determine qualification without invoking the executor. Arguments and
-     * ambient context occupy separate namespaces for condition expressions.
-     */
     public function canExecute(array $arguments = [], array $context = []): bool
     {
         $effectiveArguments = array_replace($this->macro->arguments(), $arguments);
-        $scope = $this->conditionScope($effectiveArguments, $context);
-        return $this->conditionsMet($scope);
+        return $this->conditionsMet($this->conditionScope($effectiveArguments, $context));
     }
 
     /**
-     * Execute with per-run arguments and independent ambient context.
-     *
-     * Executor signature: (Macro $macro, array $arguments, array $context, Operation $operation)
-     * Observer signature: (mixed $result, array $arguments, array $context, Operation $operation)
+     * Execute the Macro. Callable executors receive (Macro, arguments, context,
+     * Operation); Executor-contract objects receive (Macro, arguments, context).
      */
     public function execute(array $arguments = [], array $context = []): mixed
     {
         if ($this->executor === null) {
             throw new LogicException('No executor is configured for this operation.');
         }
-        if ($this->status === self::RUNNING) {
-            throw new LogicException('An operation cannot execute recursively while already running.');
-        }
+        $this->assertNotProcessing('execute recursively');
 
-        $this->executionArguments = array_replace($this->macro->arguments(), $arguments);
-        $scope = $this->conditionScope($this->executionArguments, $context);
-        $this->unmet = $this->unmetConditions($scope);
-        $this->result = null;
-        $this->failure = null;
-        $this->resolution = null;
-        $this->observations = $this->pendingObservations;
-        $this->pendingObservations = [];
-        $this->runCount++;
-
-        if ($this->unmet !== []) {
-            $this->status = self::BLOCKED;
-            $this->record('execution.blocked', [
-                'run' => $this->runCount,
-                'unmet_conditions' => $this->unmet,
-            ]);
-            return null;
-        }
-
-        $this->status = self::RUNNING;
-        $this->record('execution.started', ['run' => $this->runCount]);
-
+        $this->processing = true;
         try {
-            $this->result = $this->executor instanceof ExecutorContract
-                ? $this->executor->execute($this->macro, $this->executionArguments, $context)
-                : ($this->executor)($this->macro, $this->executionArguments, $context, $this);
-            $this->status = self::EXECUTED;
-            $this->record('execution.completed', ['result_type' => get_debug_type($this->result)]);
+            $this->executionArguments = array_replace($this->macro->arguments(), $arguments);
+            $this->executionContext = $context;
+            $this->unmet = $this->unmetConditions(
+                $this->conditionScope($this->executionArguments, $context)
+            );
+            $this->result = null;
+            $this->failure = null;
+            $this->resolution = null;
+            $this->observations = [];
+            $this->runCount++;
+
+            if ($this->unmet !== []) {
+                $this->status = self::BLOCKED;
+                $this->record('execution.blocked', [
+                    'run' => $this->runCount,
+                    'unmet_conditions' => $this->unmet,
+                ]);
+                return null;
+            }
+
+            // Pending evidence is consumed only when a run is actually admitted.
+            $this->observations = $this->pendingObservations;
+            $this->pendingObservations = [];
+            $this->status = self::RUNNING;
+            $this->record('execution.started', ['run' => $this->runCount]);
+
+            try {
+                $this->result = $this->executor instanceof ExecutorContract
+                    ? $this->executor->execute($this->macro, $this->executionArguments, $context)
+                    : ($this->executor)($this->macro, $this->executionArguments, $context, $this);
+                $this->status = self::EXECUTED;
+                $this->record('execution.completed', [
+                    'run' => $this->runCount,
+                    'result_type' => get_debug_type($this->result),
+                ]);
+            } catch (Throwable $exception) {
+                $this->failure = $exception;
+                $this->status = self::FAILED;
+                $this->recordFailure('execution.failed', 'execution', $exception);
+                throw $exception;
+            }
 
             if ($this->observer !== null) {
-                $observed = ($this->observer)(
-                    $this->result,
-                    $this->executionArguments,
-                    $context,
-                    $this
-                );
-                foreach ($observed instanceof Statement ? [$observed] : (is_array($observed) ? $observed : []) as $statement) {
-                    if ($statement instanceof Statement) {
-                        $this->observations[] = $statement;
-                    }
+                try {
+                    $this->performObservation();
+                } catch (Throwable $exception) {
+                    $this->failure = $exception;
+                    $this->recordFailure('observation.failed', 'observation', $exception);
+                    throw $exception;
                 }
-                $this->record('observation.completed', ['count' => count($this->observations)]);
             }
 
             if ($this->resolver !== null) {
-                $this->resolution = $this->resolver->resolve([
-                    'macro' => $this->macro,
-                    'arguments' => $this->executionArguments,
-                    'result' => $this->result,
-                    'expectations' => $this->expectations,
-                    'observations' => $this->observations,
-                ], $context);
-                $this->record('resolution.completed', ['resolution' => $this->resolution->snapshot()]);
+                try {
+                    $this->performResolution();
+                } catch (Throwable $exception) {
+                    $this->failure = $exception;
+                    $this->recordFailure('resolution.failed', 'resolution', $exception);
+                    throw $exception;
+                }
             }
 
             return $this->result;
+        } finally {
+            $this->processing = false;
+        }
+    }
+
+    /** Re-run only the observation stage; the executor is never invoked here. */
+    public function observe(): array
+    {
+        $this->assertNotProcessing('observe recursively');
+        if ($this->status !== self::EXECUTED) {
+            throw new LogicException('Observation requires a successfully executed operation.');
+        }
+        if ($this->observer === null) {
+            throw new LogicException('No observer is configured for this operation.');
+        }
+
+        $this->processing = true;
+        try {
+            $this->failure = null;
+            $this->performObservation();
+            return $this->observations;
         } catch (Throwable $exception) {
             $this->failure = $exception;
-            if ($this->status === self::RUNNING) {
-                $this->status = self::FAILED;
-            }
-            $stage = $this->status === self::EXECUTED ? 'post-execution' : 'execution';
-            $this->record($stage . '.failed', [
-                'stage' => $stage,
-                'exception' => $exception::class,
-                'message' => $exception->getMessage(),
-            ]);
+            $this->recordFailure('observation.failed', 'observation', $exception);
             throw $exception;
+        } finally {
+            $this->processing = false;
+        }
+    }
+
+    /** Re-run only resolution against the currently retained evidence. */
+    public function resolve(): ?Resolution
+    {
+        $this->assertNotProcessing('resolve recursively');
+        if ($this->status !== self::EXECUTED) {
+            throw new LogicException('Resolution requires a successfully executed operation.');
+        }
+        if ($this->resolver === null) {
+            throw new LogicException('No resolver is configured for this operation.');
+        }
+
+        $this->processing = true;
+        try {
+            $this->failure = null;
+            $this->performResolution();
+            return $this->resolution;
+        } catch (Throwable $exception) {
+            $this->failure = $exception;
+            $this->recordFailure('resolution.failed', 'resolution', $exception);
+            throw $exception;
+        } finally {
+            $this->processing = false;
+        }
+    }
+
+    private function performObservation(): void
+    {
+        $this->record('observation.started', ['existing_count' => count($this->observations)]);
+        $observed = ($this->observer)(
+            $this->result,
+            $this->executionArguments,
+            $this->executionContext,
+            $this
+        );
+
+        if ($observed === null) {
+            $statements = [];
+        } elseif ($observed instanceof Statement) {
+            $statements = [$observed];
+        } elseif (is_array($observed)) {
+            $statements = $observed;
+            foreach ($statements as $statement) {
+                if (!$statement instanceof Statement) {
+                    throw new UnexpectedValueException('Observer arrays may contain only Statement instances.');
+                }
+            }
+        } else {
+            throw new UnexpectedValueException('An observer must return a Statement, an array of Statements, or null.');
+        }
+
+        foreach ($statements as $statement) {
+            $this->observations[] = $statement;
+        }
+        $this->record('observation.completed', ['added_count' => count($statements), 'total_count' => count($this->observations)]);
+    }
+
+    private function performResolution(): void
+    {
+        $this->record('resolution.started', ['observation_count' => count($this->observations)]);
+        $this->resolution = $this->resolver->resolve([
+            'macro' => $this->macro,
+            'arguments' => $this->executionArguments,
+            'result' => $this->result,
+            'expectations' => $this->expectations,
+            'observations' => $this->observations,
+        ], $this->executionContext);
+        $this->record('resolution.completed', ['resolution' => $this->resolution->snapshot()]);
+    }
+
+    private function assertNotProcessing(string $action): void
+    {
+        if ($this->processing) {
+            throw new LogicException("Cannot {$action} while the operation lifecycle is processing.");
         }
     }
 
@@ -202,6 +306,15 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
             'macro' => $this->macro,
             'operation' => $this,
         ];
+    }
+
+    private function recordFailure(string $event, string $stage, Throwable $exception): void
+    {
+        $this->record($event, [
+            'stage' => $stage,
+            'exception' => $exception::class,
+            'message' => $exception->getMessage(),
+        ]);
     }
 
     private function record(string $stage, array $details = []): void
@@ -219,6 +332,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
             'macro' => $this->macro->snapshot(),
             'status' => $this->status,
             'arguments' => $this->executionArguments,
+            'context' => $this->executionContext,
             'conditions' => $this->conditions(),
             'unmet_conditions' => $this->unmet,
             'result' => $this->result,
