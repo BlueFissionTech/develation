@@ -68,7 +68,7 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
             'source' => 'todo-form',
             'target' => $owner,
             'channel' => 'session-backed-task-list',
-            'delivery_status' => 'pending',
+            'delivery_status' => 'staged',
             'persistence' => 'session',
         ]);
         $operation = new Operation(
@@ -86,9 +86,9 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
         ]));
         $operation->execute();
         $activity->result($operation->result())
-            ->deliveryStatus('accepted')
-            ->receipt(['kind' => 'session-mutation', 'resource' => 'todos/' . $id])
-            ->recordLifecycle('accepted');
+            ->deliveryStatus('staged')
+            ->receipt(['kind' => 'session-write-staged', 'resource' => 'todos/' . $id])
+            ->recordLifecycle('staged');
 
         $logger->push("todo.created: {$title} [owner={$owner}, due={$dueDisplay}]");
     }
