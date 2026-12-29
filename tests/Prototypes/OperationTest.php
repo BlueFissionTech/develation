@@ -239,4 +239,51 @@ final class OperationTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         Macro::crud('execute', 'files/report.txt');
     }
+
+    public function testOperationAcceptsBlueFissionFuncAsCallableExecutor(): void
+    {
+        $executor = new Func(static fn (Macro $macro, array $arguments): string => $macro->name());
+        $operation = new Operation(new Macro('func-backed'), $executor);
+
+        $this->assertSame('func-backed', $operation->execute());
+        $this->assertSame(Operation::EXECUTED, $operation->status());
+    }
+
+    public function testOperationAcceptsTheOptionalExecutorContract(): void
+    {
+        $executor = new class implements Executor {
+            public function execute(
+                Macro $macro,
+                array $arguments = [],
+                array $context = [],
+                ?Operation $operation = null
+            ): mixed {
+                return [$macro->name(), $arguments, $context, $operation instanceof Operation];
+            }
+        };
+
+        $operation = new Operation(new Macro('contract-backed'), $executor);
+        $this->assertSame(
+            ['contract-backed', ['value' => 1], ['actor' => 'test'], true],
+            $operation->execute(['value' => 1], ['actor' => 'test'])
+        );
+    }
+
+    public function testOperationMayBeDeclaredBeforeAnExecutorIsConfigured(): void
+    {
+        $operation = new Operation(new Macro('deferred-execution'));
+
+        $this->assertFalse($operation->hasExecutor());
+        $this->expectException(\\LogicException::class);
+        $operation->execute();
+    }
+
+    public function testOperationCanReceiveAnExecutorAfterConstruction(): void
+    {
+        $operation = new Operation(new Macro('late-bound'));
+        $operation->executor(static fn (): string => 'ready');
+
+        $this->assertTrue($operation->hasExecutor());
+        $this->assertSame('ready', $operation->execute());
+    }
 }
