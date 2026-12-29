@@ -76,7 +76,13 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
             static function () use ($todosArr, $id, $todo): array {
                 $todosArr->set($id, $todo);
                 return $todo;
-            }
+            },
+            static fn (mixed $result): Statement => new Statement([
+                'subject' => 'todos/' . $result['id'],
+                'predicate' => 'contains',
+                'object' => ['done' => $result['done'], 'owner' => $result['owner']],
+                'modality' => 'assertion',
+            ])
         );
         $operation->addExpectation(new Statement([
             'subject' => 'todos/' . $id,
