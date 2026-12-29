@@ -336,8 +336,8 @@ After an observer or resolver failure, the corresponding stage can be retried
 with `observe()` or `resolve()` without invoking the executor again. These
 methods require a successfully executed operation and a configured callback.
 Repeated observation appends new Statements; resolution uses the evidence
-currently retained by the Operation. A retry clears the previous failure only
-when that retry succeeds.
+currently retained by the Operation. A retry clears a previous failure only when the same failed stage succeeds;
+success in a different stage does not erase an unresolved failure.
 
 Each call to `execute()` begins a new run and replaces the latest run's
 arguments, context, result, observations, failure, and resolution. Expectations
