@@ -290,3 +290,41 @@ while a callback is active are rejected. Observer output is validated rather
 than silently filtered: only a Statement, an array of Statements, or null is
 accepted. These guarantees keep execution acknowledgement, observation, and
 resolution separate while making post-execution recovery explicit.
+
+
+### Expectation, evidence, feedback, and cybernetic control
+
+An Operation can participate in a feedback process without becoming a
+controller. A Statement with expectation modality records a desired or
+anticipated condition. The executor attempts the declared operation; an
+observer returns Statements describing what it can establish; and a Resolver
+evaluates those observations against the retained expectations.
+
+The resulting Resolution is feedback: it may report a resolved,
+contradictory, insufficient, or indeterminate relationship between expectation
+and evidence. It may also carry reasons, evidence, provenance, uncertainty,
+and optional confidence. It does not itself prescribe a corrective action.
+
+A downstream policy or controller may use that feedback to adjust subsequent
+arguments, context, expectations, or operations. This forms a cybernetic loop
+of desired condition, action, observation, comparison, and adjustment. The
+controller remains explicit and external; Operation does not autonomously
+adapt, repeat domain actions, or infer a correction.
+
+This distinction is important:
+
+- **Expectation** describes what should or is anticipated to be true.
+- **Execution** records that an executor returned successfully or failed.
+- **Observation** records what an observer could establish through a particular
+  access path.
+- **Resolution** evaluates evidence relative to expectations.
+- **Feedback** is the information available from that evaluation.
+- **Control** is the separate policy that decides whether and how to adjust.
+
+An execution acknowledgment is not proof of its postcondition. Missing or
+inaccessible observation is not confirmed absence. A resolution status is an
+assessment of available evidence, not a guarantee that the underlying domain
+has reached a desired state.
+
+The executable conditional example and lifecycle/feedback diagrams are
+documented in `prototypes.md` under **Operations And Evidence Lifecycle**.
