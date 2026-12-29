@@ -12,6 +12,10 @@ use BlueFission\Arr;
 use BlueFission\Str;
 use BlueFission\Val;
 use BlueFission\Data\Storage\Session;
+use BlueFission\Prototypes\Activity;
+use BlueFission\Prototypes\Macro;
+use BlueFission\Prototypes\Operation;
+use BlueFission\Prototypes\Statement;
 
 // Backing store: DevElation Session storage instead of raw $_SESSION.
 // Any IData/Storage implementation (files, DB, etc.) can be swapped in here
@@ -51,14 +55,40 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
             }
         }
 
-        $todosArr->set($id, [
+        $todo = [
             'id' => $id,
             'title' => $title,
             'done' => false,
             'owner' => $owner,
             'due' => $dueDisplay,
             'overdue' => $overdue,
+        ];
+        $activity = new Activity('todo.assign', exchange: [
+            'payload' => $todo,
+            'source' => 'todo-form',
+            'target' => $owner,
+            'channel' => 'session-backed-task-list',
+            'delivery_status' => 'pending',
+            'persistence' => 'session',
         ]);
+        $operation = new Operation(
+            Macro::crud('create', 'todos/' . $id, ['data' => $todo]),
+            static function () use ($todosArr, $id, $todo): array {
+                $todosArr->set($id, $todo);
+                return $todo;
+            }
+        );
+        $operation->addExpectation(new Statement([
+            'subject' => 'todos/' . $id,
+            'predicate' => 'has',
+            'object' => ['done' => false, 'owner' => $owner],
+            'modality' => 'expectation',
+        ]));
+        $operation->execute();
+        $activity->result($operation->result())
+            ->deliveryStatus('accepted')
+            ->receipt(['kind' => 'session-mutation', 'resource' => 'todos/' . $id])
+            ->recordLifecycle('accepted');
 
         $logger->push("todo.created: {$title} [owner={$owner}, due={$dueDisplay}]");
     }
@@ -67,7 +97,20 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
     if ($todosArr->hasKey($id)) {
         $todo = $todosArr->get($id);
         $todo['done'] = !($todo['done'] ?? false);
-        $todosArr->set($id, $todo);
+        $operation = new Operation(
+            Macro::crud('update', 'todos/' . $id, ['data' => $todo]),
+            static function () use ($todosArr, $id, $todo): array {
+                $todosArr->set($id, $todo);
+                return $todo;
+            }
+        );
+        $operation->addCondition([
+            'name' => 'todo-still-present',
+            'resolver' => static fn (array $scope): bool => $todosArr->hasKey($id),
+        ]);
+        if ($operation->canExecute()) {
+            $operation->execute();
+        }
 
         $logger->push("todo.toggled: {$todo['title']} [done=" . ($todo['done'] ? '1' : '0') . ']');
     }
@@ -75,7 +118,20 @@ if (Str::match($action, 'add', Str::IGNORE_CASE)) {
     $id = bf_example_input('id');
     if ($todosArr->hasKey($id)) {
         $todo = $todosArr->get($id);
-        $todosArr->delete($id);
+        $operation = new Operation(
+            Macro::crud('delete', 'todos/' . $id),
+            static function () use ($todosArr, $id, $todo): array {
+                $todosArr->delete($id);
+                return $todo;
+            }
+        );
+        $operation->addCondition([
+            'name' => 'todo-still-present',
+            'resolver' => static fn (array $scope): bool => $todosArr->hasKey($id),
+        ]);
+        if ($operation->canExecute()) {
+            $operation->execute();
+        }
         $logger->push("todo.deleted: {$todo['title']}");
     }
 }
