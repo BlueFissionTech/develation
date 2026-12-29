@@ -43,7 +43,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
 
     public function __construct(
         private Macro $macro,
-        callable $executor,
+        callable|ExecutorContract|null $executor = null,
         ?callable $observer = null,
         private ?Resolver $resolver = null
     ) {
@@ -53,7 +53,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
         $this->observer = $observer === null ? null : \Closure::fromCallable($observer);
     }
 
-    public function macro(): Macro { return $this->macro; }
+    /** Whether an execution strategy has been supplied. */\n    public function hasExecutor(): bool { return $this->executor !== null; }\n\n    /** Configure or replace the optional execution strategy. */\n    public function executor(callable|ExecutorContract|null $executor): static\n    {\n        $this->executor = $executor instanceof ExecutorContract\n            ? $executor\n            : ($executor === null ? null : \\Closure::fromCallable($executor));\n        return $this;\n    }\n\n    public function macro(): Macro { return $this->macro; }
     public function status(): string { return $this->status; }
     public function result(): mixed { return $this->result; }
     public function failure(): ?Throwable { return $this->failure; }
