@@ -521,4 +521,34 @@ final class OperationTest extends TestCase
             $this->assertSame(1, $operation->snapshot()['run_count']);
         }
     }
+
+    public function testSuccessfulDifferentStageRetryDoesNotClearUnresolvedFailure(): void
+    {
+        $resolver = new class implements Resolver {
+            public function resolve(mixed $subject, array $context = []): Resolution
+            {
+                return new Resolution(ResolutionStatus::INDETERMINATE);
+            }
+        };
+        $operation = new Operation(
+            new Macro('stage-specific-failure'),
+            static fn (): string => 'done',
+            static function (): never {
+                throw new \RuntimeException('observer remains unavailable');
+            },
+            $resolver
+        );
+
+        try {
+            $operation->execute();
+            $this->fail('Expected observation to fail.');
+        } catch (\RuntimeException) {
+            // Execution remains complete; resolution can still be attempted.
+        }
+
+        $this->assertSame(ResolutionStatus::INDETERMINATE, $operation->resolve()?->status());
+        $this->assertInstanceOf(\RuntimeException::class, $operation->failure());
+        $this->assertSame('observation', $operation->snapshot()['failure']['stage']);
+    }
+
 }
