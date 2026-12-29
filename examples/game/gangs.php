@@ -4,259 +4,299 @@ declare(strict_types=1);
 
 require __DIR__ . '/../support.php';
 
-use BlueFission\Behavioral\Behaves;
-use BlueFission\Behavioral\Behaviors\State;
-use BlueFission\Connections\Stdio;
-use BlueFission\Num;
-use BlueFission\Str;
 use BlueFission\Arr;
+use BlueFission\Connections\Stdio;
+use BlueFission\Str;
+use BlueFission\Prototypes\Activity;
+use BlueFission\Prototypes\Macro;
+use BlueFission\Prototypes\Operation;
+use BlueFission\Prototypes\Phase;
+use BlueFission\Prototypes\Pulse;
+use BlueFission\Prototypes\Statement;
 
-// Simple NPC that uses DevElation's behavioral state machine to model territory changes.
-// This is intentionally small but shows how states like PROCESSING/CREATING/DELETING wrap logic.
-class GangNpc implements \BlueFission\Behavioral\IDispatcher
+/**
+ * A small environmental simulation composed from Develation prototypes.
+ * The game owns its rules and turn controller; the base library supplies
+ * reusable descriptions, conditions, and execution coordination.
+ */
+final class GangFaction
 {
-    // Behaves pulls in Dispatches/behavior engine; we alias its constructor
-    // so we can initialize behavioral state before our own setup.
-    use Behaves;
+    private int $territory;
+    private int $influence = 0;
+    private int $resources = 3;
+    private Phase $phase;
 
-    protected array $_defaults = [];
-
-    private string $name;
-    private int $territory = 1;
-
-    public function __construct(string $name)
+    public function __construct(private readonly string $name, int $territory = 3)
     {
-        // Initialize the Behaves/Dispatches engine.
-        $this->name = $name;
-
-        $this->initializeBehaves();
-        
-        // Configure basic behaviors for the NPC so states can be performed/halted.
-        $this->behavior(State::PROCESSING);
-        $this->behavior(State::CREATING);
-        $this->behavior(State::DELETING);
-        $this->behavior(State::IDLE);
+        $this->territory = $territory;
+        $this->phase = new Phase('faction:' . $name, 'contested');
+        $this->syncContext();
     }
 
-    public function name(): string
+    public function name(): string { return $this->name; }
+    public function territory(): int { return $this->territory; }
+    public function resources(): int { return $this->resources; }
+    public function phase(): Phase { return $this->phase; }
+
+    public function change(string $kind, int $amount = 1): void
     {
-        return $this->name;
+        if ($kind === 'territory+') $this->territory += $amount;
+        if ($kind === 'territory-') $this->territory = max(0, $this->territory - $amount);
+        if ($kind === 'influence+') $this->influence += $amount;
+        if ($kind === 'resource+') $this->resources += $amount;
+        if ($kind === 'resource-') $this->resources = max(0, $this->resources - $amount);
+        $this->syncContext();
     }
 
-    public function territory(): int
+    private function syncContext(): void
     {
-        return $this->territory;
+        $this->phase->contextData([
+            'faction' => $this->name,
+            'territory' => $this->territory,
+            'influence' => $this->influence,
+            'resources' => $this->resources,
+        ]);
     }
 
-    public function gainTerritory(): void
+    public function snapshot(): array
     {
-        $this->territory = (int)Num::increment($this->territory);
-    }
-
-    public function loseTerritory(): void
-    {
-        $this->territory = (int)Num::max(Num::decrement($this->territory), 0);
-    }
-
-    public function tick(): string
-    {
-        $this->perform(State::PROCESSING);
-
-        $roll = random_int(1, 3);
-
-        if ($roll === 1) {
-            $this->perform(State::CREATING);
-            $this->gainTerritory();
-            $this->halt(State::CREATING);
-            $this->halt(State::PROCESSING);
-            return "{$this->name} quietly expands territory.";
-        }
-
-        if ($roll === 2 && $this->territory > 1) {
-            $this->perform(State::DELETING);
-            $this->loseTerritory();
-            $this->halt(State::DELETING);
-            $this->halt(State::PROCESSING);
-            return "{$this->name} loses some ground.";
-        }
-
-        $this->perform(State::IDLE);
-        $this->halt(State::PROCESSING);
-        return "{$this->name} is waiting for a move.";
+        return [
+            'name' => $this->name,
+            'territory' => $this->territory,
+            'influence' => $this->influence,
+            'resources' => $this->resources,
+            'phase' => $this->phase->phaseSnapshot(),
+        ];
     }
 }
 
-// Game loop that can run interactively or in a naive "scripted" single-player mode.
-// The dependencies (GangNpc) are simple objects; in a larger app this would accept
-// injected services or datasources so you can swap DB/file/mock backends.
-class GangGame
+final class GangEnvironment
 {
-    private GangNpc $player;
-    private GangNpc $rival;
+    private int $turn = 0;
+    private array $statements = [];
+    private array $exchanges = [];
+
+    public function __construct(
+        private readonly GangFaction $player,
+        private readonly GangFaction $rival
+    ) {}
+
+    public function act(string $action): string
+    {
+        $this->turn++;
+        $before = $this->snapshot();
+        $activity = new Activity('district.' . $action, exchange: [
+            'source' => $this->player->name(),
+            'target' => 'district:center',
+            'channel' => 'turn-action',
+            'payload' => ['action' => $action, 'turn' => $this->turn],
+            'delivery_status' => 'proposed',
+        ]);
+
+        $outcome = 'The district remains unchanged.';
+        if ($action === 'attack') {
+            $success = random_int(1, 100) <= 60;
+            $operation = new Operation(
+                Macro::crud('update', 'district:territory', [
+                    'action' => 'attack',
+                    'success' => $success,
+                ]),
+                function (Macro $macro, array $arguments): array {
+                    $this->player->change('resource-');
+                    if ($arguments['success']) {
+                        $this->player->change('territory+');
+                        $this->rival->change('territory-');
+                        return ['result' => 'success', 'territory_shift' => 1];
+                    }
+                    $this->player->change('influence+');
+                    return ['result' => 'repelled', 'influence_gained' => 1];
+                }
+            );
+            $operation->addCondition([
+                'name' => 'resources-available',
+                'resolver' => fn (array $scope): bool => $this->player->resources() > 0,
+            ]);
+            $operation->addExpectation(new Statement([
+                'subject' => 'district:territory',
+                'predicate' => 'shifts',
+                'object' => ['actor' => 'player', 'target' => 'rival'],
+                'modality' => 'expectation',
+            ]));
+            if ($operation->canExecute()) {
+                $result = $operation->execute();
+                $outcome = $result['result'] === 'success'
+                    ? 'The move succeeds; the rival loses ground.'
+                    : 'The rival repels the move; the player gains influence.';
+                $activity->result($result)->deliveryStatus('accepted');
+            } else {
+                $outcome = 'The player lacks resources to attack.';
+                $activity->deliveryStatus('rejected');
+            }
+        } elseif ($action === 'fortify') {
+            $this->player->change('resource+');
+            $this->player->change('influence+');
+            $outcome = 'The player fortifies and builds influence.';
+            $activity->result(['fortified' => true])->deliveryStatus('accepted');
+        } elseif ($action === 'wait') {
+            $outcome = 'The player observes the district and conserves resources.';
+            $activity->result(['observed' => true])->deliveryStatus('accepted');
+        }
+
+        // A Pulse carries the rival's immediate pressure signal. It does not
+        // schedule or dispatch anything; this example's turn controller reacts.
+        $pulse = new Pulse('rival.pressure');
+        $pulse->source($this->rival->name())->signal([
+            'pressure' => random_int(1, 3),
+            'turn' => $this->turn,
+        ]);
+        $pressure = (int) ($pulse->signal()['pressure'] ?? 1);
+        if ($pressure === 3 && $this->rival->resources() > 0) {
+            $this->rival->change('resource-');
+            $this->rival->change('influence+');
+            $this->rival->change('territory+');
+            $this->rival->change('territory-');
+        } elseif ($pressure === 2) {
+            $this->rival->change('resource+');
+        }
+
+        $after = $this->snapshot();
+        $this->statements[] = new Statement([
+            'subject' => 'district:center',
+            'predicate' => 'changed',
+            'object' => ['before' => $before, 'after' => $after],
+            'modality' => 'assertion',
+            'context' => ['turn' => $this->turn, 'action' => $action],
+        ]);
+        $activity->recordLifecycle('completed', meta: [
+            'turn' => $this->turn,
+            'outcome' => $outcome,
+        ]);
+        $this->exchanges[] = $activity->exchangeSnapshot();
+
+        return $outcome;
+    }
+
+    public function snapshot(): array
+    {
+        return [
+            'turn' => $this->turn,
+            'player' => $this->player->snapshot(),
+            'rival' => $this->rival->snapshot(),
+        ];
+    }
+
+    public function statementCount(): int { return count($this->statements); }
+    public function exchangeCount(): int { return count($this->exchanges); }
+}
+
+final class GangGame
+{
+    private GangFaction $player;
+    private GangFaction $rival;
+    private GangEnvironment $environment;
     private Arr $log;
 
     public function __construct()
     {
-        $this->player = new GangNpc('Player');
-        $this->rival = new GangNpc('Rival');
+        $this->player = new GangFaction('Player');
+        $this->rival = new GangFaction('Rival');
+        $this->environment = new GangEnvironment($this->player, $this->rival);
         $this->log = new Arr([]);
     }
 
-    /**
-     * Interactive loop: read from STDIN and step the game using DevElation behaviors.
-     */
     public function run(): void
     {
-        $this->line('Welcome to DevElation Gangs.');
-        $this->line('Type "attack", "wait", or "quit".');
-
+        $this->line('DevElation Gangs — district simulation');
+        $this->line('Commands: attack, fortify, wait, status, quit');
         while (true) {
             $this->renderState();
-
             $this->prompt('> ');
-            $input = $this->readCommand();
-
-            if (!$this->step($input)) {
-                break;
+            $action = $this->readCommand();
+            if ($action === 'quit') break;
+            if ($action === 'status') continue;
+            if (!in_array($action, ['attack', 'fortify', 'wait'], true)) {
+                $this->line('Unknown command.');
+                continue;
             }
+            $this->takeTurn($action);
+            if ($this->finished()) break;
         }
-
-        $this->printRecap();
+        $this->recap();
     }
 
-    /**
-     * Naive single-player scripted mode: feed a fixed sequence of actions
-     * instead of waiting for user input. Useful for demos, tests, or CI.
-     *
-     * @param array<string> $actions
-     */
     public function runScripted(?array $actions = null): void
     {
-        $this->line('Scripted DevElation Gangs run.');
-        $actions = $actions ?? ['attack', 'attack', 'wait', 'attack', 'wait', 'attack'];
-
-        foreach ($actions as $action) {
+        $this->line('Scripted DevElation Gangs simulation.');
+        foreach ($actions ?? ['attack', 'fortify', 'wait', 'attack', 'attack'] as $action) {
             $this->renderState();
             $this->line('> ' . $action);
-
-            if (!$this->step($action)) {
-                break;
+            if (in_array($action, ['attack', 'fortify', 'wait'], true)) {
+                $this->takeTurn($action);
             }
+            if ($this->finished()) break;
         }
-
-        $this->printRecap();
+        $this->recap();
     }
 
-    /**
-     * Apply one player action + NPC response. Returns false when the game ends.
-     */
-    private function step(string $input): bool
+    private function takeTurn(string $action): void
     {
-        if ($input === 'quit') {
-            $this->line('Goodbye.');
-            return false;
-        }
+        $outcome = $this->environment->act($action);
+        $this->log->push($outcome);
+        $this->line($outcome);
+    }
 
-        if ($input === 'attack') {
-            $this->playerAttack();
-        } elseif ($input === 'wait') {
-            $this->line('You hold your ground.');
-        } else {
-            $this->line('Unknown command.');
+    private function finished(): bool
+    {
+        if ($this->player->territory() <= 0 || $this->rival->territory() <= 0) {
+            $this->line($this->player->territory() > 0 ? 'Player controls the district.' : 'Rival controls the district.');
             return true;
         }
-
-        $npcNarration = $this->rival->tick();
-        $this->log->push($npcNarration);
-        $this->line($npcNarration);
-
-        if ($this->player->territory() <= 0) {
-            $this->line('You have lost all territory. Game over.');
-            return false;
-        }
-
-        if ($this->rival->territory() <= 0) {
-            $this->line('The rival has no remaining territory. You win.');
-            return false;
-        }
-
-        return true;
-    }
-
-    private function playerAttack(): void
-    {
-        $this->line('You make a move on rival territory.');
-        $roll = random_int(1, 2);
-
-        if ($roll === 1) {
-            $this->line('Success. You gain ground.');
-            $this->shiftTerritory($this->player, $this->rival);
-        } else {
-            $this->line('The move fails and you lose ground.');
-            $this->shiftTerritory($this->rival, $this->player);
-        }
-    }
-
-    private function shiftTerritory(GangNpc $winner, GangNpc $loser): void
-    {
-        $winner->gainTerritory();
-        $loser->loseTerritory();
+        return false;
     }
 
     private function renderState(): void
     {
+        $state = $this->environment->snapshot();
         $this->line('');
-        $this->line('Territory:');
-        $this->line('  You   : ' . $this->player->territory());
-        $this->line('  Rival : ' . $this->rival->territory());
-    }
-
-    /**
-     * Print a recap of NPC actions using Arr as a simple value object.
-     */
-    private function printRecap(): void
-    {
-        $logger = bf_example_logger('gangs');
-        $entries = Arr::make($this->log->val())->reverse()->val();
-
-        $this->line('');
-        $this->line('Recap of NPC actions:');
-        $this->line('Actions logged: ' . Arr::size($entries));
-        foreach ($entries as $entry) {
-            $this->line('- ' . $entry);
-            $logger->push("gangs.npc: {$entry}");
+        $this->line('Turn ' . $state['turn']);
+        foreach (['player' => 'Player', 'rival' => 'Rival'] as $key => $label) {
+            $faction = $state[$key];
+            $this->line(sprintf(
+                '  %-6s territory=%d influence=%d resources=%d',
+                $label,
+                $faction['territory'],
+                $faction['influence'],
+                $faction['resources']
+            ));
         }
     }
 
-    private function line(string $message): void
+    private function recap(): void
     {
-        fwrite(STDOUT, $message . PHP_EOL);
+        $logger = bf_example_logger('gangs');
+        $entries = Arr::make($this->log->val())->values()->val();
+        $this->line('');
+        $this->line('Recap:');
+        foreach ($entries as $entry) {
+            $this->line('- ' . $entry);
+            $logger->push('gangs.turn: ' . $entry);
+        }
+        $this->line('Statements recorded: ' . $this->environment->statementCount());
+        $this->line('Exchange records: ' . $this->environment->exchangeCount());
     }
 
-    private function prompt(string $message): void
-    {
-        fwrite(STDOUT, $message);
-    }
-
+    private function line(string $message): void { fwrite(STDOUT, $message . PHP_EOL); }
+    private function prompt(string $message): void { fwrite(STDOUT, $message); }
     private function readCommand(): string
     {
         $input = Stdio::readLine(STDIN);
-
-        if (Str::isEmpty($input)) {
-            return 'quit';
-        }
-
-        return Str::trim($input);
+        return Str::isEmpty($input) ? 'quit' : Str::trim($input);
     }
 }
 
-// Entry point: default to interactive mode, but allow a simple scripted
-// run when called with `php gangs.php script`.
 $game = new GangGame();
 global $argv;
-$mode = $argv[1] ?? null;
-
-if (Str::match((string)$mode, 'script', Str::IGNORE_CASE)) {
+if (Str::match((string) ($argv[1] ?? ''), 'script', Str::IGNORE_CASE)) {
     $game->runScripted();
 } else {
     $game->run();
