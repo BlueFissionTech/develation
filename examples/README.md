@@ -25,16 +25,17 @@ Online entry points:
 - **How to run**:
   - Point a PHP-capable web server at the project root and open `examples/todo/index.php` through the web server.
 
-### 2. Comment Thread – `examples/comments/index.php`
+### 2. Comment Thread – examples/comments/index.php
 
-- **Purpose**: Lightweight Reddit‑style thread with voting and simple ordering.
+- **Purpose**: Lightweight Reddit-style thread with voting and simple ordering.
 - **Key DevElation concepts**:
-  - `Data\Storage\Session` again as the backing store for the in‑memory “threads” structure.
-  - `Arr`: managing the `threads['main']` map, mutating comments via `Arr` methods before persisting.
-  - `Str::pluralize('comment')`: example of the static helper mapping (`_pluralize()` → `Str::pluralize()`) provided by `Val::__callStatic`.
-  - `HTML\Template` + Vibe: rendering comments, votes, and counts via `thread.vibe` and `layout.vibe`.
+  - Data Storage Session as the thread backing store and Arr for keyed mutation.
+  - Prototypes Operation and Macro::crud() for explicit comment creation and voting updates.
+  - Statement for the expected and observed publication state.
+  - Activity and Exchange for the comment payload, author, thread target, channel, and staged persistence record.
+  - HTML Template and Vibe for rendering comments, votes, and counts.
 - **How to run**:
-  - Serve the project and load `examples/comments/index.php` via your web server.
+  - Serve the project and load examples/comments/index.php through the web server.
 
 ### 3. CLI Territory Game – `examples/game/gangs.php`
 
