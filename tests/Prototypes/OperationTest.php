@@ -134,7 +134,7 @@ final class OperationTest extends TestCase
 
         $this->assertSame(Operation::EXECUTED, $operation->status());
         $this->assertInstanceOf(\RuntimeException::class, $operation->failure());
-        $this->assertSame('post-execution.failed', $operation->trace()[2]['stage']);
+        $this->assertSame('observation.failed', $operation->trace()[3]['stage']);
     }
 
     public function testOperationArgumentsArePerRunAndSeparateFromContext(): void
