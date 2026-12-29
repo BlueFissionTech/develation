@@ -2,6 +2,7 @@
 
 namespace BlueFission\Data\Executors;
 
+use BlueFission\Prototypes\Contracts\Executor;
 use BlueFission\Prototypes\Macro;
 use BlueFission\Prototypes\Statement;
 use RuntimeException;
@@ -11,7 +12,7 @@ use SplFileInfo;
  * Executes filesystem-oriented Macros without making Macro or Operation
  * dependent on filesystem APIs. A root optionally constrains all targets.
  */
-final class FileSystemExecutor
+final class FileSystemExecutor implements Executor
 {
     private ?string $root;
 
@@ -39,6 +40,20 @@ final class FileSystemExecutor
         array $arguments = [],
         array $context = [],
         mixed $operation = null
+    ): mixed {
+        return $this->execute(
+            $macro,
+            $arguments,
+            $context,
+            $operation instanceof \BlueFission\Prototypes\Operation ? $operation : null
+        );
+    }
+
+    public function execute(
+        Macro $macro,
+        array $arguments = [],
+        array $context = [],
+        ?\BlueFission\Prototypes\Operation $operation = null
     ): mixed {
         $action = $this->action($macro);
         $subject = $macro->subject();
