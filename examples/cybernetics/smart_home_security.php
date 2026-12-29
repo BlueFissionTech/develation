@@ -81,11 +81,12 @@ final class SmartHomeDemo
         ]);
         $this->frontDoorOpen = (bool) $door->signalPayload()['open'];
 
-        $this->home->contextData([
-            'occupancy' => $this->occupied,
-            'front_door_open' => $this->frontDoorOpen,
-            'last_temperature' => $this->temperature,
-        ]);
+        // contextData() replaces the complete collection. Update only the
+        // sampled values so the configured security mode and climate policy
+        // remain part of the Phase context.
+        $this->home->contextValue('occupancy', $this->occupied)
+            ->contextValue('front_door_open', $this->frontDoorOpen)
+            ->contextValue('last_temperature', $this->temperature);
 
         $this->evidence[] = new Statement([
             'subject' => 'home:primary',
