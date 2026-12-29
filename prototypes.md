@@ -507,3 +507,33 @@ confirmed absence.
 Operations compose `HasConditions` and expose the `Conditional` contract. Conditions are evaluated before the executor is invoked. Condition paths can address `arguments.*` and `context.*` independently. An unmet condition leaves the Operation in `BLOCKED` state, with unmet records available for inspection; it is not an execution exception.
 
 `Data\\Executors\\FileSystemExecutor` is the first object-aware domain executor. It interprets CRUD Macro predicates and path subjects, supports string and path-object subjects, an optional indirect-object base directory, and can be configured with a root directory that constrains target resolution. Its `observe()` method is an optional observer callback; it inspects the resulting file state and returns a `Statement`. `FileSystemResolver` remains a separate evidence resolver. Neither observation nor resolution is mandatory for execution.
+
+
+## Base-Library Boundaries
+
+The prototype substrate is a vocabulary and set of composable capabilities,
+not an application framework. The following boundaries are intentional:
+
+- **Describe before prescribing.** Prototype records and traits expose meaning,
+  state, relationships, and evidence without imposing one domain ontology.
+- **Keep mechanisms separate.** Macro declares intent; Operation coordinates an
+  execution; an executor performs domain work; an observer gathers evidence;
+  a resolver evaluates evidence; a controller decides what to do next.
+- **Keep composition optional.** Phase, Pulse, Activity, Context, Exchange,
+  Statement, conditions, and routines remain independently useful.
+- **Do not infer delivery from description.** Exchange describes payload,
+  source, target, channel, delivery status, receipt, persistence, and TTL. It
+  does not transport, queue, retry, or acknowledge a message by itself.
+- **Do not infer control from feedback.** Expectations and resolutions can
+  inform a controller, but the substrate does not automatically adapt, repeat,
+  compensate, or optimize operations.
+- **Preserve epistemic distinctions.** A successful executor return is not a
+  verified postcondition. Unknown, inaccessible, and unobserved are not
+  confirmed absence.
+- **Do not prescribe runtime policy.** Scheduling, concurrency policy,
+  persistence strategy, authorization, graph traversal, simulation, and
+  domain-specific interpretation belong to the consumer that owns them.
+
+Examples are executable composition experiments, not normative templates.
+They demonstrate ways to combine the substrate; they do not establish mandatory
+object models or imply that every application should use every prototype.
