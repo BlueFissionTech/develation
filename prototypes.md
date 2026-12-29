@@ -317,9 +317,11 @@ The lifecycle has distinct execution, observation, and resolution stages:
 1. Configuration is checked before a run begins. Missing executor raises
    `LogicException` and does not increment the run count or create a trace.
 2. Conditions qualify the effective run arguments and ambient context. An
-   unmet condition produces `blocked`; the executor is not invoked.
-3. The executor runs. A thrown exception produces `failed`; a returned value,
-   including `null` or `false`, marks execution `executed`.
+   unmet condition produces `blocked`; the executor is not invoked. An exception
+   during qualification is recorded as `qualification.failed` and marks the run
+   `failed`.
+3. The executor runs. A thrown exception is recorded as `execution.failed`; a
+   returned value, including `null` or `false`, marks execution `executed`.
 4. An optional observer may append explicit `Statement` evidence. Observer
    failure is recorded separately and does not rewrite successful execution.
 5. An optional resolver evaluates the retained expectations and observations.
