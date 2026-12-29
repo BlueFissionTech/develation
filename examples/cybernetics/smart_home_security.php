@@ -154,7 +154,9 @@ final class SmartHomeDemo
 
         if ($operation->canExecute()) {
             $operation->execute();
-            $activity->result($operation->result())->deliveryStatus('accepted');
+            $activity->result($operation->result())
+                ->deliveryStatus('acknowledged')
+                ->receipt(['kind' => 'simulated-actuator-ack', 'actuator' => 'hvac']);
             $this->evidence[] = $expectation;
             echo "Climate: {$action}; actuator acknowledged; plant now "
                 . number_format($this->temperature, 1) . " C\n";
@@ -222,7 +224,9 @@ final class SmartHomeDemo
 
         if ($operation->canExecute()) {
             $operation->execute();
-            $activity->result($operation->result())->deliveryStatus('accepted');
+            $activity->result($operation->result())
+                ->deliveryStatus('acknowledged')
+                ->receipt(['kind' => 'simulated-actuator-ack', 'actuator' => 'alarm']);
             $this->evidence[] = $expectation;
 
             // Lighting is a separate response, not an implicit alarm side effect.
