@@ -287,4 +287,85 @@ final class OperationTest extends TestCase
         $this->assertTrue($operation->hasExecutor());
         $this->assertSame('ready', $operation->execute());
     }
+
+    public function testExecutorContractWorksWithAnIndependentArrayBackedImplementation(): void
+    {
+        $executor = new class implements Executor {
+            private array $records = [];
+
+            public function execute(
+                Macro $macro,
+                array $arguments = [],
+                array $context = []
+            ): mixed {
+                $action = $macro->predicate();
+                $resource = $macro->subject();
+                $payload = $arguments['contents']
+                    ?? $arguments['data']
+                    ?? $macro->object();
+
+                return match ($action) {
+                    'create' => $this->create($resource, $payload),
+                    'read' => $this->records[$resource] ?? null,
+                    'update' => $this->update($resource, $payload),
+                    'delete' => $this->delete($resource),
+                    default => throw new \\InvalidArgumentException('Unsupported array action.'),
+                };
+            }
+
+            private function create(string $resource, mixed $payload): array
+            {
+                if (array_key_exists($resource, $this->records)) {
+                    throw new \\RuntimeException('Resource already exists.');
+                }
+                $this->records[$resource] = $payload;
+                return ['created' => true, 'resource' => $resource];
+            }
+
+            private function update(string $resource, mixed $payload): array
+            {
+                if (!array_key_exists($resource, $this->records)) {
+                    throw new \\RuntimeException('Resource does not exist.');
+                }
+                $this->records[$resource] = $payload;
+                return ['updated' => true, 'resource' => $resource];
+            }
+
+            private function delete(string $resource): array
+            {
+                if (!array_key_exists($resource, $this->records)) {
+                    throw new \\RuntimeException('Resource does not exist.');
+                }
+                unset($this->records[$resource]);
+                return ['deleted' => true, 'resource' => $resource];
+            }
+        };
+
+        $create = new Operation(Macro::crud('create', 'record-1'), $executor);
+        $this->assertSame(
+            ['created' => true, 'resource' => 'record-1'],
+            $create->execute(['contents' => ['value' => 1]])
+        );
+
+        $read = new Operation(Macro::crud('read', 'record-1'), $executor);
+        $this->assertSame(['value' => 1], $read->execute());
+
+        $update = new Operation(Macro::crud('update', 'record-1'), $executor);
+        $this->assertSame(
+            ['updated' => true, 'resource' => 'record-1'],
+            $update->execute(['contents' => ['value' => 2]])
+        );
+
+        $readUpdated = new Operation(Macro::crud('read', 'record-1'), $executor);
+        $this->assertSame(['value' => 2], $readUpdated->execute());
+
+        $delete = new Operation(Macro::crud('delete', 'record-1'), $executor);
+        $this->assertSame(
+            ['deleted' => true, 'resource' => 'record-1'],
+            $delete->execute()
+        );
+
+        $readMissing = new Operation(Macro::crud('read', 'record-1'), $executor);
+        $this->assertNull($readMissing->execute());
+    }
 }
