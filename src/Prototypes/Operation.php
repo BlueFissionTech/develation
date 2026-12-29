@@ -38,7 +38,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
     private array $trace = [];
     private int $runCount = 0;
 
-    private \Closure $executor;
+    private mixed $executor = null;
     private ?\Closure $observer;
 
     public function __construct(
@@ -49,11 +49,25 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
     ) {
         parent::__construct();
         $this->prototypeBoot('operation');
-        $this->executor = \Closure::fromCallable($executor);
+        if ($executor !== null) {
+            $this->executor($executor);
+        }
         $this->observer = $observer === null ? null : \Closure::fromCallable($observer);
     }
 
-    /** Whether an execution strategy has been supplied. */\n    public function hasExecutor(): bool { return $this->executor !== null; }\n\n    /** Configure or replace the optional execution strategy. */\n    public function executor(callable|ExecutorContract|null $executor): static\n    {\n        $this->executor = $executor instanceof ExecutorContract\n            ? $executor\n            : ($executor === null ? null : \\Closure::fromCallable($executor));\n        return $this;\n    }\n\n    public function macro(): Macro { return $this->macro; }
+    /** Whether an execution strategy has been supplied. */
+    public function hasExecutor(): bool { return $this->executor !== null; }
+
+    /** Configure or replace the optional execution strategy. */
+    public function executor(callable|ExecutorContract|null $executor): static
+    {
+        $this->executor = $executor instanceof ExecutorContract
+            ? $executor
+            : ($executor === null ? null : \Closure::fromCallable($executor));
+        return $this;
+    }
+
+    public function macro(): Macro { return $this->macro; }
     public function status(): string { return $this->status; }
     public function result(): mixed { return $this->result; }
     public function failure(): ?Throwable { return $this->failure; }
@@ -101,6 +115,9 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
      */
     public function execute(array $arguments = [], array $context = []): mixed
     {
+        if ($this->executor === null) {
+            throw new LogicException('No executor is configured for this operation.');
+        }
         if ($this->status === self::RUNNING) {
             throw new LogicException('An operation cannot execute recursively while already running.');
         }
@@ -128,12 +145,9 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
         $this->record('execution.started', ['run' => $this->runCount]);
 
         try {
-            $this->result = ($this->executor)(
-                $this->macro,
-                $this->executionArguments,
-                $context,
-                $this
-            );
+            $this->result = $this->executor instanceof ExecutorContract
+                ? $this->executor->execute($this->macro, $this->executionArguments, $context, $this)
+                : ($this->executor)($this->macro, $this->executionArguments, $context, $this);
             $this->status = self::EXECUTED;
             $this->record('execution.completed', ['result_type' => get_debug_type($this->result)]);
 
