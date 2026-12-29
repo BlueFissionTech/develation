@@ -15,10 +15,13 @@ Online entry points:
 
 - **Purpose**: Minimal todo app showing how to track tasks with owners and due dates.
 - **Key DevElation concepts**:
-  - `Date`: parsing user input, computing timestamps, formatting dates, and detecting “overdue” tasks.
-  - `Arr`: treating the todo set as a value object with helpers (`hasKey`, `get`, `set`, `delete`, `count`) instead of raw arrays.
-  - `Data\Storage\Session`: using DevElation’s storage pipeline (`activate()`, `read()`, `assign()`, `write()`) instead of working directly with `$_SESSION`.
-  - `HTML\Template` + Vibe templates: binding an associative array (`$viewData`) into `todo.vibe` and `layout.vibe` for declarative rendering.
+  - `Date`: parsing user input, computing timestamps, formatting dates, and detecting overdue tasks.
+  - `Arr`: treating the todo set as a value object with mutation and lookup helpers.
+  - `Data\Storage\Session`: using the storage pipeline rather than raw `$_SESSION`.
+  - `Prototypes\Operation` + `Macro::crud()`: coordinating create/update/delete intent with explicit conditions.
+  - `Statement`: recording an expected task condition without claiming that storage has independently verified it.
+  - `Activity` + `Exchange`: describing assignment payload, source, target, channel, and staged session persistence.
+  - `HTML\Template` + Vibe: declarative rendering.
 - **How to run**:
   - Point a PHP-capable web server at the project root and open `examples/todo/index.php` through the web server.
 
@@ -37,9 +40,11 @@ Online entry points:
 
 - **Purpose**: Text‑based, turn‑driven game where you and an NPC compete for territory.
 - **Key DevElation concepts**:
-  - `Behavioral\Behaves`: `GangNpc` uses the behavioral engine to register and perform states like `State::PROCESSING`, `State::CREATING`, `State::DELETING`, and `State::IDLE` around NPC decisions.
-  - Behavioral dispatch: NPC actions are framed as behaviors/state transitions rather than bare conditionals, mirroring how richer game or app logic can be modeled.
-  - `Arr`: `GangGame` keeps an `Arr` log of NPC narration and prints a recap at the end of the session.
+  - `Phase` + `Context`: each faction carries a state-bound environmental context.
+  - `Activity` + `Exchange`: player actions retain source, target, channel, payload, delivery status, and lifecycle information.
+  - `Pulse` + `Signal`: the rival contributes an immediate pressure signal; the game controller decides how to react.
+  - `Operation`, `Macro::crud()`, `HasConditions`, and `Statement`: a guarded attack is executed against a domain state and carries an expectation.
+  - `Arr`: the game records a recap while the environment retains state-change Statements and Exchange records.
 - **How to run**:
   - From the project root: `php examples/game/gangs.php` in a terminal.
 
