@@ -4,6 +4,7 @@ namespace BlueFission\Prototypes;
 
 use BlueFission\Obj;
 use BlueFission\Prototypes\Contracts\Conditional;
+use BlueFission\Prototypes\Contracts\Executor as ExecutorContract;
 use BlueFission\Prototypes\Contracts\Resolver;
 use DateTimeImmutable;
 use DateTimeInterface;
