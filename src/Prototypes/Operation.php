@@ -246,6 +246,7 @@ final class Operation extends Obj implements Conditional, \JsonSerializable
 
         $this->processing = true;
         try {
+            $this->resolution = null;
             $this->performResolution();
             $this->clearFailureForStage('resolution');
             return $this->resolution;
