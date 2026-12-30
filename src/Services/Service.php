@@ -122,7 +122,7 @@ class Service extends Obj
     {
         if (Val::isNotNull($object)) {
             $this->_parent = $object;
-            if (method_exists($object, 'traceActive') && ($parentTrace = $object->traceActive()) instanceof \BlueFission\Behavioral\Record) {
+            if (method_exists($object, 'traceActive') && ($parentTrace = $object->traceActive()) instanceof \BlueFission\BlueFission\Behavioral\Record) {
                 $this->traceParent($parentTrace);
             }
         }
@@ -191,7 +191,7 @@ class Service extends Obj
     {
         $instance = $this->instance();
         $this->traceChild($instance);
-        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->traceActive()) instanceof \\BlueFission\\Behavioral\\Record) {
+        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->traceActive()) instanceof \BlueFission\BlueFission\Behavioral\Record) {
             $instance->traceParent($parentTrace);
         }
 
@@ -211,11 +211,11 @@ class Service extends Obj
                 $this->_response = $this->call($callback ?? $behavior, $args);
             }
 
-            if ($instanceTrace instanceof \\BlueFission\\Behavioral\\Record) {
+            if ($instanceTrace instanceof \BlueFission\BlueFission\Behavioral\Record) {
                 $instance->completeTrace($instanceTrace, ['response_type' => get_debug_type($this->_response)]);
             }
-        } catch (\\Throwable $exception) {
-            if ($instanceTrace instanceof \\BlueFission\\Behavioral\\Record) {
+        } catch (\Throwable $exception) {
+            if ($instanceTrace instanceof \BlueFission\BlueFission\Behavioral\Record) {
                 $instance->completeTrace($instanceTrace, null, [], $exception);
             }
             throw $exception;
@@ -251,7 +251,7 @@ class Service extends Obj
     {
         $instance = $this->instance();
         $this->traceChild($instance);
-        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->traceActive()) instanceof \\BlueFission\\Behavioral\\Record) {
+        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->traceActive()) instanceof \BlueFission\BlueFission\Behavioral\Record) {
             $instance->traceParent($parentTrace);
         }
 
@@ -270,12 +270,12 @@ class Service extends Obj
                 $result = null;
             }
 
-            if ($instanceTrace instanceof \\BlueFission\\Behavioral\\Record) {
+            if ($instanceTrace instanceof \BlueFission\BlueFission\Behavioral\Record) {
                 $instance->completeTrace($instanceTrace, ['response_type' => get_debug_type($result)]);
             }
             return $result;
-        } catch (\\Throwable $exception) {
-            if ($instanceTrace instanceof \\Behavioral\\Record) {
+        } catch (\Throwable $exception) {
+            if ($instanceTrace instanceof \BlueFission\Behavioral\Record) {
                 $instance->completeTrace($instanceTrace, null, [], $exception);
             }
             throw $exception;
