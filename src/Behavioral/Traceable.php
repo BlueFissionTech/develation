@@ -14,6 +14,8 @@ trait Traceable
 {
     protected ?Collection $_ledger = null;
     protected $_traceKeyFormatter = null;
+    protected ?Record $_traceParent = null;
+    protected array $_traceStartedAt = [];
 
     protected function traceLedger(): Collection
     {
@@ -92,6 +94,126 @@ trait Traceable
         $index = $selector < 0 ? count($records) + $selector : $selector;
         $record = $records[$index] ?? null;
         return $record instanceof Record ? $record : null;
+    }
+
+
+    /**
+     * Set or retrieve the parent lifecycle record used to correlate nested
+     * work. The relationship is explicit; no global trace context is assumed.
+     */
+    public function traceParent(?Record $parent = null): Record|static|null
+    {
+        if (func_num_args() === 0) return $this->_traceParent;
+        $this->_traceParent = $parent;
+        return $this;
+    }
+
+    /**
+     * Begin a request/command span. Request content is represented as a
+     * Statement when possible; callers remain responsible for excluding
+     * credentials and other sensitive payloads.
+     */
+    public function beginTrace(string $operation, mixed $request = null, array $metadata = []): Record
+    {
+        if ($this->_traceParent instanceof Record) {
+            $metadata['parent_stamp'] = $this->_traceParent->stamp();
+            $metadata['parent_operation'] = $this->_traceParent->operation();
+        }
+
+        $record = $this->recordTrace($operation, [], $metadata);
+        $record->traceSource(static::class);
+        $this->_traceStartedAt[spl_object_id($record)] = microtime(true);
+
+        if ($request !== null) {
+            $record->add($request instanceof Statement ? $request : new Statement([
+                'subject' => static::class,
+                'predicate' => 'receives',
+                'object' => $request,
+                'modality' => 'assertion',
+            ]));
+        }
+
+        if ($this->_traceParent instanceof Record) {
+            $this->_traceParent->add(new Statement([
+                'subject' => $this->_traceParent->stamp(),
+                'predicate' => 'contains',
+                'object' => ['trace' => $record->stamp(), 'operation' => $record->operation(), 'source' => static::class],
+                'modality' => 'assertion',
+            ]));
+        }
+
+        return $record;
+    }
+
+    /**
+     * Complete a span with response evidence and outcome metadata.
+     * Completion is explicit so asynchronous work can finish at its actual
+     * lifecycle boundary rather than when a start method returns.
+     */
+    public function completeTrace(
+        Record $record,
+        mixed $response = null,
+        array $metadata = [],
+        ?\\Throwable $failure = null
+    ): Record {
+        if ($response !== null) {
+            $record->add($response instanceof Statement ? $response : new Statement([
+                'subject' => static::class,
+                'predicate' => 'returns',
+                'object' => $response,
+                'modality' => 'assertion',
+            ]));
+        }
+
+        $started = $this->_traceStartedAt[spl_object_id($record)] ?? null;
+        $metadata['completed_at'] = microtime(true);
+        if ($started !== null) {
+            $metadata['duration_ms'] = round((microtime(true) - $started) * 1000, 3);
+            unset($this->_traceStartedAt[spl_object_id($record)]);
+        }
+        $metadata['outcome'] = $failure ? 'failure' : ($metadata['outcome'] ?? 'completed');
+        if ($failure) {
+            $metadata['exception'] = get_class($failure);
+            $metadata['error'] = $failure->getMessage();
+        }
+
+        $record->traceMetadata(array_merge($record->traceMetadata(), $metadata));
+        return $record;
+    }
+
+    /**
+     * Aggregate records from this host and explicitly supplied traceable
+     * descendants. A flat result is chronological; tree mode groups each
+     * host's records under its host descriptor.
+     */
+    public function traceAggregate(iterable $children = [], bool $hierarchical = false): array
+    {
+        $groups = [[
+            'host' => static::class,
+            'records' => $this->traceExport(),
+        ]];
+
+        foreach ($children as $child) {
+            if (is_object($child) && method_exists($child, 'traceExport')) {
+                $groups[] = [
+                    'host' => get_class($child),
+                    'records' => $child->traceExport(),
+                ];
+            }
+        }
+
+        if ($hierarchical) return $groups;
+
+        $flat = [];
+        foreach ($groups as $group) {
+            foreach ($group['records'] as $key => $record) {
+                $record['host'] = $group['host'];
+                $record['key'] = $key;
+                $flat[] = $record;
+            }
+        }
+        usort($flat, static fn ($a, $b) => ($a['timestamp'] <=> $b['timestamp']) ?: strcmp($a['key'], $b['key']));
+        return $flat;
     }
 
     /** Return the ordered ledger collection. */
