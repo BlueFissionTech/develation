@@ -36,17 +36,23 @@ abstract class Client extends Service
         $trace = $this->beginTrace('client.http.get', ['endpoint' => $endpoint]);
         try {
             $this->_curl->traceParent($trace);
-        $target = $this->target($endpoint);
+            $this->_curl->config('method', 'get');
+            $this->_curl->config('target', $this->target($endpoint));
+            $this->_curl->open();
+            $this->_curl->query();
 
-        $this->_curl->config('target', $target);
-        $this->_curl->open();
-        $this->_curl->query();
-        $response = $this->_curl->result();
-        $this->_curl->close();
+            $response = $this->_curl->result();
+            $status = $this->_curl->status();
+            $httpCode = $this->_curl->httpCode();
+            $this->_curl->close();
 
-        $this->completeTrace($trace, ['response_type' => get_debug_type($response), 'status' => $this->_curl->status()]);
-        return $response;
-        } catch (\Throwable $exception) {
+            $this->completeTrace($trace, [
+                'response_type' => get_debug_type($response),
+                'status' => $status,
+                'http_status' => $httpCode,
+            ]);
+            return $response;
+        } catch (\\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -54,20 +60,29 @@ abstract class Client extends Service
 
     public function post($data, string $endpoint = '')
     {
-        $trace = $this->beginTrace('client.http.post', ['endpoint' => $endpoint, 'payload_type' => get_debug_type($data)]);
+        $trace = $this->beginTrace('client.http.post', [
+            'endpoint' => $endpoint,
+            'payload_type' => get_debug_type($data),
+        ]);
         try {
             $this->_curl->traceParent($trace);
-        $target = $this->target($endpoint);
+            $this->_curl->config('method', 'post');
+            $this->_curl->config('target', $this->target($endpoint));
+            $this->_curl->open();
+            $this->_curl->query(HTTP::query(Arr::toArray($data)));
 
-        $this->_curl->config('target', $target);
-        $this->_curl->open();
-        $this->_curl->query(HTTP::query(Arr::toArray($data)));
-        $response = $this->_curl->result();
-        $this->_curl->close();
+            $response = $this->_curl->result();
+            $status = $this->_curl->status();
+            $httpCode = $this->_curl->httpCode();
+            $this->_curl->close();
 
-        $this->completeTrace($trace, ['response_type' => get_debug_type($response), 'status' => $this->_curl->status()]);
-        return $response;
-        } catch (\Throwable $exception) {
+            $this->completeTrace($trace, [
+                'response_type' => get_debug_type($response),
+                'status' => $status,
+                'http_status' => $httpCode,
+            ]);
+            return $response;
+        } catch (\\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
