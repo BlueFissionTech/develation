@@ -110,7 +110,7 @@ class System implements IDispatcher {
 	*/
 	public function run($command, $options = [])
     {
-        $trace = $this->beginTrace('system.command', ['command' => $command, 'options' => array_keys(Arr::toArray($options))]);
+        $trace = $this->beginTrace('system.command', ['command_type' => get_debug_type($command), 'command_length' => is_string($command) ? strlen($command) : null, 'options' => array_keys(Arr::toArray($options))]);
         try {
             $process = $this->runCommand($command, $options, $trace);
             $this->completeTrace($trace, [
