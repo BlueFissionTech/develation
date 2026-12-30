@@ -28,6 +28,7 @@ abstract class Client extends Service
         $this->_curl = new Curl([
             'method' => 'post',
         ]);
+        $this->traceChild($this->_curl);
     }
 
     public function get(string $endpoint = '')
