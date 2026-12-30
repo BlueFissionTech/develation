@@ -518,7 +518,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
             'method' => $this->_arguments['_method'] ?? null,
             'service' => $args['service'] ?? null,
             'behavior' => $args['behavior'] ?? null,
-            'path' => $_SERVER['REQUEST_URI'] ?? null,
+            'path' => parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH),
         ], ['phase' => 'processing', 'application' => $this->name()]);
 
         try {
