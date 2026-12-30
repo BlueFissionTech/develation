@@ -62,7 +62,11 @@ class Pulse extends Behavior
         return $this;
     }
 
-    /** Duration and delay are descriptive metadata, not scheduling instructions. */
+    /**
+     * Duration and delay are descriptive metadata, not scheduling instructions.
+     * The embedded signal values remain live; use signalSnapshot() when a
+     * portable value representation is required.
+     */
     public function pulseSnapshot(): array
     {
         $members = [];
@@ -81,7 +85,13 @@ class Pulse extends Behavior
             'passive' => $this->is_passive(),
             'persistent' => $this->is_persistent(),
             'composition_mode' => $this->compositionMode(),
-            'signal' => $this->signalSnapshot(),
+            'signal' => [
+                'payload' => $this->signalPayload(),
+                'source' => $this->signalSource(),
+                'channel' => $this->signalChannel(),
+                'strength' => $this->signalStrength(),
+                'metadata' => $this->signalMetadata(),
+            ],
             'lane' => $this->_lane,
             'duration' => $this->_duration,
             'delay' => $this->_delay,
