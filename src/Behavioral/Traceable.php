@@ -344,6 +344,81 @@ trait Traceable
         return $flat;
     }
 
+    /**
+     * Aggregate the descendant spans belonging to one root request Record.
+     * Parent stamps are followed recursively through the explicitly registered
+     * child graph, preventing unrelated requests on long-lived services from
+     * being mixed into the selected request.
+     */
+    public function traceRequestAggregate(Record $root, bool $hierarchical = false): array
+    {
+        $rootExport = [
+            'stamp' => $root->stamp(),
+            'operation' => $root->operation(),
+            'timestamp' => $root->timestamp(),
+            'entries' => $root->traceEntries(),
+            'statements' => array_map(
+                static fn ($statement) => $statement->toArray(),
+                $root->describe()
+            ),
+            'metadata' => $root->traceMetadata(),
+        ];
+
+        $visited = [];
+        $walk = function ($host, array $parentStamps) use (&$walk, &$visited): array {
+            $id = spl_object_id($host);
+            if (isset($visited[$id])) return [];
+            $visited[$id] = true;
+
+            $records = [];
+            $stamps = [];
+            foreach ($host->traceExport() as $key => $record) {
+                if (!in_array($record['metadata']['parent_stamp'] ?? null, $parentStamps, true)) continue;
+                $records[$key] = $record;
+                $stamps[] = $record['stamp'];
+            }
+
+            $children = [];
+            if ($stamps !== [] && method_exists($host, 'traceChildren')) {
+                foreach ($host->traceChildren() as $child) {
+                    if (!method_exists($child, 'traceExport')) continue;
+                    $nested = $walk($child, $stamps);
+                    if ($nested !== []) $children[] = $nested;
+                }
+            }
+
+            return ['host' => get_class($host), 'records' => $records, 'children' => $children];
+        };
+
+        $tree = [
+            'host' => static::class,
+            'records' => [$root->stamp() => $rootExport],
+            'children' => [],
+        ];
+        foreach ($this->traceChildren() as $child) {
+            if (!method_exists($child, 'traceExport')) continue;
+            $nested = $walk($child, [$root->stamp()]);
+            if ($nested !== [] && ($nested['records'] !== [] || $nested['children'] !== [])) {
+                $tree['children'][] = $nested;
+            }
+        }
+
+        if ($hierarchical) return $tree;
+
+        $flat = [];
+        $flatten = function (array $node) use (&$flatten, &$flat): void {
+            foreach ($node['records'] as $key => $record) {
+                $record['host'] = $node['host'];
+                $record['key'] = $key;
+                $flat[] = $record;
+            }
+            foreach ($node['children'] as $child) $flatten($child);
+        };
+        $flatten($tree);
+        usort($flat, static fn ($a, $b) => (($a['metadata']['started_at'] ?? $a['timestamp']) <=> ($b['metadata']['started_at'] ?? $b['timestamp'])) ?: strcmp($a['key'], $b['key']));
+        return $flat;
+    }
+
     /** Return the ordered ledger collection. */
     public function traces(): Collection
     {
