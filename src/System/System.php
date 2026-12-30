@@ -108,9 +108,18 @@ class System implements IDispatcher {
 	*
 	* @throws \InvalidArgumentException when $command is empty or not a string
 	*/
-	public function run($command, $options = [])
+	    protected function commandLabel(mixed $command): string
     {
-        $trace = $this->beginTrace('system.command', ['command_type' => get_debug_type($command), 'executable' => basename(trim((string)(is_array($command) ? ($command[0] ?? '') : (strtok(trim((string)$command), " \\t") ?: '')), "\\\"'")), 'command_length' => is_string($command) ? strlen($command) : null, 'options' => array_keys(Arr::toArray($options))]);
+        $head = is_array($command)
+            ? ($command[0] ?? '')
+            : (preg_split('/\\s+/', trim((string)$command), 2)[0] ?? '');
+
+        return basename(trim((string)$head, " \\t\\\"'"));
+    }
+
+public function run($command, $options = [])
+    {
+        $trace = $this->beginTrace('system.command', ['command_type' => get_debug_type($command), 'executable' => $this->commandLabel($command), 'command_length' => is_string($command) ? strlen($command) : null, 'options' => array_keys(Arr::toArray($options))]);
         try {
             $process = $this->runCommand($command, $options, $trace);
             $this->completeTrace($trace, [
