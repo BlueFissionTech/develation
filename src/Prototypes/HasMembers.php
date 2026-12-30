@@ -44,9 +44,19 @@ trait HasMembers
         $registry->add($member, $key);
 
         if (method_exists($this, 'prototypeSet')) {
-            $snapshot = $registry->map(fn ($item) => method_exists($this, 'prototypeSnapshotValue')
-                ? $this->prototypeSnapshotValue($item)
-                : $item)->toArray();
+            $snapshot = $registry->map(function ($item) {
+                if (!method_exists($this, 'prototypeSnapshotValue')) {
+                    return $item;
+                }
+
+                try {
+                    return $this->prototypeSnapshotValue($item);
+                } catch (\InvalidArgumentException) {
+                    // Opaque members remain live in the registry. Their
+                    // portable projection is their membership identity.
+                    return $this->memberIdentity($item);
+                }
+            })->toArray();
             foreach ($this->memberSnapshotFields() as $field) {
                 $this->prototypeSet($field, $snapshot, 'prototypes.members.changed');
             }
