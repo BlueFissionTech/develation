@@ -154,7 +154,7 @@ trait Traceable
         Record $record,
         mixed $response = null,
         array $metadata = [],
-        ?\\Throwable $failure = null
+        ?\Throwable $failure = null
     ): Record {
         if ($response !== null) {
             $record->add($response instanceof Statement ? $response : new Statement([
