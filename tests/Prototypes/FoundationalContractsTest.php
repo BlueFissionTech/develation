@@ -254,6 +254,32 @@ final class FoundationalContractsTest extends TestCase
         $this->assertSame('fixture', $resolution->provenance()['source']);
     }
 
+    public function testResolutionCapturesPortableSnapshotsAtConstruction(): void
+    {
+        $source = new class {
+            public array $values = ['state' => 'before'];
+            public function snapshot(): array { return $this->values; }
+        };
+
+        $resolution = new Resolution(
+            ResolutionStatus::RESOLVED,
+            ['source' => $source],
+            evidence: [$source]
+        );
+
+        $source->values['state'] = 'after';
+
+        $this->assertSame('before', $resolution->value()['source']['state']);
+        $this->assertSame('before', $resolution->evidence()[0]['state']);
+        $this->assertSame('before', $resolution->snapshot()['value']['source']['state']);
+    }
+
+    public function testResolutionRejectsNonPortableObjectValues(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new Resolution(value: new \stdClass());
+    }
+
     public function testResolutionRejectsNonFiniteConfidence(): void
     {
         $this->expectException(\InvalidArgumentException::class);

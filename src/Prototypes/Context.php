@@ -2,6 +2,12 @@
 
 namespace BlueFission\Prototypes;
 
+use BlueFission\IVal;
+use DateTimeInterface;
+use BackedEnum;
+use Stringable;
+use InvalidArgumentException;
+
 /**
  * Context
  *
@@ -45,16 +51,47 @@ trait Context
 
     protected function contextSnapshotValue(mixed $value): mixed
     {
-        if ($value instanceof \JsonSerializable) return $value->jsonSerialize();
+        if ($value instanceof IVal) {
+            return $this->contextSnapshotValue($value->val());
+        }
+
+        if ($value instanceof DateTimeInterface) {
+            return $value->format(DATE_ATOM);
+        }
+
+        if ($value instanceof BackedEnum) {
+            return $this->contextSnapshotValue($value->value);
+        }
+
+        if ($value instanceof \JsonSerializable) {
+            return $this->contextSnapshotValue($value->jsonSerialize());
+        }
+
         if (is_array($value)) {
             $snapshot = [];
-            foreach ($value as $key => $item) $snapshot[$key] = $this->contextSnapshotValue($item);
+            foreach ($value as $key => $item) {
+                $snapshot[$key] = $this->contextSnapshotValue($item);
+            }
             return $snapshot;
         }
+
         if (is_object($value)) {
-            if (method_exists($value, 'snapshot')) return $value->snapshot();
-            if (method_exists($value, 'toArray')) return $value->toArray();
+            if (method_exists($value, 'snapshot')) {
+                return $this->contextSnapshotValue($value->snapshot());
+            }
+            if (method_exists($value, 'toArray')) {
+                return $this->contextSnapshotValue($value->toArray());
+            }
+            if ($value instanceof Stringable) {
+                return (string) $value;
+            }
+            throw new InvalidArgumentException('Snapshots require objects to expose JsonSerializable, snapshot(), toArray(), or Stringable.');
         }
+
+        if (is_resource($value)) {
+            throw new InvalidArgumentException('Snapshots cannot contain resources.');
+        }
+
         return $value;
     }
 }
