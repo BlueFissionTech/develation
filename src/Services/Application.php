@@ -510,12 +510,15 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 
 	public function process()
     {
+        if ($this->_requestTrace instanceof Record) {
+            $this->completeTrace($this->_requestTrace, ['outcome' => 'superseded'], ['outcome' => 'superseded']);
+        }
         $args = $this->requestArguments();
         $this->_requestTrace = $this->beginTrace('application.request', [
             'method' => $this->_arguments['_method'] ?? null,
             'service' => $args['service'] ?? null,
             'behavior' => $args['behavior'] ?? null,
-            'path' => (new Uri())->path ?? null,
+            'path' => $_SERVER['REQUEST_URI'] ?? null,
         ], ['phase' => 'processing', 'application' => $this->name()]);
 
         try {
