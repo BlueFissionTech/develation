@@ -142,21 +142,21 @@ records and execution coordination, not an autonomous control policy.
 
 Run:
 
-\`\`\`sh
+```sh
 php examples/cybernetics/thermostat.php
-\`\`\`
+```
 
 
 ### Cybernetics and smart-home examples
 
-- \`cybernetics/thermostat.php\`: deterministic temperature feedback with a sensor Pulse, explicit deadband policy, conditional HVAC Operation, and separate actuator acknowledgement versus subsequent sensor evidence.
-- \`cybernetics/smart_home_security.php\`: a deterministic home composition combining climate control, occupancy and door-contact signals, armed-away security policy, alarm actuation, and conditional lighting response. It is an in-memory simulation and contacts no real devices.
+- `cybernetics/thermostat.php`: deterministic temperature feedback with a sensor Pulse, explicit deadband policy, conditional HVAC Operation, and separate actuator acknowledgement versus subsequent sensor evidence.
+- `cybernetics/smart_home_security.php`: a deterministic home composition combining climate control, occupancy and door-contact signals, armed-away security policy, alarm actuation, and conditional lighting response. It is an in-memory simulation and contacts no real devices.
 
 Run both from the project root:
 
-\`\`\`sh
+```sh
 php examples/cybernetics/thermostat.php
 php examples/cybernetics/smart_home_security.php
-\`\`\`
+```
 
-For the ordered review of downstream responsibilities and potential compatibility pressure, see \`docs/downstream-impact-review.md\`. The review is architectural only; it does not modify downstream packages.
+For the ordered review of downstream responsibilities and potential compatibility pressure, see `docs/downstream-impact-review.md`. The review is architectural only; it does not modify downstream packages.
