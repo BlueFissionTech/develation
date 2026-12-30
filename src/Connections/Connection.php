@@ -146,7 +146,7 @@ abstract class Connection extends Obj implements IConfigurable
             $result = $this->openConnection();
             $this->completeTrace($trace, ['status' => $this->status()]);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -176,7 +176,7 @@ abstract class Connection extends Obj implements IConfigurable
             $result = $this->closeConnection();
             $this->completeTrace($trace, ['status' => $this->status()]);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
