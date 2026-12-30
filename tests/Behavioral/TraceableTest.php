@@ -104,7 +104,7 @@ class TraceableTest extends TestCase
         self::assertCount(1, $tree['children']);
         self::assertSame(TraceableHost::class, $tree['children'][0]['host']);
         self::assertSame($parent->stamp(), $child->traceMetadata()['parent_stamp']);
-        self::assertCount(3, $application->traceAggregate());
+        self::assertCount(4, $application->traceAggregate());
         $requestTree = $application->traceRequestAggregate($parent, true);
         self::assertCount(1, $requestTree['children']);
         self::assertCount(1, $requestTree['children'][0]['records']);
