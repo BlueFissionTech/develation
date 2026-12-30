@@ -36,11 +36,33 @@ class Machine {
     }
 
     /**
+     * Record a machine observation and correlate any delegated system command.
+     */
+    protected function traceMeasurement(string $measurement, callable $reader): mixed
+    {
+        $trace = $this->beginTrace('machine.measurement', ['measurement' => $measurement]);
+        $this->_system->traceParent($trace);
+        try {
+            $value = $reader();
+            $this->completeTrace($trace, ['measurement' => $measurement, 'value' => $value]);
+            return $value;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, ['measurement' => $measurement], $exception);
+            throw $exception;
+        }
+    }
+
+    /**
      * Returns the operating system of the machine
      *
      * @return string The operating system name
      */
-    public function getOS() {
+    public function getOS()
+    {
+        return $this->traceMeasurement('getOS', fn () => $this->readgetOS());
+    }
+
+    protected function readgetOS() {
         return PHP_OS_FAMILY;  // More standardized way of getting OS type
     }
 
@@ -49,7 +71,12 @@ class Machine {
      *
      * @return int The current memory usage in bytes
      */
-    public function getMemoryUsage() {
+    public function getMemoryUsage()
+    {
+        return $this->traceMeasurement('getMemoryUsage', fn () => $this->readgetMemoryUsage());
+    }
+
+    protected function readgetMemoryUsage() {
       return memory_get_usage(true);
     }
 
@@ -58,7 +85,12 @@ class Machine {
      *
      * @return int The peak memory usage in bytes
      */
-    public function getMemoryPeakUsage() {
+    public function getMemoryPeakUsage()
+    {
+        return $this->traceMeasurement('getMemoryPeakUsage', fn () => $this->readgetMemoryPeakUsage());
+    }
+
+    protected function readgetMemoryPeakUsage() {
         return memory_get_peak_usage(true);
     }
 
@@ -67,7 +99,12 @@ class Machine {
      *
      * @return float The uptime in seconds
      */
-    public function getUptime() {
+    public function getUptime()
+    {
+        return $this->traceMeasurement('getUptime', fn () => $this->readgetUptime());
+    }
+
+    protected function readgetUptime() {
         if ($this->getOS() == 'Windows') {
             // Windows does not have a built-in, easy way to fetch uptime from CLI
             // Fallback to systeminfo command, parse output for uptime
@@ -123,7 +160,12 @@ class Machine {
      *
      * @return float The CPU usage as a decimal
      */
-    public function getCPUUsage() {
+    public function getCPUUsage()
+    {
+        return $this->traceMeasurement('getCPUUsage', fn () => $this->readgetCPUUsage());
+    }
+
+    protected function readgetCPUUsage() {
         if (Str::sub(\php_uname(), 0, 7) == "Windows") { 
             // Windows command for getting CPU usage
             $command = "WMIC CPU GET LoadPercentage";
@@ -157,7 +199,12 @@ class Machine {
      *
      * @return string The temperature information
      */
-    public function getTemperature() {
+    public function getTemperature()
+    {
+        return $this->traceMeasurement('getTemperature', fn () => $this->readgetTemperature());
+    }
+
+    protected function readgetTemperature() {
         $temperature = "";
         if (Str::sub(\php_uname(), 0, 7) == "Windows") { 
             // Windows command for getting temperature
@@ -201,7 +248,12 @@ class Machine {
      *
      * @return string The fan speed information
      */
-    public function getFanSpeed() {
+    public function getFanSpeed()
+    {
+        return $this->traceMeasurement('getFanSpeed', fn () => $this->readgetFanSpeed());
+    }
+
+    protected function readgetFanSpeed() {
         $fanSpeed = "";
         if (Str::sub(\php_uname(), 0, 7) == "Windows") { 
             // Windows command for getting fan speed
@@ -251,7 +303,12 @@ class Machine {
      * 
      * @return string The power consumption of the system.
      */
-    public function getPowerConsumption() {
+    public function getPowerConsumption()
+    {
+        return $this->traceMeasurement('getPowerConsumption', fn () => $this->readgetPowerConsumption());
+    }
+
+    protected function readgetPowerConsumption() {
         $powerConsumption = "";
         if (Str::sub(\php_uname(), 0, 7) == "Windows") {
             // Windows command for getting power consumption
