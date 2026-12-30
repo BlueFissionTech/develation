@@ -341,6 +341,7 @@ class Curl extends Connection implements IConfigurable
             $this->perform([State::RECEIVING, State::PROCESSING, State::BUSY]);
             $this->_result = curl_exec($curl);
             $httpCode = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $this->_httpCode = $httpCode;
             if ($this->_result === false) {
                 $error = curl_error($curl);
                 $this->perform(Event::ERROR, new Meta(when: Action::PROCESS, info: $error));
