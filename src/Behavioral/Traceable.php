@@ -3,6 +3,10 @@
 namespace BlueFission\Behavioral;
 
 use BlueFission\Collections\Collection;
+use BlueFission\Prototypes\Statement;
+use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Action;
+use BlueFission\Behavioral\Behaviors\State;
 use InvalidArgumentException;
 
 /**
