@@ -76,9 +76,9 @@ Process child. Synchronous command execution waits on the Process' actual
 running status before collecting output and closing the process resource.
 
 `System\Machine` composes Traceable and registers its internal System
-object as a possible child. Machine telemetry methods are not automatically
-wrapped as request spans; consumers can trace selected observations or
-machine-specific changes at the appropriate boundary.
+object as a child. Its telemetry getters create measurement spans; delegated
+system commands become nested Process spans. Consumers can add domain-specific
+machine changes or observations at the same boundary.
 
 ### Connections and database adapters
 
