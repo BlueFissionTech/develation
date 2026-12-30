@@ -66,6 +66,7 @@ class Service extends Obj
     public function __construct()
     {
         parent::__construct();
+        $this->observeTraceBehaviors();
         $this->_registrations = [];
         $this->scope = $this;
     }
