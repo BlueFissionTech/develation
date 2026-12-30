@@ -295,6 +295,7 @@ class Curl extends Connection implements IConfigurable
 
     protected function executeQuery($query = null): IObj
     {
+        $this->_httpCode = null;
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
 
         $curl = $this->_connection;
