@@ -235,7 +235,7 @@ trait Dispatches
             if (method_exists($this, 'captureTraceBehavior')) {
                 try {
                     $this->captureTraceBehavior($behavior, $args);
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     // Optional trace capture must not replace the host behavior.
                 }
             }
