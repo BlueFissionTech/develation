@@ -1101,7 +1101,10 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 			throw new Exception("The service {$serviceName} is not registered", 1);
 		
 		try {
-			$service = $this->_services[$serviceName]->instance();
+			$serviceDefinition = $this->_services[$serviceName];
+        $this->traceChild($serviceDefinition);
+        if (method_exists($serviceDefinition, 'parent')) $serviceDefinition->parent($this);
+        $service = $serviceDefinition->instance();
 		} catch( \Exception $e ) {
 			error_log($e->getMessage());
 			$service = $this->resolve($serviceName);
