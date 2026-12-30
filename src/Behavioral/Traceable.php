@@ -17,6 +17,8 @@ trait Traceable
     protected ?Record $_traceParent = null;
     protected array $_traceStartedAt = [];
     protected array $_traceChildren = [];
+    protected array $_activeTraces = [];
+    protected bool $_traceObserversInitialized = false;
 
     protected function traceLedger(): Collection
     {
@@ -109,6 +111,75 @@ trait Traceable
         return $this;
     }
 
+    /**
+     * Observe common dispatcher lifecycle notifications while a trace span is
+     * active. Only compact event descriptors are retained; arbitrary event
+     * payloads are deliberately not copied into the ledger.
+     */
+    public function observeTraceBehaviors(array $behaviors = []): static
+    {
+        if ($this->_traceObserversInitialized || !method_exists($this, 'when')) return $this;
+        $this->_traceObserversInitialized = true;
+
+        $behaviors = $behaviors ?: [
+            Event::ACTION_INITIATED,
+            Event::ACTION_PERFORMED,
+            Event::ACTION_FAILED,
+            Event::STATE_CHANGED,
+            Event::ERROR,
+            Event::EXCEPTION,
+            Event::STARTED,
+            Event::STOPPED,
+            Event::COMPLETE,
+            Event::SUCCESS,
+            Event::FAILURE,
+            Event::CONNECTED,
+            Event::DISCONNECTED,
+            Event::SENT,
+            Event::RECEIVED,
+        ];
+
+        foreach (array_unique($behaviors) as $name) {
+            $this->when($name, function ($behavior, $arguments = null): void {
+                $record = $this->traceActive();
+                if (!$record instanceof Record) return;
+
+                $eventName = is_object($behavior) && method_exists($behavior, 'name')
+                    ? $behavior->name()
+                    : (string)$behavior;
+                $data = [];
+                if (is_array($arguments)) {
+                    $meta = $arguments[0] ?? null;
+                    if (is_object($meta) && isset($meta->data) && is_array($meta->data)) {
+                        foreach (['stage', 'operation', 'action', 'from', 'to'] as $key) {
+                            if (array_key_exists($key, $meta->data)) $data[$key] = $meta->data[$key];
+                        }
+                    }
+                } elseif (is_object($arguments) && isset($arguments->data) && is_array($arguments->data)) {
+                    foreach (['stage', 'operation', 'action', 'from', 'to'] as $key) {
+                        if (array_key_exists($key, $arguments->data)) $data[$key] = $arguments->data[$key];
+                    }
+                }
+
+                $record->add(new Statement([
+                    'subject' => static::class,
+                    'predicate' => 'observed',
+                    'object' => ['behavior' => $eventName, 'context' => $data],
+                    'modality' => 'assertion',
+                ]));
+            });
+        }
+
+        return $this;
+    }
+
+    /** Return the most recently begun span that has not yet completed. */
+    public function traceActive(): ?Record
+    {
+        if ($this->_activeTraces === []) return null;
+        return end($this->_activeTraces) ?: null;
+    }
+
     /** Register a traceable child and correlate its next span with this host. */
     public function traceChild(object $child): static
     {
@@ -142,6 +213,7 @@ trait Traceable
         $record = $this->recordTrace($operation, [], $metadata);
         $record->traceSource(static::class);
         $this->_traceStartedAt[spl_object_id($record)] = microtime(true);
+        $this->_activeTraces[spl_object_id($record)] = $record;
 
         if ($request !== null) {
             $record->add($request instanceof Statement ? $request : new Statement([
@@ -197,6 +269,7 @@ trait Traceable
         }
 
         $record->traceMetadata(array_merge($record->traceMetadata(), $metadata));
+        unset($this->_activeTraces[spl_object_id($record)]);
         return $record;
     }
 
