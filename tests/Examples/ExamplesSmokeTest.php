@@ -72,6 +72,14 @@ class ExamplesSmokeTest extends TestCase
         $this->assertStringContainsString('entry lights on', $smartHome);
         $this->assertStringContainsString('No real devices or external services were contacted.', $smartHome);
 
+
+        $stateMachineFeedback = $this->runExample(['examples/cybernetics/state_machine_feedback.php']);
+
+        $this->assertStringContainsString('StateMachine and Operation feedback composition', $stateMachineFeedback);
+        $this->assertStringContainsString('Normal state: operation=executed', $stateMachineFeedback);
+        $this->assertStringContainsString('Maintenance state: operation=blocked', $stateMachineFeedback);
+        $this->assertStringContainsString('Trace records: 2', $stateMachineFeedback);
+
         $todo = $this->runExample(['examples/todo/index.php']);
 
         $this->assertStringContainsString('<title>DevElation Todo List</title>', $todo);
