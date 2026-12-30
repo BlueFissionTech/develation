@@ -2,6 +2,8 @@
 namespace BlueFission\Services;
 
 use BlueFission\Behavioral\Programmable;
+use BlueFission\Behavioral\Traceable;
+use BlueFission\Behavioral\Record;
 use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\IBehavioral;
 use BlueFission\Behavioral\IConfigurable;
@@ -32,6 +34,7 @@ use Exception;
  */
 class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral {
 	use Programmable;
+    use Traceable;
 
 	/**
 	 * Application instances grouped by concrete application class and name.
@@ -226,6 +229,9 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
      * @var GatewayOutcome|null
      */
     private $_gatewayOutcome = null;
+
+    /** Active request trace spanning process() and run(). */
+    private ?Record $_requestTrace = null;
 
     /**
      * The class constructor
@@ -501,7 +507,26 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 	    return $mimetype;
 	}
 
-	public function process() {
+	public function process()
+    {
+        $args = $this->requestArguments();
+        $this->_requestTrace = $this->beginTrace('application.request', [
+            'method' => $this->_arguments['_method'] ?? null,
+            'service' => $args['service'] ?? null,
+            'behavior' => $args['behavior'] ?? null,
+            'path' => (new Uri())->path ?? null,
+        ], ['phase' => 'processing', 'application' => $this->name()]);
+
+        try {
+            return $this->prepareRequest();
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($this->_requestTrace, null, ['phase' => 'processing'], $exception);
+            $this->_requestTrace = null;
+            throw $exception;
+        }
+    }
+
+    protected function prepareRequest() {
 		$this->_gatewayOutcome = null;
 		$this->_operation = null;
 		$this->_conditions = [];
@@ -554,7 +579,30 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 	 *
 	 * @return $this
 	 */
-	public function run() {
+	public function run()
+    {
+        $trace = $this->_requestTrace ?? $this->beginTrace('application.run', [
+            'method' => $this->_arguments['_method'] ?? null,
+            'service' => $this->_arguments['service'] ?? null,
+            'behavior' => $this->_arguments['behavior'] ?? null,
+        ], ['phase' => 'runtime', 'application' => $this->name()]);
+
+        try {
+            $result = $this->runRequest();
+            $this->completeTrace($trace, [
+                'gateway_halted' => (bool)$this->_gatewayOutcome,
+                'result_type' => get_debug_type($result),
+            ], ['phase' => 'completed', 'gateway_halted' => (bool)$this->_gatewayOutcome]);
+            $this->_requestTrace = null;
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, ['phase' => 'runtime'], $exception);
+            $this->_requestTrace = null;
+            throw $exception;
+        }
+    }
+
+    protected function runRequest() {
 		if ($this->_gatewayOutcome && $this->_gatewayOutcome->halted()) {
 			return $this;
 		}
