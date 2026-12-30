@@ -3,6 +3,9 @@
 namespace BlueFission\Tests\Behavioral;
 
 use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Action;
+use BlueFission\Behavioral\Behaviors\Meta;
+use BlueFission\Behavioral\Behaviors\State;
 use BlueFission\Behavioral\Record;
 use BlueFission\Behavioral\Traceable;
 use BlueFission\Obj;
@@ -74,12 +77,16 @@ class TraceableTest extends TestCase
             'path' => '/health',
         ]);
         $host->dispatch(Event::ERROR);
+        $host->dispatch(Action::RUN);
+        $host->dispatch(State::STATE_CHANGING, new Meta(data: ['from' => 'idle', 'to' => 'running']));
         $host->completeTrace($record, ['status' => 500], ['outcome' => 'failure']);
 
         self::assertSame('application.request', $record->operation());
         self::assertSame('failure', $record->traceMetadata()['outcome']);
         self::assertArrayHasKey('duration_ms', $record->traceMetadata());
-        self::assertCount(3, $record->describe());
+        self::assertCount(5, $record->describe());
+        self::assertSame('performed', $record->describe()[2]->predicate());
+        self::assertSame('idle', $record->describe()[3]->object()['context']['from']);
         self::assertNull($host->traceActive());
     }
 
