@@ -122,7 +122,7 @@ The descriptive prototype traits are deliberately lightweight:
 
 These are data-bearing descriptions and compositional capabilities, not automatic calculations or behaviors. In particular, `Trace` stores trace entries; it does not promise that a carrier is observable or automatically traced. A future `IsTraceable` contract should only be introduced if a real, reusable capability contract emerges.
 
-`Context` is a generic named value collection with no prescribed value schema. `Proto` carriers may compose it as ambient context, and `Phase` carries it directly. `Activity` carries `Exchange`; `Pulse` is an immediate, stateless `Behavior` prototype carrying `Signal`. These three are sibling environmental forms, not aliases for internal `State`, `Event`, and `Action`.
+`Context` is a generic named value collection with no prescribed value schema. `Proto` carriers may compose it as ambient context, and `Phase` carries it directly. `Activity` carries `Exchange`; `Pulse` is an immediate, stateless `Behavior` prototype carrying `Signal`. These three are sibling environmental forms, not aliases for internal `State`, `Event`, and `Action`. Live Context and Signal values retain their original types and identity. The composite `phaseSnapshot()` and `pulseSnapshot()` methods are descriptive views that preserve those live values; `contextSnapshot()` and `signalSnapshot()` are the explicit portable-normalization boundaries.
 
 `Event` and `State` remain existing concepts. Histories can later support selections of Phase, Shift, and Moment, but this foundation does not yet define a universal history query language or temporal segmentation policy.
 
