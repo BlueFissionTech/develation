@@ -118,7 +118,7 @@ trait Traceable
      * active. Only compact event descriptors are retained; arbitrary event
      * payloads are deliberately not copied into the ledger.
      */
-    public function observeTraceBehaviors(array $behaviors = []): static
+    public function observeTraceBehaviors(): static
     {
         $this->_traceObserversInitialized = true;
         return $this;
