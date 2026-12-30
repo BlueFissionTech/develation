@@ -205,7 +205,7 @@ class MongoLink extends Connection
                 'result_type' => get_debug_type($result),
             ], ['driver' => 'mongodb', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -240,7 +240,7 @@ class MongoLink extends Connection
                 'result_type' => get_debug_type($result),
             ], ['driver' => 'mongodb', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -275,7 +275,7 @@ class MongoLink extends Connection
                 'result_type' => get_debug_type($result),
             ], ['driver' => 'mongodb', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
