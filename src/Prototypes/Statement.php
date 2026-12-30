@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
 /**
  * Minimal interoperable semantic statement.
@@ -9,43 +9,68 @@ namespace BlueFission\Prototypes;
  * proposition about a subject. It is a data contract, not a grammar, parser,
  * evaluator, proof system, or execution plan. Values remain opaque so
  * downstream semantic systems can retain richer domain representations.
- *
- * Predicate names what is being said about the subject. Relator qualifies
- * the semantic relation between statement terms (for example, in, from, to,
- * or through); it does not define a structural Link or storage channel.
- * Modality qualifies the kind or force of the statement.
  */
-class Statement implements \JsonSerializable
+class Statement implements \\JsonSerializable
 {
     private array $fields = [];
 
     public function __construct(array $fields = [])
     {
-        // Normalize earlier Automata field names at the boundary while
-        // keeping the canonical serialized statement vocabulary explicit.
+        $this->assign($fields, true);
+    }
+
+    /**
+     * Mass-assign statement fields from an array or JSON object string.
+     *
+     * Existing fields are retained unless $replace is true. Legacy field
+     * aliases are normalized at the same boundary for constructor and updates.
+     */
+    public function assign(array|string $data, bool $replace = false): static
+    {
+        if (is_string($data)) {
+            try {
+                $decoded = json_decode($data, false, 512, JSON_THROW_ON_ERROR);
+            } catch (\\JsonException $exception) {
+                throw new \\InvalidArgumentException('Statement JSON must be valid JSON.', 0, $exception);
+            }
+
+            if (!$decoded instanceof \\stdClass) {
+                throw new \\InvalidArgumentException('Statement JSON must contain an object.');
+            }
+
+            $data = get_object_vars($decoded);
+        }
+
         $aliases = [
             'behavior' => 'predicate',
             'relationship' => 'relator',
             'negation' => 'negated',
         ];
+
         foreach ($aliases as $alias => $canonical) {
-            if (array_key_exists($alias, $fields)) {
-                if (!array_key_exists($canonical, $fields)) {
-                    $fields[$canonical] = $fields[$alias];
+            if (array_key_exists($alias, $data)) {
+                if (!array_key_exists($canonical, $data)) {
+                    $data[$canonical] = $data[$alias];
                 }
-                unset($fields[$alias]);
+                unset($data[$alias]);
             }
         }
 
-        foreach ($fields as $name => $value) {
+        if ($replace) {
+            $this->fields = [];
+        }
+
+        foreach ($data as $name => $value) {
             $this->field((string) $name, $value);
         }
+
+        return $this;
     }
 
     public function field(string $name, mixed ...$value): mixed
     {
         if (trim($name) === '') {
-            throw new \InvalidArgumentException('A statement field requires a name.');
+            throw new \\InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;
@@ -65,35 +90,23 @@ class Statement implements \JsonSerializable
     public function position(mixed ...$value): mixed { return $this->field('position', ...$value); }
     public function negated(?bool ...$value): mixed
     {
-        if ($value === []) {
-            return (bool) ($this->field('negated') ?? false);
-        }
+        if ($value === []) return (bool) ($this->field('negated') ?? false);
         return $this->field('negated', $value[0]);
     }
 
-    /**
-     * Compatibility accessors for consumers using Automata's earlier field
-     * vocabulary. Canonical serialization uses predicate, relator, negated.
-     */
     public function behavior(mixed ...$value): mixed
     {
-        return $value === []
-            ? $this->predicate()
-            : $this->predicate($value[0]);
+        return $value === [] ? $this->predicate() : $this->predicate($value[0]);
     }
 
     public function relationship(mixed ...$value): mixed
     {
-        return $value === []
-            ? $this->relator()
-            : $this->relator($value[0]);
+        return $value === [] ? $this->relator() : $this->relator($value[0]);
     }
 
     public function negation(mixed ...$value): mixed
     {
-        return $value === []
-            ? $this->negated()
-            : $this->negated((bool) $value[0]);
+        return $value === [] ? $this->negated() : $this->negated((bool) $value[0]);
     }
 
     public function entities(): array
@@ -103,25 +116,16 @@ class Statement implements \JsonSerializable
         ], static fn ($value) => $value !== null));
     }
 
-    /**
-     * A statement is structurally present when it identifies a subject and
-     * predicate. Object terms are optional because many observed or asserted
-     * phenomena are unary; domain-specific validation may impose more.
-     */
     public function isComplete(): bool
     {
         foreach (['subject', 'predicate'] as $field) {
             $value = $this->field($field);
-            if ($value === null || $value === '' || $value === []) {
-                return false;
-            }
+            if ($value === null || $value === '' || $value === []) return false;
         }
         return true;
     }
 
     public function toArray(): array { return $this->fields; }
-
     public function snapshot(): array { return $this->toArray(); }
-
     public function jsonSerialize(): array { return $this->toArray(); }
 }
