@@ -365,6 +365,21 @@ trait Traceable
             'metadata' => $root->traceMetadata(),
         ];
 
+        $rootRecords = [$root->stamp() => $rootExport];
+        $rootStamps = [$root->stamp()];
+        $ownRecords = $this->traceExport();
+        $changed = true;
+        while ($changed) {
+            $changed = false;
+            foreach ($ownRecords as $key => $record) {
+                if (isset($rootRecords[$key])) continue;
+                if (!in_array($record['metadata']['parent_stamp'] ?? null, $rootStamps, true)) continue;
+                $rootRecords[$key] = $record;
+                $rootStamps[] = $record['stamp'];
+                $changed = true;
+            }
+        }
+
         $visited = [];
         $walk = function ($host, array $parentStamps) use (&$walk, &$visited): array {
             $id = spl_object_id($host);
@@ -400,12 +415,12 @@ trait Traceable
 
         $tree = [
             'host' => static::class,
-            'records' => [$root->stamp() => $rootExport],
+            'records' => $rootRecords,
             'children' => [],
         ];
         foreach ($this->traceChildren() as $child) {
             if (!method_exists($child, 'traceExport')) continue;
-            $nested = $walk($child, [$root->stamp()]);
+            $nested = $walk($child, $rootStamps);
             if ($nested !== [] && ($nested['records'] !== [] || $nested['children'] !== [])) {
                 $tree['children'][] = $nested;
             }
