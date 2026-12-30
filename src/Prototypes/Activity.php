@@ -10,13 +10,13 @@ use InvalidArgumentException;
 /**
  * Activity
  *
- * A system/data-layer Behavior whose constituent Behaviors form a routine
- * represented in the information and process graph.
+ * An action-oriented environmental Behavior whose constituent Behaviors form a routine.
+ * Exchange describes the information transfer associated with the Activity;
+ * it does not execute delivery or imply that a receiver acknowledged it.
  */
 class Activity extends Behavior
 {
     use HasRoutines;
-    use Pulse;
     use Exchange;
 
     /** @var array<int, array<string, mixed>> */
@@ -27,13 +27,11 @@ class Activity extends Behavior
         int $priority = 0,
         bool $passive = true,
         bool $persistent = true,
-        array $pulse = [],
         array $exchange = [],
         string $compositionMode = self::SEQUENCE_MODE
     ) {
         parent::__construct($name, $priority, $passive, $persistent);
         $this->compositionMode($compositionMode);
-        $this->pulse($pulse);
         $this->exchange($exchange);
     }
 
@@ -87,7 +85,6 @@ class Activity extends Behavior
             'persistent' => $this->is_persistent(),
             'composition_mode' => $this->compositionMode(),
             'behaviors' => $members,
-            'pulse' => $this->pulseSnapshot(),
             'exchange' => $this->exchangeSnapshot(),
             'lifecycle' => $this->lifecycle(),
         ];

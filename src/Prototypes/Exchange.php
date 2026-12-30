@@ -8,7 +8,8 @@ use BlueFission\Arr;
  * Exchange
  *
  * Describes information introduced, changed, or distributed by an Activity.
- * It records exchange semantics but does not perform delivery.
+ * It records exchange semantics but does not perform delivery, transport,
+ * queueing, retry, or receipt verification. A consumer owns those mechanisms.
  */
 trait Exchange
 {

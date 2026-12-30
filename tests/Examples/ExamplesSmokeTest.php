@@ -49,9 +49,28 @@ class ExamplesSmokeTest extends TestCase
 
         $game = $this->runExample(['examples/game/gangs.php', 'script']);
 
-        $this->assertStringContainsString('Scripted DevElation Gangs run.', $game);
-        $this->assertStringContainsString('Territory:', $game);
-        $this->assertStringContainsString('Recap of NPC actions:', $game);
+        $this->assertStringContainsString('Scripted DevElation Gangs simulation.', $game);
+        $this->assertStringContainsString('Player territory=', $game);
+        $this->assertStringContainsString('Rival  territory=', $game);
+        $this->assertStringContainsString('Statements recorded:', $game);
+        $this->assertStringContainsString('Exchange records:', $game);
+        $this->assertStringContainsString('Recap:', $game);
+
+        $thermostat = $this->runExample(['examples/cybernetics/thermostat.php']);
+
+        $this->assertStringContainsString('Thermostat feedback demonstration', $thermostat);
+        $this->assertStringContainsString('action=heat', $thermostat);
+        $this->assertStringContainsString('action=hold', $thermostat);
+        $this->assertStringContainsString('actuation acknowledgement alone is not proof', $thermostat);
+
+        $smartHome = $this->runExample(['examples/cybernetics/smart_home_security.php']);
+
+        $this->assertStringContainsString('Smart-home and home-security demonstration', $smartHome);
+        $this->assertStringContainsString('mode: armed-away', $smartHome);
+        $this->assertStringContainsString('alarm: active', $smartHome);
+        $this->assertStringContainsString('alarm activated', $smartHome);
+        $this->assertStringContainsString('entry lights on', $smartHome);
+        $this->assertStringContainsString('No real devices or external services were contacted.', $smartHome);
 
         $todo = $this->runExample(['examples/todo/index.php']);
 

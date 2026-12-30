@@ -15,6 +15,7 @@ use BlueFission\Prototypes\HasConditions;
 use BlueFission\Prototypes\IsCausal;
 use BlueFission\Prototypes\Position;
 use BlueFission\Prototypes\Proto;
+use BlueFission\Prototypes\Signal;
 use PHPUnit\Framework\TestCase;
 
 final class PrototypeSubstrateTest extends TestCase
@@ -29,7 +30,7 @@ final class PrototypeSubstrateTest extends TestCase
             ->addTrait('animal')
             ->property('color', 'brown')
             ->measure('speed', 4)
-            ->confidence(0.75)
+            ->integrity(0.75)
             ->record('observed', ['by' => 'camera']);
 
         $snapshot = $object->snapshot();
@@ -39,7 +40,34 @@ final class PrototypeSubstrateTest extends TestCase
         $this->assertSame('entity', $snapshot['kind']);
         $this->assertSame('brown', $snapshot['properties']['color']);
         $this->assertSame(4, $snapshot['measures']['speed']);
+        $this->assertSame(0.75, $snapshot['integrity']);
         $this->assertCount(1, $snapshot['history']);
+    }
+
+    public function testPrototypeIntegrityIsUnassessedUntilExplicitlySet(): void
+    {
+        $object = new PrototypeFixture();
+
+        $this->assertNull($object->integrity());
+        $this->assertNull($object->snapshot()['integrity']);
+
+        $object->integrity(0.65);
+        $this->assertSame(0.65, $object->snapshot()['integrity']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $object->integrity(1.5);
+    }
+
+    public function testConditionConfidenceDefaultsToZeroWithoutChangingPredicateEvaluation(): void
+    {
+        $object = new ConditionalEntityFixture();
+        $object->property('ready', true)
+            ->addCondition('ready')
+            ->addCondition(['name' => 'available', 'path' => 'ready'])
+            ->addCondition(static fn () => true);
+
+        $this->assertSame([0.0, 0.0, 0.0], array_column($object->conditions(), 'confidence'));
+        $this->assertTrue($object->conditionsMet());
     }
 
     public function testBlueprintArtifactEntityAndAgentExposeDistinctMetadata(): void
@@ -190,6 +218,102 @@ final class PrototypeSubstrateTest extends TestCase
         $this->assertCount(1, $dog->collectiveMemberships());
     }
 
+    public function testContextAndSignalUseConsistentPortableSnapshotValues(): void
+    {
+        $serializable = new class implements \JsonSerializable {
+            public string $state = 'before';
+            public function jsonSerialize(): array { return ['state' => $this->state]; }
+        };
+
+        $context = new PrototypeFixture();
+        $context->contextData([
+            'date' => new \DateTimeImmutable('2026-01-02T03:04:05+00:00'),
+            'nested' => ['record' => $serializable],
+        ]);
+        $signal = new SignalFixture();
+        $signal->signalPayload([
+            'date' => new \DateTimeImmutable('2026-01-02T03:04:05+00:00'),
+            'nested' => ['record' => $serializable],
+        ]);
+
+        $contextSnapshot = $context->contextSnapshot();
+        $signalSnapshot = $signal->signalSnapshot();
+        $serializable->state = 'after';
+
+        $this->assertSame('2026-01-02T03:04:05+00:00', $contextSnapshot['date']);
+        $this->assertSame('2026-01-02T03:04:05+00:00', $signalSnapshot['payload']['date']);
+        $this->assertSame('before', $contextSnapshot['nested']['record']['state']);
+        $this->assertSame('before', $signalSnapshot['payload']['nested']['record']['state']);
+    }
+
+    public function testRejectedPrototypeSnapshotValueDoesNotMutateStoredProperties(): void
+    {
+        $object = new PrototypeFixture();
+
+        $this->expectException(\InvalidArgumentException::class);
+        try {
+            $object->property('opaque', new \stdClass());
+        } finally {
+            $this->assertNull($object->property('opaque'));
+        }
+    }
+
+    public function testContextSnapshotRejectsUnsupportedObjects(): void
+    {
+        $context = new PrototypeFixture();
+        $context->contextValue('opaque', new \stdClass());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $context->contextSnapshot();
+    }
+
+    public function testConditionContextPreservesExplicitNullAndTakesPrecedence(): void
+    {
+        $object = new ConditionalEntityFixture();
+        $object->property('connection', 'connected')
+            ->addCondition([
+                'name' => 'explicit-null',
+                'path' => 'connection',
+                'expected' => null,
+                'operator' => 'strict',
+            ]);
+
+        $this->assertTrue($object->conditionsMet(['connection' => null]));
+        $this->assertFalse($object->conditionsMet([]));
+    }
+
+    public function testConditionPathsResolveNestedValuesAndRejectUnknownOperators(): void
+    {
+        $object = new ConditionalEntityFixture();
+        $object->addCondition([
+            'name' => 'nested',
+            'path' => 'runtime.connection.ready',
+            'expected' => true,
+            'operator' => 'strict',
+        ]);
+        $this->assertTrue($object->conditionsMet([
+            'runtime' => ['connection' => ['ready' => true]],
+        ]));
+
+        $invalid = new ConditionalEntityFixture();
+        $invalid->addCondition([
+            'name' => 'misspelled',
+            'path' => 'ready',
+            'expected' => true,
+            'operator' => 'equlas',
+        ]);
+        $this->expectException(\InvalidArgumentException::class);
+        $invalid->conditionsMet(['ready' => true]);
+    }
+
+    public function testConditionConfidenceMustBeFiniteAndWithinBounds(): void
+    {
+        $object = new ConditionalEntityFixture();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $object->addCondition(['path' => 'ready', 'confidence' => 1.1]);
+    }
+
     public function testBehavioralCarrierDispatchesPrototypeEvents(): void
     {
         $entity = new PrototypeFixture();
@@ -208,6 +332,11 @@ final class PrototypeSubstrateTest extends TestCase
 final class PrototypeFixture extends Obj
 {
     use Proto;
+}
+
+final class SignalFixture extends Obj
+{
+    use Signal;
 }
 
 final class BlueprintFixture extends Obj

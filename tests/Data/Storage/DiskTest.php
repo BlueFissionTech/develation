@@ -373,4 +373,16 @@ class DiskTest extends StorageTest {
 		$this->assertSame(Storage::STATUS_SUCCESS, $this->object->status());
 		$this->assertSame('stringable', file_get_contents($path));
 	}
+	public function testStorageDeleteRequiresSourceEventAndVerifiedAbsence(): void
+	{
+		$this->object->activate();
+		$filePath = $this->tempDir . DIRECTORY_SEPARATOR . 'storage.tmp';
+		$this->assertFileExists($filePath);
+
+		$this->object->delete();
+
+		$this->assertFileDoesNotExist($filePath);
+		$this->assertSame(Storage::STATUS_SUCCESS, $this->object->status());
+	}
+
 }

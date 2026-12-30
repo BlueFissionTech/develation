@@ -18,6 +18,7 @@ use BlueFission\Prototypes\Support\PrototypeTools;
 trait Proto
 {
     use PrototypeTools;
+    use Context;
 
     /**
      * Get or assign the stable prototype identifier.
@@ -282,18 +283,26 @@ trait Proto
     }
 
     /**
-     * Get or assign a confidence score for the prototype snapshot.
+     * Get or assign the prototype's intrinsic integrity measure.
      *
-     * @param float|null $confidence
+     * Integrity describes the condition of the prototype itself; it is not
+     * confidence in a claim or the credibility of a source. Null means the
+     * integrity has not been assessed.
+     *
+     * @param float|null $integrity
      * @return mixed
      */
-    public function confidence(?float $confidence = null): mixed
+    public function integrity(?float $integrity = null): mixed
     {
-        if (Val::isNull($confidence)) {
-            return (float) $this->prototypeGet('confidence', 0.0);
+        if (func_num_args() === 0) {
+            return $this->prototypeGet('integrity');
         }
 
-        return $this->prototypeSet('confidence', $confidence, 'prototypes.proto.confidence_changed');
+        if ($integrity !== null && (!is_finite($integrity) || $integrity < 0.0 || $integrity > 1.0)) {
+            throw new \InvalidArgumentException('Prototype integrity must be finite and between 0 and 1.');
+        }
+
+        return $this->prototypeSet('integrity', $integrity, 'prototypes.proto.integrity_changed');
     }
 
     /**
@@ -391,7 +400,8 @@ trait Proto
             'conditions' => Arr::toArray($this->prototypeGet('conditions', [])),
             'causes' => Arr::toArray($this->prototypeGet('causes', [])),
             'effects' => Arr::toArray($this->prototypeGet('effects', [])),
-            'confidence' => $this->confidence(),
+            'integrity' => $this->integrity(),
+            'context' => $this->contextSnapshot(),
             'history' => $this->history(),
             'summary' => (string) $this->prototypeGet('summary', ''),
             'domain' => $this->prototypeSnapshotValue($this->prototypeGet('domain')),
