@@ -163,6 +163,7 @@ class Process implements IDispatcher
     public function __construct($command, $cwd = null, $env = null, $descriptorspec = null, $options = [])
     {
         $this->initializeDispatches();
+        $this->observeTraceBehaviors();
         $options = Arr::make($options);
         $this->_command = $command;
         $this->_cwd = $cwd ?? getcwd();
