@@ -52,7 +52,7 @@ abstract class Client extends Service
                 'http_status' => $httpCode,
             ]);
             return $response;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -82,7 +82,7 @@ abstract class Client extends Service
                 'http_status' => $httpCode,
             ]);
             return $response;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
