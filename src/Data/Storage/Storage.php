@@ -119,7 +119,7 @@ class Storage extends Data implements IData
                 'result_type' => get_debug_type($result),
             ]);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         } finally {
