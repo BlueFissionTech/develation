@@ -189,7 +189,7 @@ public function run($command, $options = [])
 
 	public function start($command, $options = [])
     {
-        $trace = $this->beginTrace('system.process.start', ['command' => $command, 'options' => array_keys(Arr::toArray($options))]);
+        $trace = $this->beginTrace('system.process.start', ['command_type' => get_debug_type($command), 'executable' => $this->commandLabel($command), 'command_length' => is_string($command) ? strlen($command) : null, 'options' => array_keys(Arr::toArray($options))]);
         try {
             return $this->startCommand($command, $options, $trace);
         } catch (\Throwable $exception) {
