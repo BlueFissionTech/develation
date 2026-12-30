@@ -71,6 +71,7 @@ abstract class Connection extends Obj implements IConfigurable
     {
         parent::__construct();
         $this->initializeConfigurable($config);
+        $this->observeTraceBehaviors();
 
         $this->status(self::STATUS_NOTCONNECTED);
 
