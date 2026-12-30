@@ -92,7 +92,35 @@ class Storage extends Data implements IData
 	/**
 	 * Method for activating the storage
 	 */
-	public function activate(): IObj
+	    /**
+     * Execute a storage lifecycle operation and correlate its database link.
+     */
+    protected function traceStorageOperation(string $operation, callable $callback): mixed
+    {
+        $trace = $this->beginTrace('storage.' . $operation, [
+            'storage' => static::class,
+            'name' => $this->config('name'),
+        ]);
+
+        if (is_object($this->_source) && method_exists($this->_source, 'traceParent')) {
+            $this->traceChild($this->_source);
+            $this->_source->traceParent($trace);
+        }
+
+        try {
+            $result = $callback();
+            $this->completeTrace($trace, [
+                'status' => method_exists($this, 'status') ? $this->status() : null,
+                'result_type' => get_debug_type($result),
+            ]);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+public function activate(): IObj
 	{
 		// If this class is an instance of Storage, not a child class, then instantiate source
 		if ( get_class($this) == 'BlueFission\Data\Storage\Storage' ) {
