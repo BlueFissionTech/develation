@@ -233,6 +233,7 @@ class System implements IDispatcher {
         $processId = uniqid('process_');
         $this->_processes[$processId] = $process;
         $this->_processTraces[$processId] = $trace;
+        $this->completeTrace($trace, ['process_id' => $processId, 'status' => 'started']);
         end($this->_processes)->start();
 
         // Make the streams non-blocking
