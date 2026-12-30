@@ -50,6 +50,7 @@ trait Traceable
         ?callable $formatter = null
     ): Record {
         $timestamp = time();
+        $metadata['started_at'] ??= microtime(true);
         $record = new Record($operation, $metadata);
         $record->timestamp($timestamp);
 
@@ -339,7 +340,7 @@ trait Traceable
             foreach ($node['children'] as $child) $flatten($child);
         };
         $flatten($tree);
-        usort($flat, static fn ($a, $b) => ($a['timestamp'] <=> $b['timestamp']) ?: strcmp($a['key'], $b['key']));
+        usort($flat, static fn ($a, $b) => (($a['metadata']['started_at'] ?? $a['timestamp']) <=> ($b['metadata']['started_at'] ?? $b['timestamp'])) ?: strcmp($a['key'], $b['key']));
         return $flat;
     }
 
