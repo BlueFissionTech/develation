@@ -191,18 +191,34 @@ class Service extends Obj
     {
         $instance = $this->instance();
         $this->traceChild($instance);
-        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->traceActive()) instanceof \BlueFission\Behavioral\Record) {
+        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->traceActive()) instanceof \\BlueFission\\Behavioral\\Record) {
             $instance->traceParent($parentTrace);
         }
-        if ($instance instanceof IDispatcher && is_callable([$instance, 'behavior'])) {
-            $instance->dispatch($behavior, $args);
-            if ($callback) {
-                if (is_callable($callback)) {
+
+        $instanceTrace = method_exists($instance, 'beginTrace')
+            ? $instance->beginTrace('service.instance.message', [
+                'behavior' => is_object($behavior) && method_exists($behavior, 'name') ? $behavior->name() : $behavior,
+            ])
+            : null;
+
+        try {
+            if ($instance instanceof IDispatcher && is_callable([$instance, 'behavior'])) {
+                $instance->dispatch($behavior, $args);
+                if ($callback && is_callable($callback)) {
                     $this->_response = call_user_func_array($callback, $args);
                 }
+            } else {
+                $this->_response = $this->call($callback ?? $behavior, $args);
             }
-        } else {
-            $this->_response = $this->call($callback ?? $behavior, $args);
+
+            if ($instanceTrace instanceof \\BlueFission\\Behavioral\\Record) {
+                $instance->completeTrace($instanceTrace, ['response_type' => get_debug_type($this->_response)]);
+            }
+        } catch (\\Throwable $exception) {
+            if ($instanceTrace instanceof \\BlueFission\\Behavioral\\Record) {
+                $instance->completeTrace($instanceTrace, null, [], $exception);
+            }
+            throw $exception;
         }
     }
 
@@ -233,14 +249,36 @@ class Service extends Obj
 
     protected function invokeCall($call, $args = [])
     {
-        $this->traceChild($this->instance());
-        if (method_exists($this->instance, 'traceParent') && ($parentTrace = $this->trace()) instanceof \BlueFission\Behavioral\Record) {
-            $this->instance->traceParent($parentTrace);
+        $instance = $this->instance();
+        $this->traceChild($instance);
+        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->traceActive()) instanceof \\BlueFission\\Behavioral\\Record) {
+            $instance->traceParent($parentTrace);
         }
-        if (is_callable([$this->instance, $call])) {
-            $args = new Arr($args);
-            $return = call_user_func_array([$this->instance, $call], $args());
-            return $return;
+
+        $instanceTrace = method_exists($instance, 'beginTrace')
+            ? $instance->beginTrace('service.instance.call', [
+                'call' => is_string($call) ? $call : get_debug_type($call),
+                'argument_count' => is_countable($args) ? count($args) : null,
+            ])
+            : null;
+
+        try {
+            if (is_callable([$instance, $call])) {
+                $arguments = new Arr($args);
+                $result = call_user_func_array([$instance, $call], $arguments());
+            } else {
+                $result = null;
+            }
+
+            if ($instanceTrace instanceof \\BlueFission\\Behavioral\\Record) {
+                $instance->completeTrace($instanceTrace, ['response_type' => get_debug_type($result)]);
+            }
+            return $result;
+        } catch (\\Throwable $exception) {
+            if ($instanceTrace instanceof \\Behavioral\\Record) {
+                $instance->completeTrace($instanceTrace, null, [], $exception);
+            }
+            throw $exception;
         }
     }
 
