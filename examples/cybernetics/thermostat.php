@@ -135,6 +135,27 @@ final class ThermostatDemo
                 'expectation' => $expectation->snapshot(),
             ]);
 
+            $this->recordTrace('climate-cycle-' . $cycle, [
+                $observation,
+                $expectation,
+                new Statement([
+                    'subject' => 'controller:thermostat',
+                    'predicate' => 'selected',
+                    'object' => $action,
+                    'modality' => 'assertion',
+                    'context' => ['error' => $error],
+                ]),
+                new Statement([
+                    'subject' => 'plant:living-room',
+                    'predicate' => 'has',
+                    'object' => ['temperature' => $after, 'unit' => 'celsius'],
+                    'modality' => 'assertion',
+                ]),
+            ], [
+                'cycle' => $cycle,
+                'delivery_status' => $activity->deliveryStatus(),
+            ]);
+
             printf(
                 "Cycle %d: measured %.1f C; target %.1f C; action=%s; plant=%.1f C\n",
                 $cycle,
