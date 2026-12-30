@@ -519,7 +519,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 
         try {
             return $this->prepareRequest();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($this->_requestTrace, null, ['phase' => 'processing'], $exception);
             $this->_requestTrace = null;
             throw $exception;
@@ -595,7 +595,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
             ], ['phase' => 'completed', 'gateway_halted' => (bool)$this->_gatewayOutcome]);
             $this->_requestTrace = null;
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, ['phase' => 'runtime'], $exception);
             $this->_requestTrace = null;
             throw $exception;
