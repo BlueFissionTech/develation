@@ -7,6 +7,7 @@ use BlueFission\Obj;
 use BlueFission\IObj;
 use BlueFission\Behavioral\IConfigurable;
 use BlueFission\Behavioral\Configurable;
+use BlueFission\Behavioral\Traceable;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\State;
@@ -20,6 +21,7 @@ use BlueFission\Behavioral\Behaviors\Meta;
 abstract class Connection extends Obj implements IConfigurable
 {
     use Configurable;
+    use Traceable;
     
     /**
      * Connection resource
