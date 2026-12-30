@@ -13,6 +13,7 @@ use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\Action;
 use BlueFission\Behavioral\Behaviors\State;
 use BlueFission\Data\Storage\Behaviors\StorageAction;
+use BlueFission\Behavioral\Traceable;
 
 /**
  * Class Storage
@@ -23,6 +24,7 @@ use BlueFission\Data\Storage\Behaviors\StorageAction;
  */
 class Storage extends Data implements IData
 {
+    use Traceable;
     /**
      * @var mixed The contents of the storage
      */
@@ -85,6 +87,7 @@ class Storage extends Data implements IData
 		$this->behavior( new StorageAction( StorageAction::DELETE ), [&$this, 'delete'] );
 
 		$this->perform( State::DISCONNECTED );
+        $this->observeTraceBehaviors();
 
 		return $this;
 	}
@@ -114,7 +117,7 @@ class Storage extends Data implements IData
                 'result_type' => get_debug_type($result),
             ]);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
