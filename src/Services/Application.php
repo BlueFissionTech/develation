@@ -1430,7 +1430,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
                 $target->completeTrace($serviceTrace, ['response_type' => get_debug_type($result)]);
             }
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($serviceTrace instanceof Record) {
                 $target->completeTrace($serviceTrace, null, [], $exception);
             }
