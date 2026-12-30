@@ -94,6 +94,22 @@ class MongoLink extends Connection
      */
     public function query($query = null): IObj
     {
+        $trace = $this->beginTrace('connection.query', ['driver' => 'mongodb', 'query_type' => get_debug_type($query), 'collection' => $this->config('collection')]);
+        try {
+            $result = $this->executeQuery($query);
+            $this->completeTrace($trace, [
+                'status' => $this->status(),
+                'result_type' => get_debug_type($this->result()),
+            ], ['driver' => 'mongodb']);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function executeQuery($query = null): IObj
+    {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
 
         if (Val::isNull($this->_connection)) {
