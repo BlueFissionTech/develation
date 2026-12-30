@@ -160,3 +160,22 @@ php examples/cybernetics/smart_home_security.php
 ```
 
 For the ordered review of downstream responsibilities and potential compatibility pressure, see `docs/downstream-impact-review.md`. The review is architectural only; it does not modify downstream packages.
+
+### Cybernetics: StateMachine and Operation feedback
+
+`cybernetics/state_machine_feedback.php` demonstrates how the existing
+behavioral StateMachine and prototype Operation can be composed without
+creating a second state or policy engine. The host controls behavior
+availability; Operation's HasConditions capability checks that availability
+before executing. The example records the permitted and blocked outcomes
+with Traceable. It is a deterministic local example, not an authorization
+system or autonomous controller.
+
+Run:
+
+```sh
+php examples/cybernetics/state_machine_feedback.php
+```
+
+For the system, process, and service boundary review, see
+`docs/system-process-service-review.md`.
