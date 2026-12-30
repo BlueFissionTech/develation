@@ -46,7 +46,7 @@ abstract class Client extends Service
 
         $this->completeTrace($trace, ['response_type' => get_debug_type($response), 'status' => $this->_curl->status()]);
         return $response;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -67,7 +67,7 @@ abstract class Client extends Service
 
         $this->completeTrace($trace, ['response_type' => get_debug_type($response), 'status' => $this->_curl->status()]);
         return $response;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
