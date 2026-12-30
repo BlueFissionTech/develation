@@ -46,7 +46,7 @@ class Machine {
             $value = $reader();
             $this->completeTrace($trace, ['measurement' => $measurement, 'value' => $value]);
             return $value;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, ['measurement' => $measurement], $exception);
             throw $exception;
         }
