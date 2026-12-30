@@ -16,6 +16,7 @@ trait Traceable
     protected $_traceKeyFormatter = null;
     protected ?Record $_traceParent = null;
     protected array $_traceStartedAt = [];
+    protected array $_traceChildren = [];
 
     protected function traceLedger(): Collection
     {
@@ -108,6 +109,24 @@ trait Traceable
         return $this;
     }
 
+    /** Register a traceable child and correlate its next span with this host. */
+    public function traceChild(object $child): static
+    {
+        if ($child === $this || !method_exists($child, 'traceExport')) return $this;
+        $this->_traceChildren[spl_object_id($child)] = $child;
+        if (method_exists($child, 'traceParent')) {
+            $parent = $this->trace();
+            if ($parent instanceof Record) $child->traceParent($parent);
+        }
+        return $this;
+    }
+
+    /** Return explicitly registered traceable child objects. */
+    public function traceChildren(): array
+    {
+        return array_values($this->_traceChildren);
+    }
+
     /**
      * Begin a request/command span. Request content is represented as a
      * Statement when possible; callers remain responsible for excluding
@@ -188,30 +207,49 @@ trait Traceable
      */
     public function traceAggregate(iterable $children = [], bool $hierarchical = false): array
     {
-        $groups = [[
-            'host' => static::class,
-            'records' => $this->traceExport(),
-        ]];
+        $roots = [];
+        foreach ($children as $child) $roots[] = $child;
+        if ($roots === []) $roots = $this->traceChildren();
 
-        foreach ($children as $child) {
-            if (is_object($child) && method_exists($child, 'traceExport')) {
-                $groups[] = [
-                    'host' => get_class($child),
-                    'records' => $child->traceExport(),
-                ];
+        $visited = [];
+        $walk = function ($host) use (&$walk, &$visited): ?array {
+            if (!is_object($host) || !method_exists($host, 'traceExport')) return null;
+            $id = spl_object_id($host);
+            if (isset($visited[$id])) return null;
+            $visited[$id] = true;
+
+            $node = [
+                'host' => get_class($host),
+                'records' => $host->traceExport(),
+                'children' => [],
+            ];
+            if (method_exists($host, 'traceChildren')) {
+                foreach ($host->traceChildren() as $child) {
+                    $nested = $walk($child);
+                    if ($nested !== null) $node['children'][] = $nested;
+                }
             }
-        }
+            return $node;
+        };
 
-        if ($hierarchical) return $groups;
+        $tree = $walk($this);
+        if ($tree === null) return [];
+        foreach ($roots as $child) {
+            $nested = $walk($child);
+            if ($nested !== null) $tree['children'][] = $nested;
+        }
+        if ($hierarchical) return $tree;
 
         $flat = [];
-        foreach ($groups as $group) {
-            foreach ($group['records'] as $key => $record) {
-                $record['host'] = $group['host'];
+        $flatten = function (array $node) use (&$flatten, &$flat): void {
+            foreach ($node['records'] as $key => $record) {
+                $record['host'] = $node['host'];
                 $record['key'] = $key;
                 $flat[] = $record;
             }
-        }
+            foreach ($node['children'] as $child) $flatten($child);
+        };
+        $flatten($tree);
         usort($flat, static fn ($a, $b) => ($a['timestamp'] <=> $b['timestamp']) ?: strcmp($a['key'], $b['key']));
         return $flat;
     }
