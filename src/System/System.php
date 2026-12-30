@@ -118,7 +118,7 @@ class System implements IDispatcher {
                 'output_length' => is_string($this->_response) ? strlen($this->_response) : null,
             ]);
             return $process;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -179,7 +179,7 @@ class System implements IDispatcher {
         $trace = $this->beginTrace('system.process.start', ['command' => $command, 'options' => array_keys(Arr::toArray($options))]);
         try {
             return $this->startCommand($command, $options, $trace);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
