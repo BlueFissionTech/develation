@@ -23,7 +23,14 @@ class Mongo extends Storage implements IMountable
 
     public function activate(): IObj
     {
+        return $this->traceStorageOperation('activate', fn () => $this->performActivate());
+    }
+
+    protected function performActivate(): IObj
+    {
         $connection = new MongoLink();
+        $this->traceChild($connection);
+        $connection->traceParent($this->traceActive());
         if ($this->config('location')) {
             $connection->database($this->config('location'));
         }
@@ -43,6 +50,11 @@ class Mongo extends Storage implements IMountable
     }
 
     public function read(): IObj
+    {
+        return $this->traceStorageOperation('read', fn () => $this->performRead());
+    }
+
+    protected function performRead(): IObj
     {
         $db = $this->_source;
         $collection = (string)$this->config('name');
@@ -75,6 +87,11 @@ class Mongo extends Storage implements IMountable
 
     public function delete(): IObj
     {
+        return $this->traceStorageOperation('delete', fn () => $this->performDelete());
+    }
+
+    protected function performDelete(): IObj
+    {
         $db = $this->_source;
         if ($db) {
             $collection = (string)$this->config('name');
@@ -87,6 +104,11 @@ class Mongo extends Storage implements IMountable
     }
 
     public function write(): IObj
+    {
+        return $this->traceStorageOperation('write', fn () => $this->performWrite());
+    }
+
+    protected function performWrite(): IObj
     {
         $db = $this->_source;
         if ($db) {
