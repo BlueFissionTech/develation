@@ -222,9 +222,10 @@ trait Traceable
      */
     public function beginTrace(string $operation, mixed $request = null, array $metadata = []): Record
     {
-        if ($this->_traceParent instanceof Record) {
-            $metadata['parent_stamp'] = $this->_traceParent->stamp();
-            $metadata['parent_operation'] = $this->_traceParent->operation();
+        $parent = $this->traceActive() ?? $this->_traceParent;
+        if ($parent instanceof Record) {
+            $metadata['parent_stamp'] = $parent->stamp();
+            $metadata['parent_operation'] = $parent->operation();
         }
 
         $record = $this->recordTrace($operation, [], $metadata);
@@ -241,9 +242,9 @@ trait Traceable
             ]));
         }
 
-        if ($this->_traceParent instanceof Record) {
-            $this->_traceParent->add(new Statement([
-                'subject' => $this->_traceParent->stamp(),
+        if ($parent instanceof Record) {
+            $parent->add(new Statement([
+                'subject' => $parent->stamp(),
                 'predicate' => 'contains',
                 'object' => ['trace' => $record->stamp(), 'operation' => $record->operation(), 'source' => static::class],
                 'modality' => 'assertion',
@@ -371,11 +372,18 @@ trait Traceable
             $visited[$id] = true;
 
             $records = [];
-            $stamps = [];
-            foreach ($host->traceExport() as $key => $record) {
-                if (!in_array($record['metadata']['parent_stamp'] ?? null, $parentStamps, true)) continue;
-                $records[$key] = $record;
-                $stamps[] = $record['stamp'];
+            $stamps = $parentStamps;
+            $allRecords = $host->traceExport();
+            $changed = true;
+            while ($changed) {
+                $changed = false;
+                foreach ($allRecords as $key => $record) {
+                    if (isset($records[$key])) continue;
+                    if (!in_array($record['metadata']['parent_stamp'] ?? null, $stamps, true)) continue;
+                    $records[$key] = $record;
+                    $stamps[] = $record['stamp'];
+                    $changed = true;
+                }
             }
 
             $children = [];
