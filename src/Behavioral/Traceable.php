@@ -103,6 +103,18 @@ trait Traceable
 
 
     /**
+     * Return the most recently opened, still-active lifecycle span.
+     *
+     * The active stack is host-local and supports nested synchronous spans.
+     */
+    public function traceActive(): ?Record
+    {
+        if ($this->_activeTraces === []) return null;
+        $active = end($this->_activeTraces);
+        return $active instanceof Record ? $active : null;
+    }
+
+    /**
      * Set or retrieve the parent lifecycle record used to correlate nested
      * work. The relationship is explicit; no global trace context is assumed.
      */
