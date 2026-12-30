@@ -2,6 +2,7 @@
 namespace BlueFission\System;
 
 use BlueFission\Val;
+use BlueFission\Behavioral\Traceable;
 use BlueFission\Str;
 use BlueFission\Num;
 use BlueFission\Date;
@@ -15,6 +16,7 @@ use BlueFission\DevElation as Dev;
  * @package BlueFission\System
  */
 class Machine {
+    use Traceable;
 
     /**
      * Private instance of System class
