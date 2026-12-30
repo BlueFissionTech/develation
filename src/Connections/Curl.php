@@ -28,6 +28,8 @@ class Curl extends Connection implements IConfigurable
      */
     protected $_result;
 
+    protected ?int $_httpCode = null;
+
     /**
      * Options to use
      *
@@ -275,6 +277,7 @@ class Curl extends Connection implements IConfigurable
         try {
             $result = $this->executeQuery($query);
             $this->completeTrace($trace, [
+                'http_status' => $this->_httpCode,
                 'status' => $this->status(),
                 'result_type' => get_debug_type($this->result()),
             ], ['driver' => 'curl', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
@@ -283,6 +286,11 @@ class Curl extends Connection implements IConfigurable
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
+    }
+
+    public function httpCode(): ?int
+    {
+        return $this->_httpCode;
     }
 
     protected function executeQuery($query = null): IObj
