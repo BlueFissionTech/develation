@@ -8,6 +8,8 @@ use BlueFission\Str;
 use BlueFission\Val;
 use BlueFission\System\Machine;
 use BlueFission\Behavioral\Dispatches;
+use BlueFission\Behavioral\Traceable;
+use BlueFission\Behavioral\Record;
 use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Behavioral\Behaviors\Event;
@@ -19,6 +21,7 @@ use BlueFission\Behavioral\Behaviors\Action;
  */
 class System implements IDispatcher {
 	use Dispatches;
+    use Traceable;
 
     public function __construct()
     {
@@ -104,7 +107,24 @@ class System implements IDispatcher {
 	*
 	* @throws \InvalidArgumentException when $command is empty or not a string
 	*/
-	public function run( $command, $options = [] ) {
+	public function run($command, $options = [])
+    {
+        $trace = $this->beginTrace('system.command', ['command' => $command, 'options' => array_keys(Arr::toArray($options))]);
+        try {
+            $process = $this->runCommand($command, $options);
+            $this->completeTrace($trace, [
+                'status' => $process->status(),
+                'response_type' => get_debug_type($this->_response),
+                'output_length' => is_string($this->_response) ? strlen($this->_response) : null,
+            ]);
+            return $process;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function runCommand($command, $options = []) {
 		$this->trigger(Action::RUN);
 		if (!$command) {
 			$message = "Command cannot be empty!";
@@ -154,8 +174,20 @@ class System implements IDispatcher {
 		return $process;
 	}
 
-	public function start( $command, $options = []) {
-		$this->tigger(Action::START);
+	public function start($command, $options = [])
+    {
+        $trace = $this->beginTrace('system.process.start', ['command' => $command, 'options' => array_keys(Arr::toArray($options))]);
+        try {
+            return $this->startCommand($command, $options, $trace);
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function startCommand($command, $options, Record $trace)
+    {
+        $this->trigger(Action::START);
 
         if (!$command) {
         	$message = "Command cannot be empty!";
@@ -199,7 +231,8 @@ class System implements IDispatcher {
         });
 
         $processId = uniqid('process_');
-    	$this->_processes[$processId] = $process;
+        $this->_processes[$processId] = $process;
+        $this->_processTraces[$processId] = $trace;
         end($this->_processes)->start();
 
         // Make the streams non-blocking
