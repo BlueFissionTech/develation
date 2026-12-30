@@ -122,6 +122,19 @@ trait Traceable
         $this->_traceObserversInitialized = true;
 
         $behaviors = $behaviors ?: [
+            Action::RUN,
+            Action::START,
+            Action::STOP,
+            Action::CONNECT,
+            Action::DISCONNECT,
+            Action::PROCESS,
+            Action::SEND,
+            Action::RECEIVE,
+            Action::READ,
+            Action::WRITE,
+            State::STATE_CHANGING,
+            State::ACTION_COMPLETED,
+            State::ERROR_STATE,
             Event::ACTION_INITIATED,
             Event::ACTION_PERFORMED,
             Event::ACTION_FAILED,
@@ -163,7 +176,7 @@ trait Traceable
 
                 $record->add(new Statement([
                     'subject' => static::class,
-                    'predicate' => 'observed',
+                    'predicate' => str_starts_with($eventName, 'Do') ? 'performed' : 'observed',
                     'object' => ['behavior' => $eventName, 'context' => $data],
                     'modality' => 'assertion',
                 ]));
