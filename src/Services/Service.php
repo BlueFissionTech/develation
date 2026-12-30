@@ -188,6 +188,9 @@ class Service extends Obj
     protected function dispatchMessage($behavior, $args = null, $callback = null)
     {
         $instance = $this->instance();
+        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->trace()) instanceof \\BlueFission\\Behavioral\\Record) {
+            $instance->traceParent($parentTrace);
+        }
         if ($instance instanceof IDispatcher && is_callable([$instance, 'behavior'])) {
             $instance->dispatch($behavior, $args);
             if ($callback) {
@@ -227,6 +230,9 @@ class Service extends Obj
 
     protected function invokeCall($call, $args = [])
     {
+        if (method_exists($this->instance, 'traceParent') && ($parentTrace = $this->trace()) instanceof \\BlueFission\\Behavioral\\Record) {
+            $this->instance->traceParent($parentTrace);
+        }
         if (is_callable([$this->instance, $call])) {
             $args = new Arr($args);
             $return = call_user_func_array([$this->instance, $call], $args());
