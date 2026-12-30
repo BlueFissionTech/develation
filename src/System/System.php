@@ -169,7 +169,8 @@ class System implements IDispatcher {
 		end($this->_processes)->start();
 		$this->waitForProcess(end($this->_processes));
 
-		$this->_response = end($this->_processes)->output();
+        $this->_response = end($this->_processes)->output();
+        end($this->_processes)->close();
 
 		return $process;
 	}
@@ -234,6 +235,7 @@ class System implements IDispatcher {
         $this->_processes[$processId] = $process;
         $this->_processTraces[$processId] = $trace;
         $this->completeTrace($trace, ['process_id' => $processId, 'status' => 'started']);
+        unset($this->_processTraces[$processId]);
         end($this->_processes)->start();
 
         // Make the streams non-blocking
@@ -387,7 +389,7 @@ class System implements IDispatcher {
 	{
 		$deadline = microtime(true) + $this->_timeout;
 
-		while ($process->status() === true) {
+		while ($process->status() === Process::STATUS_RUNNING) {
 			if (microtime(true) >= $deadline) {
 				break;
 			}
