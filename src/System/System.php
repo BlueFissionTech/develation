@@ -26,6 +26,7 @@ class System implements IDispatcher {
     public function __construct()
     {
         $this->initializeDispatches();
+        $this->observeTraceBehaviors();
     }
 	
 	/**
