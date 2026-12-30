@@ -206,6 +206,13 @@ trait PrototypeTools
             return $this->prototypeSnapshotValue($value->jsonSerialize());
         }
 
+        // Callbacks are live runtime behavior, not portable executable state.
+        // Preserve their presence and broad kind without serializing closures,
+        // invokable objects, or callable arrays.
+        if (is_callable($value)) {
+            return ['type' => 'callable', 'kind' => get_debug_type($value)];
+        }
+
         if (is_array($value)) {
             $normalized = [];
             foreach ($value as $key => $item) {
