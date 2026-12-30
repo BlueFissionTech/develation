@@ -92,12 +92,21 @@ class TraceableTest extends TestCase
         $application->traceChild($service);
         $child = $service->beginTrace('service.call');
         $service->completeTrace($child, ['status' => 'ok']);
+
+        $otherParent = $application->beginTrace('application.other-request');
+        $service->traceParent($otherParent);
+        $otherChild = $service->beginTrace('service.other-call');
+        $service->completeTrace($otherChild, ['status' => 'other']);
         $application->completeTrace($parent, ['status' => 'ok']);
+        $application->completeTrace($otherParent, ['status' => 'ok']);
 
         $tree = $application->traceAggregate([], true);
         self::assertCount(1, $tree['children']);
         self::assertSame(TraceableHost::class, $tree['children'][0]['host']);
         self::assertSame($parent->stamp(), $child->traceMetadata()['parent_stamp']);
-        self::assertCount(2, $application->traceAggregate());
+        self::assertCount(3, $application->traceAggregate());
+        $requestTree = $application->traceRequestAggregate($parent, true);
+        self::assertCount(1, $requestTree['children']);
+        self::assertCount(1, $requestTree['children'][0]['records']);
     }
 }
