@@ -46,7 +46,7 @@ $operation = new Operation(
 );
 $operation->addCondition([
     'name' => 'host-state-permits-adjustment',
-    'resolver' => static fn (array $scope): bool => $controller->can('adjust-climate'),
+    'resolver' => fn (array $scope): bool => $controller->can('adjust-climate'),
 ]);
 $operation->addExpectation(new Statement([
     'subject' => 'climate:living-room',
