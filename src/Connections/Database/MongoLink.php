@@ -194,6 +194,26 @@ class MongoLink extends Connection
 
     public function find($collection, $data): IObj
     {
+        $trace = $this->beginTrace('connection.mongo.find', [
+            'collection' => (string)$collection,
+            'input_type' => get_debug_type($data),
+        ]);
+        try {
+            $result = $this->executeFind($collection, $data);
+            $this->completeTrace($trace, [
+                'status' => $this->status(),
+                'result_type' => get_debug_type($result),
+            ], ['driver' => 'mongodb', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function executeFind($collection, $data): IObj
+    {: IObj
+    {
         if (Val::isNull($this->_connection)) {
             $this->_result = false;
             $this->status(self::STATUS_NOTCONNECTED);
@@ -210,6 +230,26 @@ class MongoLink extends Connection
 
     public function delete($collection, $data): IObj
     {
+        $trace = $this->beginTrace('connection.mongo.delete', [
+            'collection' => (string)$collection,
+            'input_type' => get_debug_type($data),
+        ]);
+        try {
+            $result = $this->executeDelete($collection, $data);
+            $this->completeTrace($trace, [
+                'status' => $this->status(),
+                'result_type' => get_debug_type($result),
+            ], ['driver' => 'mongodb', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function executeDelete($collection, $data): IObj
+    {: IObj
+    {
         if (Val::isNull($this->_connection)) {
             $this->_result = false;
             $this->status(self::STATUS_NOTCONNECTED);
@@ -225,6 +265,26 @@ class MongoLink extends Connection
     }
 
     public function mapReduce($map, $reduce, $output, $action = 'replace')
+    {
+        $trace = $this->beginTrace('connection.mongo.mapReduce', [
+            'collection' => (string)$this->config('collection'),
+            'input_type' => get_debug_type($map),
+        ]);
+        try {
+            $result = $this->executeMapReduce($map, $reduce, $output, $action);
+            $this->completeTrace($trace, [
+                'status' => $this->status(),
+                'result_type' => get_debug_type($result),
+            ], ['driver' => 'mongodb', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function executeMapReduce($map, $reduce, $output, $action = 'replace')
+    {
     {
         if (Val::isNull($this->_connection)) {
             $this->status(self::STATUS_NOTCONNECTED);
