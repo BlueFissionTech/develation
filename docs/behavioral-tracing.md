@@ -165,8 +165,9 @@ over the host's actual state.
 - **Privacy:** low-level adapters capture descriptors, not credentials or
   payload contents. Application-level Statements should follow the same
   principle.
-- **Failure handling:** thrown exceptions are recorded and rethrown. A
-  failure status returned without an exception is retained as outcome
+- **Failure handling:** thrown exceptions are recorded and rethrown. Trace metadata
+  stores the exception class and a message hash/length, not the raw message.
+  A failure status returned without an exception is retained as outcome
   metadata by the adapter.
 - **Causality:** timestamps and parentage describe sequence and containment,
   not causal proof. Causal claims require domain evidence.
