@@ -114,6 +114,7 @@ trait Traceable
                 'stamp' => $record->stamp(),
                 'operation' => $record->operation(),
                 'timestamp' => $record->timestamp(),
+                'entries' => $record->traceEntries(),
                 'statements' => array_map(
                     static fn ($statement) => $statement->toArray(),
                     $record->describe()

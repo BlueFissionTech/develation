@@ -33,6 +33,7 @@ class TraceableTest extends TestCase
         self::assertSame('received', $first->describe()[0]->predicate());
         self::assertSame('returned', $second->describe()[0]->predicate());
         self::assertCount(2, $host->traceExport());
+        self::assertArrayHasKey('entries', $host->traceExport()[$first->stamp()]);
     }
 
     public function testCustomFormatterAndCollisionHandling(): void
