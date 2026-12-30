@@ -133,11 +133,13 @@ This makes the result predictable and avoids accidental cross-request mixing.
 
 ## Instrumentation and lifecycle notifications
 
-Hosts that support the dispatcher's `when()` contract can call
-`observeTraceBehaviors()` after dispatcher initialization. While a span is
-active, the trait records compact descriptors for selected Action, State, and
-Event notifications, including action initiation/completion/failure and state
-changes. It does not retain arbitrary event payloads.
+Dispatcher hosts that compose Traceable can call `observeTraceBehaviors()`
+after dispatcher initialization. `Dispatches::trigger()` then forwards each
+notification to the trace capability while a span is active. Compact
+Statements retain the behavior name and selected lifecycle fields such as
+stage, operation, action, and state-transition endpoints. Arbitrary event
+payloads are not copied, and no observer handlers are registered, so trace
+instrumentation does not alter behavior registration or capability checks.
 
 This observer is opt-in and scoped to the host's active span. It does not
 replace event dispatch, change handler ordering, or make a trace authoritative
