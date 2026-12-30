@@ -4,6 +4,8 @@ namespace BlueFission\System;
 
 use BlueFission\Arr;
 use BlueFission\Behavioral\Dispatches;
+use BlueFission\Behavioral\Traceable;
+use BlueFission\Behavioral\Record;
 use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\State;
@@ -30,6 +32,7 @@ class Process implements IDispatcher
     public const STATUS_UNKNOWN = 'Process status unavailable.';
 
     use Dispatches;
+    use Traceable;
 
     /**
      * The command to be executed
@@ -110,6 +113,8 @@ class Process implements IDispatcher
 
     /** Root-child abort observation; never describes descendants. */
     protected ?string $_terminationOutcome = null;
+
+    protected ?Record $_processTrace = null;
 
     /**
      * Whether the process resource has already been closed.
@@ -194,6 +199,14 @@ class Process implements IDispatcher
      */
     public function start()
     {
+        if ($this->_processTrace instanceof Record) {
+            $this->completeTrace($this->_processTrace, ['status' => 'restarted'], ['outcome' => 'restarted']);
+        }
+        $this->_processTrace = $this->beginTrace('process.start', [
+            'command_type' => get_debug_type($this->_command),
+            'cwd' => $this->_cwd,
+        ]);
+
         $this->_exitCode = null;
         $this->_closed = false;
         $this->_startFailed = false;
@@ -214,6 +227,7 @@ class Process implements IDispatcher
         } catch (\Throwable $exception) {
             $this->_process = false;
             $this->_startFailed = true;
+            $this->completeTrace($this->_processTrace, null, ['stage' => 'start'], $exception);
             $this->closeOwnedPipes();
             $this->cleanupWindowsSafeCapture();
             try {
@@ -266,6 +280,9 @@ class Process implements IDispatcher
             throw $exception;
         }
 
+        if (!Ref::is($this->_process)) {
+            $this->completeTrace($this->_processTrace, ['status' => self::STATUS_START_FAILED], ['outcome' => 'failure']);
+        }
         return $this;
     }
 
@@ -412,6 +429,10 @@ class Process implements IDispatcher
             }
         }
 
+        if ($this->_processTrace instanceof Record) {
+            $this->completeTrace($this->_processTrace, ['exit_code' => $this->_exitCode, 'status' => $this->status()], ['stage' => 'stopped'], $failure);
+            $this->_processTrace = null;
+        }
         if ($failure) {
             throw $failure;
         }
@@ -500,6 +521,10 @@ class Process implements IDispatcher
             $failure ??= $exception;
         }
 
+        if ($this->_processTrace instanceof Record) {
+            $this->completeTrace($this->_processTrace, ['exit_code' => $this->_exitCode ?? $status, 'status' => $this->status()], ['stage' => 'closed'], $failure);
+            $this->_processTrace = null;
+        }
         if ($failure) {
             throw $failure;
         }
