@@ -159,6 +159,8 @@ class System implements IDispatcher {
 		];
 
 		$process = new Process($command, $this->_cwd, null, $descriptorspec, $options);
+        $process->traceParent($trace);
+        $this->traceChild($process);
         $this->echo($process, [Event::STARTED, Event::STOPPED, Event::ERROR]);
 
         // Listen to process completion to handle cleanup or additional tasks
@@ -223,6 +225,8 @@ class System implements IDispatcher {
         ];
 
         $process = new Process($command, $this->_cwd, null, $descriptorspec, $options);
+        $process->traceParent($trace);
+        $this->traceChild($process);
 
         // Echo process events
         $this->echo($process, [Event::STARTED, Event::STOPPED, Event::ERROR]);
