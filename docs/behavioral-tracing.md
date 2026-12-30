@@ -150,7 +150,9 @@ over the host's actual state.
 - **Concurrency:** parentage is explicit and records are object-local. For
   interleaved asynchronous work, retain the exact parent Record and pass it
   into the child instead of relying on the convenience `traceActive()`
-  accessor.
+  accessor. Automatic dispatcher-event capture assumes sequential dispatch
+  within one host; overlapping spans on the same host need explicit per-span
+  instrumentation to avoid ambiguous event ownership.
 - **Retention:** the default ledger is in-memory and unbounded for the
   lifetime of its host. Consumers must define pruning, export, and persistence.
 - **Privacy:** low-level adapters capture descriptors, not credentials or
