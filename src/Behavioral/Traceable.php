@@ -101,7 +101,7 @@ trait Traceable
      * Set or retrieve the parent lifecycle record used to correlate nested
      * work. The relationship is explicit; no global trace context is assumed.
      */
-    public function traceParent(?Record $parent = null): Record|static|null
+    public function traceParent(?Record $parent = null): mixed
     {
         if (func_num_args() === 0) return $this->_traceParent;
         $this->_traceParent = $parent;
