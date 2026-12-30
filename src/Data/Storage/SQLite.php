@@ -78,7 +78,14 @@ class SQLite extends Storage implements IData, IMountable
      */
     public function activate(): IObj
     {
+        return $this->traceStorageOperation('activate', fn () => $this->performActivate());
+    }
+
+    protected function performActivate(): IObj
+    {
         $this->_source = new SQLiteLink();
+        $this->traceChild($this->_source);
+        $this->_source->traceParent($this->traceActive());
         $this->_source->database($this->config('location'));
         $this->_source->open();
         // load object fields and related data
@@ -137,6 +144,11 @@ class SQLite extends Storage implements IData, IMountable
      * @return IObj
      */
     public function write(): IObj
+    {
+        return $this->traceStorageOperation('write', fn () => $this->performWrite());
+    }
+
+    protected function performWrite(): IObj
     {
         $db = $this->_source;
         $status = self::STATUS_FAILED;
@@ -286,6 +298,11 @@ class SQLite extends Storage implements IData, IMountable
     }
 
     public function read(): IObj
+    {
+        return $this->traceStorageOperation('read', fn () => $this->performRead());
+    }
+
+    protected function performRead(): IObj
     {
         $tables = $this->tables();
         if (Arr::isEmpty($tables)) {
@@ -521,6 +538,11 @@ class SQLite extends Storage implements IData, IMountable
      * @return IObj
      */
     public function delete(): IObj
+    {
+        return $this->traceStorageOperation('delete', fn () => $this->performDelete());
+    }
+
+    protected function performDelete(): IObj
     {
         $db = $this->_source;
 
