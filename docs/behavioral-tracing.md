@@ -44,7 +44,9 @@ delivery, and verification.
   and associates it with the host's current/latest Record.
 - `traceAggregate([], true)` returns a nested host tree. The default
   `traceAggregate()` returns a chronological flat list across the host and
-  its registered descendants.
+  its registered descendants. `traceRequestAggregate($root, true)` filters
+  that graph to descendants whose parent-stamp chain belongs to one root
+  request; its default form returns the same request as a chronological list.
 - `trace()`, `traces()`, `traceCount()`, and `traceExport()` retain their
   existing ledger selection and export semantics.
 
