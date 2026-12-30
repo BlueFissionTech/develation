@@ -139,9 +139,12 @@ trait Traceable
             : (string)$behavior;
         $data = [];
         $meta = is_array($arguments) ? ($arguments[0] ?? null) : $arguments;
-        if (is_object($meta) && isset($meta->data) && is_array($meta->data)) {
-            foreach (['stage', 'operation', 'action', 'from', 'to'] as $key) {
-                if (array_key_exists($key, $meta->data)) $data[$key] = $meta->data[$key];
+        if (is_object($meta) && property_exists($meta, 'data')) {
+            $metaData = $meta->data;
+            if (is_array($metaData)) {
+                foreach (['stage', 'operation', 'action', 'from', 'to'] as $key) {
+                    if (array_key_exists($key, $metaData)) $data[$key] = $metaData[$key];
+                }
             }
         }
 
