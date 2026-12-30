@@ -114,7 +114,7 @@ class System implements IDispatcher {
             ? ($command[0] ?? '')
             : (preg_split('/\\s+/', trim((string)$command), 2)[0] ?? '');
 
-        return basename(trim((string)$head, " \\t\\\"'"));
+        return basename(trim((string)$head, chr(34) . chr(39)));
     }
 
 public function run($command, $options = [])
