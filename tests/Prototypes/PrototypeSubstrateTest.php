@@ -15,6 +15,7 @@ use BlueFission\Prototypes\HasConditions;
 use BlueFission\Prototypes\IsCausal;
 use BlueFission\Prototypes\Position;
 use BlueFission\Prototypes\Proto;
+use BlueFission\Prototypes\Signal;
 use PHPUnit\Framework\TestCase;
 
 final class PrototypeSubstrateTest extends TestCase
@@ -217,6 +218,102 @@ final class PrototypeSubstrateTest extends TestCase
         $this->assertCount(1, $dog->collectiveMemberships());
     }
 
+    public function testContextAndSignalUseConsistentPortableSnapshotValues(): void
+    {
+        $serializable = new class implements \JsonSerializable {
+            public string $state = 'before';
+            public function jsonSerialize(): array { return ['state' => $this->state]; }
+        };
+
+        $context = new PrototypeFixture();
+        $context->contextData([
+            'date' => new \DateTimeImmutable('2026-01-02T03:04:05+00:00'),
+            'nested' => ['record' => $serializable],
+        ]);
+        $signal = new SignalFixture();
+        $signal->signalPayload([
+            'date' => new \DateTimeImmutable('2026-01-02T03:04:05+00:00'),
+            'nested' => ['record' => $serializable],
+        ]);
+
+        $contextSnapshot = $context->contextSnapshot();
+        $signalSnapshot = $signal->signalSnapshot();
+        $serializable->state = 'after';
+
+        $this->assertSame('2026-01-02T03:04:05+00:00', $contextSnapshot['date']);
+        $this->assertSame('2026-01-02T03:04:05+00:00', $signalSnapshot['payload']['date']);
+        $this->assertSame('before', $contextSnapshot['nested']['record']['state']);
+        $this->assertSame('before', $signalSnapshot['payload']['nested']['record']['state']);
+    }
+
+    public function testRejectedPrototypeSnapshotValueDoesNotMutateStoredProperties(): void
+    {
+        $object = new PrototypeFixture();
+
+        $this->expectException(\InvalidArgumentException::class);
+        try {
+            $object->property('opaque', new \stdClass());
+        } finally {
+            $this->assertNull($object->property('opaque'));
+        }
+    }
+
+    public function testContextSnapshotRejectsUnsupportedObjects(): void
+    {
+        $context = new PrototypeFixture();
+        $context->contextValue('opaque', new \stdClass());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $context->contextSnapshot();
+    }
+
+    public function testConditionContextPreservesExplicitNullAndTakesPrecedence(): void
+    {
+        $object = new ConditionalEntityFixture();
+        $object->property('connection', 'connected')
+            ->addCondition([
+                'name' => 'explicit-null',
+                'path' => 'connection',
+                'expected' => null,
+                'operator' => 'strict',
+            ]);
+
+        $this->assertTrue($object->conditionsMet(['connection' => null]));
+        $this->assertFalse($object->conditionsMet([]));
+    }
+
+    public function testConditionPathsResolveNestedValuesAndRejectUnknownOperators(): void
+    {
+        $object = new ConditionalEntityFixture();
+        $object->addCondition([
+            'name' => 'nested',
+            'path' => 'runtime.connection.ready',
+            'expected' => true,
+            'operator' => 'strict',
+        ]);
+        $this->assertTrue($object->conditionsMet([
+            'runtime' => ['connection' => ['ready' => true]],
+        ]));
+
+        $invalid = new ConditionalEntityFixture();
+        $invalid->addCondition([
+            'name' => 'misspelled',
+            'path' => 'ready',
+            'expected' => true,
+            'operator' => 'equlas',
+        ]);
+        $this->expectException(\InvalidArgumentException::class);
+        $invalid->conditionsMet(['ready' => true]);
+    }
+
+    public function testConditionConfidenceMustBeFiniteAndWithinBounds(): void
+    {
+        $object = new ConditionalEntityFixture();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $object->addCondition(['path' => 'ready', 'confidence' => 1.1]);
+    }
+
     public function testBehavioralCarrierDispatchesPrototypeEvents(): void
     {
         $entity = new PrototypeFixture();
@@ -235,6 +332,11 @@ final class PrototypeSubstrateTest extends TestCase
 final class PrototypeFixture extends Obj
 {
     use Proto;
+}
+
+final class SignalFixture extends Obj
+{
+    use Signal;
 }
 
 final class BlueprintFixture extends Obj

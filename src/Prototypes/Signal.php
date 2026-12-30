@@ -2,6 +2,12 @@
 
 namespace BlueFission\Prototypes;
 
+use BlueFission\IVal;
+use DateTimeInterface;
+use BackedEnum;
+use Stringable;
+use InvalidArgumentException;
+
 /**
  * Signal
  *
@@ -68,16 +74,47 @@ trait Signal
 
     protected function signalSnapshotValue(mixed $value): mixed
     {
-        if ($value instanceof \JsonSerializable) return $value->jsonSerialize();
+        if ($value instanceof IVal) {
+            return $this->signalSnapshotValue($value->val());
+        }
+
+        if ($value instanceof DateTimeInterface) {
+            return $value->format(DATE_ATOM);
+        }
+
+        if ($value instanceof BackedEnum) {
+            return $this->signalSnapshotValue($value->value);
+        }
+
+        if ($value instanceof \JsonSerializable) {
+            return $this->signalSnapshotValue($value->jsonSerialize());
+        }
+
         if (is_array($value)) {
             $snapshot = [];
-            foreach ($value as $key => $item) $snapshot[$key] = $this->signalSnapshotValue($item);
+            foreach ($value as $key => $item) {
+                $snapshot[$key] = $this->signalSnapshotValue($item);
+            }
             return $snapshot;
         }
+
         if (is_object($value)) {
-            if (method_exists($value, 'snapshot')) return $value->snapshot();
-            if (method_exists($value, 'toArray')) return $value->toArray();
+            if (method_exists($value, 'snapshot')) {
+                return $this->signalSnapshotValue($value->snapshot());
+            }
+            if (method_exists($value, 'toArray')) {
+                return $this->signalSnapshotValue($value->toArray());
+            }
+            if ($value instanceof Stringable) {
+                return (string) $value;
+            }
+            throw new InvalidArgumentException('Snapshots require objects to expose JsonSerializable, snapshot(), toArray(), or Stringable.');
         }
+
+        if (is_resource($value)) {
+            throw new InvalidArgumentException('Snapshots cannot contain resources.');
+        }
+
         return $value;
     }
 }

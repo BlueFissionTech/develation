@@ -122,7 +122,7 @@ The descriptive prototype traits are deliberately lightweight:
 
 These are data-bearing descriptions and compositional capabilities, not automatic calculations or behaviors. In particular, `Trace` stores trace entries; it does not promise that a carrier is observable or automatically traced. A future `IsTraceable` contract should only be introduced if a real, reusable capability contract emerges.
 
-`Context` is a generic named value collection with no prescribed value schema. `Proto` carriers may compose it as ambient context, and `Phase` carries it directly. `Activity` carries `Exchange`; `Pulse` is an immediate, stateless `Behavior` prototype carrying `Signal`. These three are sibling environmental forms, not aliases for internal `State`, `Event`, and `Action`.
+`Context` is a generic named value collection with no prescribed value schema. `Proto` carriers may compose it as ambient context, and `Phase` carries it directly. `Activity` carries `Exchange`; `Pulse` is an immediate, stateless `Behavior` prototype carrying `Signal`. These three are sibling environmental forms, not aliases for internal `State`, `Event`, and `Action`. Live Context and Signal values retain their original types and identity. The composite `phaseSnapshot()` and `pulseSnapshot()` methods are descriptive views that preserve those live values; `contextSnapshot()` and `signalSnapshot()` are the explicit portable-normalization boundaries.
 
 `Event` and `State` remain existing concepts. Histories can later support selections of Phase, Shift, and Moment, but this foundation does not yet define a universal history query language or temporal segmentation policy.
 
@@ -134,6 +134,12 @@ A service or process `Result` ordinarily describes the outcome of an operation. 
 
 Resolution confidence is optional and, when supplied, finite and bounded between zero and one. Prototype `integrity` is a separate intrinsic condition measure and remains unassessed (`null`) until explicitly set. Condition-record confidence defaults to zero and does not change boolean predicate evaluation. Confidence does not itself establish truth, evidence quality, trust, or authorization.
 
+A `Resolution` is a portable value snapshot. Its value, alternatives,
+uncertainty, reasons, evidence, and provenance are normalized when the
+Resolution is constructed; later mutation of a supplied object does not mutate
+the Resolution. Unsupported objects and resources are rejected rather than
+retained as live references.
+
 An operation may pass through execution, expectation, observation, and resolution without being required to complete every stage. An execution acknowledgment is not necessarily evidence of a postcondition. Missing observation is not evidence of absence; `VOID` represents confirmed absence, not unknown, inaccessible, or unobserved state.
 
 ## Programmatic composition
@@ -141,6 +147,13 @@ An operation may pass through execution, expectation, observation, and resolutio
 `Blueprint` remains the existing prototype for reusable patterns. `Macro` is an inspectable programmatic composition record for parameters, slots, operations, requirements, source expression, provenance, and optional expansion metadata.
 
 Neither is a parser or interpreter. Parser-specific `MacroElement` remains separate. Macro expansion, grammar, scheduling, and execution belong to the downstream system that owns those policies.
+
+Macros and Operations already provide the generic basis for recording
+expectations and comparing them with observations through a supplied resolver.
+The resolver owns comparison semantics; Develation does not prescribe a
+universal evaluator. Training- and prediction-oriented projections, such as
+those used by Automata, remain downstream models and are not equivalent to an
+Operation expectation.
 
 ## Downstream integration map
 

@@ -4,6 +4,10 @@ namespace BlueFission\Prototypes\Support;
 
 use BlueFission\Arr;
 use BlueFission\IVal;
+use DateTimeInterface;
+use BackedEnum;
+use Stringable;
+use InvalidArgumentException;
 use BlueFission\Obj;
 use BlueFission\Str;
 use BlueFission\Val;
@@ -111,9 +115,10 @@ trait PrototypeTools
     protected function prototypeSet(string $key, mixed $value, ?string $hook = null): static
     {
         $this->prototypeBoot();
+        $snapshotValue = $this->prototypeSnapshotValue($value);
         $this->_data[$key] = $value;
 
-        $payload = ['key' => $key, 'value' => $this->prototypeSnapshotValue($value), 'object' => $this];
+        $payload = ['key' => $key, 'value' => $snapshotValue, 'object' => $this];
         $this->prototypeSignal($hook ?? 'prototypes.changed', $payload);
 
         return $this;
@@ -186,7 +191,26 @@ trait PrototypeTools
     protected function prototypeSnapshotValue(mixed $value): mixed
     {
         if ($value instanceof IVal) {
-            return $value->val();
+            return $this->prototypeSnapshotValue($value->val());
+        }
+
+        if ($value instanceof DateTimeInterface) {
+            return $value->format(DATE_ATOM);
+        }
+
+        if ($value instanceof BackedEnum) {
+            return $this->prototypeSnapshotValue($value->value);
+        }
+
+        if ($value instanceof \JsonSerializable) {
+            return $this->prototypeSnapshotValue($value->jsonSerialize());
+        }
+
+        // Callbacks are live runtime behavior, not portable executable state.
+        // Preserve their presence and broad kind without serializing closures,
+        // invokable objects, or callable arrays.
+        if (is_callable($value)) {
+            return ['type' => 'callable', 'kind' => get_debug_type($value)];
         }
 
         if (is_array($value)) {
@@ -199,16 +223,22 @@ trait PrototypeTools
 
         if (is_object($value)) {
             if (method_exists($value, 'snapshot')) {
-                return $value->snapshot();
+                return $this->prototypeSnapshotValue($value->snapshot());
             }
 
             if (method_exists($value, 'toArray')) {
-                return $value->toArray();
+                return $this->prototypeSnapshotValue($value->toArray());
             }
 
-            if (method_exists($value, '__toString')) {
+            if ($value instanceof Stringable) {
                 return (string) $value;
             }
+
+            throw new InvalidArgumentException('Prototype snapshots require objects to expose JsonSerializable, snapshot(), toArray(), or Stringable.');
+        }
+
+        if (is_resource($value)) {
+            throw new InvalidArgumentException('Prototype snapshots cannot contain resources.');
         }
 
         return $value;
@@ -225,6 +255,29 @@ trait PrototypeTools
     protected function prototypeContextValue(array $context, string $path, mixed $default = null): mixed
     {
         return Arr::getPath($context, $path, $default);
+    }
+
+    /**
+     * Resolve a dotted path while preserving the distinction between a missing
+     * key and a present key whose value is null.
+     */
+    protected function prototypeResolvePath(array $source, string $path, mixed &$value): bool
+    {
+        $segments = explode('.', $path);
+        if ($path === '' || in_array('', $segments, true)) {
+            return false;
+        }
+
+        $cursor = $source;
+        foreach ($segments as $segment) {
+            if (!is_array($cursor) || !array_key_exists($segment, $cursor)) {
+                return false;
+            }
+            $cursor = $cursor[$segment];
+        }
+
+        $value = $cursor;
+        return true;
     }
 
     /**
@@ -249,7 +302,8 @@ trait PrototypeTools
             'not_in' => is_array($expected) && !Arr::contains($expected, $actual, true),
             'truthy' => (bool) $actual,
             'falsy' => !(bool) $actual,
-            default => (bool) $actual,
+            'requires' => (bool) $actual,
+            default => throw new InvalidArgumentException(sprintf('Unsupported condition operator: %s', $operator)),
         };
     }
 

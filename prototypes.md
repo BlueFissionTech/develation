@@ -82,7 +82,7 @@ collective-specific concerns.
 
 ## Conditions
 
-Condition `confidence` defaults to `0.0` for callable, array, and shorthand records. It is metadata for a downstream resolution policy, not a measure of predicate truth: `conditionsMet()` evaluates the registered predicate and does not apply a confidence threshold. Prototype `integrity` is a separate intrinsic condition measure and is `null` until assessed.
+Condition `confidence` defaults to `0.0` for callable, array, and shorthand records. It is optional bounded metadata in the range 0–1 for downstream resolution policy; it is not a measure of predicate truth. `conditionsMet()` evaluates the registered predicate and does not apply a confidence threshold. Non-finite or out-of-range confidence is rejected. Prototype `integrity` is a separate intrinsic condition measure and is `null` until assessed.
 
 
 `HasConditions` is intentionally simple. It is meant to support:
@@ -111,9 +111,10 @@ The default implementation understands:
 
 Supported operators include:
 
-- `requires`
-- `equals`
-- `not_equals`
+- `requires` (default truthiness requirement)
+- `equals` / `eq` / `is`
+- `strict` / `===`
+- `not_equals` / `neq` / `is_not`
 - `gt`
 - `gte`
 - `lt`
@@ -122,6 +123,12 @@ Supported operators include:
 - `not_in`
 - `truthy`
 - `falsy`
+
+Unknown operators raise `InvalidArgumentException`; they are never silently
+interpreted as truthiness. Dotted paths resolve against the supplied runtime
+context first, then prototype properties, then prototype state. A present key
+whose value is `null` is distinct from a missing key and takes precedence over
+fallback sources. Explicit `expected: null` is also preserved.
 
 ## Causality
 
@@ -278,11 +285,30 @@ or interpretation. It can hold state, references, statements, signals, or
 domain-specific material. A phase may carry ambient context; an exchange may
 refer to that same context when a communication operation needs it.
 
+Context values remain live and retain their original types. `contextSnapshot()`
+is a portable representation boundary: nested arrays are normalized
+recursively; Develation value objects, dates, backed enums, JSON-serializable
+objects, objects exposing `snapshot()` or `toArray()`, and stringable objects
+are converted to values. Unsupported objects and resources raise
+`InvalidArgumentException` rather than leaking live handles into a purported
+snapshot. Snapshot conversion does not promise deep cloning of arbitrary
+external state. The composite `phaseSnapshot()` and `pulseSnapshot()` methods
+are descriptive views rather than portable exports: they preserve live Context
+and Signal values, including opaque object identity. Call `contextSnapshot()`
+or `signalSnapshot()` explicitly when a portable representation is required.
+
 `Statement` is the shared semantic communication structure for claims,
 expectations, observations, and evidence. `Resolution` may express a
 resolved, unresolved, or indeterminate result with optional confidence,
 evidence, uncertainty, reasons, and provenance. These structures do not
 require every operation or object to complete an evidence lifecycle.
+
+A `Resolution` captures portable snapshots of its value, alternatives,
+uncertainty, reasons, evidence, and provenance at construction. Its accessors
+and later snapshots do not expose mutable object references supplied by the
+caller. Values must be scalar, array-based, or convertible through the
+supported snapshot conventions; unsupported objects and resources are
+rejected.
 
 An operation may execute, be acknowledged, produce an observed result, and
 then be resolved against its expectations. Each is a distinct stage. Missing

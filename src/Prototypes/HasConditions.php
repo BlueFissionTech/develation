@@ -107,31 +107,47 @@ trait HasConditions
     protected function normalizeConditionRecord(mixed $condition, array $meta = []): array
     {
         if (is_callable($condition)) {
-            return $this->prototypeMergeArrays([
+            return $this->validateConditionRecord($this->prototypeMergeArrays([
                 'name' => 'condition_' . uniqid(),
                 'resolver' => $condition,
                 'operator' => 'resolver',
                 'confidence' => 0.0,
-            ], $meta);
+            ], $meta));
         }
 
         if (is_array($condition)) {
-            return $this->prototypeMergeArrays([
+            return $this->validateConditionRecord($this->prototypeMergeArrays([
                 'name' => (string) ($condition['name'] ?? 'condition_' . uniqid()),
                 'path' => $condition['path'] ?? $condition['property'] ?? null,
-                'expected' => $condition['expected'] ?? ($condition['value'] ?? true),
+                'expected' => array_key_exists('expected', $condition)
+                    ? $condition['expected']
+                    : (array_key_exists('value', $condition) ? $condition['value'] : true),
                 'operator' => $condition['operator'] ?? 'requires',
                 'confidence' => (float) ($condition['confidence'] ?? 0.0),
-            ], $condition, $meta);
+            ], $condition, $meta));
         }
 
-        return $this->prototypeMergeArrays([
+        return $this->validateConditionRecord($this->prototypeMergeArrays([
             'name' => (string) $condition,
             'path' => (string) $condition,
             'expected' => true,
             'operator' => 'requires',
             'confidence' => 0.0,
-        ], $meta);
+        ], $meta));
+    }
+
+    /**
+     * Validate normalized confidence metadata without treating it as predicate truth.
+     */
+    protected function validateConditionRecord(array $condition): array
+    {
+        $confidence = $condition['confidence'] ?? 0.0;
+        if (!is_numeric($confidence) || !is_finite((float) $confidence)
+            || (float) $confidence < 0.0 || (float) $confidence > 1.0) {
+            throw new \InvalidArgumentException('Condition confidence must be finite and between 0 and 1.');
+        }
+        $condition['confidence'] = (float) $confidence;
+        return $condition;
     }
 
     /**
@@ -150,21 +166,25 @@ trait HasConditions
         }
 
         $path = $condition['path'] ?? null;
-        $expected = $condition['expected'] ?? true;
+        $expected = array_key_exists('expected', $condition)
+            ? $condition['expected']
+            : (array_key_exists('value', $condition) ? $condition['value'] : true);
         $operator = (string) ($condition['operator'] ?? 'requires');
 
-        if ($path && is_string($path)) {
-            $actual = $this->prototypeContextValue($context, $path, null);
+        if (is_string($path) && $path !== '') {
+            $actual = null;
+            $found = $this->prototypeResolvePath($context, $path, $actual);
 
-            if ($actual === null && method_exists($this, 'property')) {
-                $actual = $this->property($path);
+            if (!$found) {
+                $properties = $this->prototypeGet('properties', []);
+                $found = is_array($properties)
+                    && $this->prototypeResolvePath($properties, $path, $actual);
             }
 
-            if ($actual === null) {
+            if (!$found) {
                 $state = $this->prototypeGet('state', []);
-                if (is_array($state) && Arr::hasKey($state, $path)) {
-                    $actual = $state[$path];
-                }
+                $found = is_array($state)
+                    && $this->prototypeResolvePath($state, $path, $actual);
             }
 
             return $this->prototypeCompare($actual, $expected, $operator);
