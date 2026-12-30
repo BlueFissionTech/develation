@@ -11,6 +11,43 @@ use PHPUnit\Framework\TestCase;
 class TraceableHost extends Obj
 {
     use Traceable;
+
+    public function testLifecycleSpansCaptureRequestResponseAndCompletion(): void
+    {
+        $host = new TraceableHost();
+        $host->observeTraceBehaviors();
+        $record = $host->beginTrace('application.request', [
+            'method' => 'GET',
+            'path' => '/health',
+        ]);
+        $host->dispatch(\\BlueFission\\Behavioral\\Behaviors\\Event::ERROR);
+        $host->completeTrace($record, ['status' => 500], ['outcome' => 'failure']);
+
+        self::assertSame('application.request', $record->operation());
+        self::assertSame('failure', $record->traceMetadata()['outcome']);
+        self::assertArrayHasKey('duration_ms', $record->traceMetadata());
+        self::assertCount(3, $record->describe());
+        self::assertNull($host->traceActive());
+    }
+
+    public function testTraceAggregationPreservesNestedHostStructure(): void
+    {
+        $application = new TraceableHost();
+        $service = new TraceableHost();
+
+        $parent = $application->beginTrace('application.request');
+        $application->traceChild($service);
+        $child = $service->beginTrace('service.call');
+        $service->completeTrace($child, ['status' => 'ok']);
+        $application->completeTrace($parent, ['status' => 'ok']);
+
+        $tree = $application->traceAggregate([], true);
+        self::assertCount(1, $tree['children']);
+        self::assertSame(TraceableHost::class, $tree['children'][0]['host']);
+        self::assertSame($parent->stamp(), $child->traceMetadata()['parent_stamp']);
+        self::assertCount(2, $application->traceAggregate());
+    }
+
 }
 
 class TraceableTest extends TestCase
