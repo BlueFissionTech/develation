@@ -135,7 +135,6 @@ trait Traceable
             Action::SEND,
             Action::RECEIVE,
             Action::READ,
-            Action::WRITE,
             State::STATE_CHANGING,
             State::ACTION_COMPLETED,
             State::ERROR_STATE,
