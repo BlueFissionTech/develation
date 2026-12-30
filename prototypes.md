@@ -292,7 +292,10 @@ objects, objects exposing `snapshot()` or `toArray()`, and stringable objects
 are converted to values. Unsupported objects and resources raise
 `InvalidArgumentException` rather than leaking live handles into a purported
 snapshot. Snapshot conversion does not promise deep cloning of arbitrary
-external state.
+external state. The composite `phaseSnapshot()` and `pulseSnapshot()` methods
+are descriptive views rather than portable exports: they preserve live Context
+and Signal values, including opaque object identity. Call `contextSnapshot()`
+or `signalSnapshot()` explicitly when a portable representation is required.
 
 `Statement` is the shared semantic communication structure for claims,
 expectations, observations, and evidence. `Resolution` may express a
