@@ -33,7 +33,7 @@ abstract class Client extends Service
 
     public function get(string $endpoint = '')
     {
-        $trace = $this->beginTrace('client.http.get', ['endpoint' => $endpoint]);
+        $trace = $this->beginTrace('client.http.get', ['endpoint_type' => get_debug_type($endpoint), 'endpoint_length' => strlen($endpoint)]);
         try {
             $this->_curl->traceParent($trace);
             $this->_curl->config('method', 'get');
@@ -61,7 +61,8 @@ abstract class Client extends Service
     public function post($data, string $endpoint = '')
     {
         $trace = $this->beginTrace('client.http.post', [
-            'endpoint' => $endpoint,
+            'endpoint_type' => get_debug_type($endpoint),
+            'endpoint_length' => strlen($endpoint),
             'payload_type' => get_debug_type($data),
         ]);
         try {
