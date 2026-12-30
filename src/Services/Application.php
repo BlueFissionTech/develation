@@ -245,6 +245,7 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 
         parent::__construct();
         $this->initializeProgrammable();
+        $this->observeTraceBehaviors();
         $this->config($config);
         $this->_services = new Collection();
         $this->_broadcastedEvents[$name] = [];
