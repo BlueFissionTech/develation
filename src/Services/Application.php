@@ -1407,18 +1407,35 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 			return null;
 		}
 
-		$dependencies = $this->handleDependencies($functionOrMethod, $arguments);
+		$target = is_array($callable) && is_object($callable[0] ?? null) ? $callable[0] : null;
+        $serviceTrace = $target && method_exists($target, 'beginTrace')
+            ? $target->beginTrace('service.method', [
+                'method' => is_array($callable) ? (string)$callable[1] : get_debug_type($callable),
+            ])
+            : null;
 
-		if ( \is_string($callable) ) {
-			$result = $functionOrMethod->invokeArgs( $dependencies );
-		} elseif ( \is_array($callable) ) {
-			$object = \is_string($callable[0]) ? null : $callable[0];
-			$result = $functionOrMethod->invokeArgs($object , $dependencies );
-		} elseif ( \is_callable($callable) ) {
-			$result = $functionOrMethod->invokeArgs( $dependencies );
-		}
-		
-		return $result;
+        try {
+            $dependencies = $this->handleDependencies($functionOrMethod, $arguments);
+
+            if (is_string($callable)) {
+                $result = $functionOrMethod->invokeArgs($dependencies);
+            } elseif (is_array($callable)) {
+                $object = is_string($callable[0]) ? null : $callable[0];
+                $result = $functionOrMethod->invokeArgs($object, $dependencies);
+            } elseif (is_callable($callable)) {
+                $result = $functionOrMethod->invokeArgs($dependencies);
+            }
+
+            if ($serviceTrace instanceof Record) {
+                $target->completeTrace($serviceTrace, ['response_type' => get_debug_type($result)]);
+            }
+            return $result;
+        } catch (\\Throwable $exception) {
+            if ($serviceTrace instanceof Record) {
+                $target->completeTrace($serviceTrace, null, [], $exception);
+            }
+            throw $exception;
+        }
 	}
 
 	/**
