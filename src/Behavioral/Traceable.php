@@ -4,9 +4,6 @@ namespace BlueFission\Behavioral;
 
 use BlueFission\Collections\Collection;
 use BlueFission\Prototypes\Statement;
-use BlueFission\Behavioral\Behaviors\Event;
-use BlueFission\Behavioral\Behaviors\Action;
-use BlueFission\Behavioral\Behaviors\State;
 use InvalidArgumentException;
 
 /**
@@ -123,78 +120,37 @@ trait Traceable
      */
     public function observeTraceBehaviors(array $behaviors = []): static
     {
-        if ($this->_traceObserversInitialized || !method_exists($this, 'when')) return $this;
         $this->_traceObserversInitialized = true;
-
-        $behaviors = $behaviors ?: [
-            Action::RUN,
-            Action::START,
-            Action::STOP,
-            Action::CONNECT,
-            Action::DISCONNECT,
-            Action::PROCESS,
-            Action::SEND,
-            Action::RECEIVE,
-            Action::READ,
-            State::STATE_CHANGING,
-            State::ACTION_COMPLETED,
-            State::ERROR_STATE,
-            Event::ACTION_INITIATED,
-            Event::ACTION_PERFORMED,
-            Event::ACTION_FAILED,
-            Event::STATE_CHANGED,
-            Event::ERROR,
-            Event::EXCEPTION,
-            Event::STARTED,
-            Event::STOPPED,
-            Event::COMPLETE,
-            Event::SUCCESS,
-            Event::FAILURE,
-            Event::CONNECTED,
-            Event::DISCONNECTED,
-            Event::SENT,
-            Event::RECEIVED,
-        ];
-
-        foreach (array_unique($behaviors) as $name) {
-            $this->when($name, function ($behavior, $arguments = null): void {
-                $record = $this->traceActive();
-                if (!$record instanceof Record) return;
-
-                $eventName = is_object($behavior) && method_exists($behavior, 'name')
-                    ? $behavior->name()
-                    : (string)$behavior;
-                $data = [];
-                if (is_array($arguments)) {
-                    $meta = $arguments[0] ?? null;
-                    if (is_object($meta) && isset($meta->data) && is_array($meta->data)) {
-                        foreach (['stage', 'operation', 'action', 'from', 'to'] as $key) {
-                            if (array_key_exists($key, $meta->data)) $data[$key] = $meta->data[$key];
-                        }
-                    }
-                } elseif (is_object($arguments) && isset($arguments->data) && is_array($arguments->data)) {
-                    foreach (['stage', 'operation', 'action', 'from', 'to'] as $key) {
-                        if (array_key_exists($key, $arguments->data)) $data[$key] = $arguments->data[$key];
-                    }
-                }
-
-                $record->add(new Statement([
-                    'subject' => static::class,
-                    'predicate' => str_starts_with($eventName, 'Do') ? 'performed' : 'observed',
-                    'object' => ['behavior' => $eventName, 'context' => $data],
-                    'modality' => 'assertion',
-                ]));
-            });
-        }
-
         return $this;
     }
 
-    /** Return the most recently begun span that has not yet completed. */
-    public function traceActive(): ?Record
+    /**
+     * Called by Dispatches::trigger() to retain compact behavioral evidence
+     * without registering extra behaviors or changing host capability checks.
+     */
+    public function captureTraceBehavior(mixed $behavior, mixed $arguments = null): void
     {
-        if ($this->_activeTraces === []) return null;
-        return end($this->_activeTraces) ?: null;
+        if (!$this->_traceObserversInitialized) return;
+        $record = $this->traceActive();
+        if (!$record instanceof Record) return;
+
+        $eventName = is_object($behavior) && method_exists($behavior, 'name')
+            ? $behavior->name()
+            : (string)$behavior;
+        $data = [];
+        $meta = is_array($arguments) ? ($arguments[0] ?? null) : $arguments;
+        if (is_object($meta) && isset($meta->data) && is_array($meta->data)) {
+            foreach (['stage', 'operation', 'action', 'from', 'to'] as $key) {
+                if (array_key_exists($key, $meta->data)) $data[$key] = $meta->data[$key];
+            }
+        }
+
+        $record->add(new Statement([
+            'subject' => static::class,
+            'predicate' => str_starts_with($eventName, 'Do') ? 'performed' : 'observed',
+            'object' => ['behavior' => $eventName, 'context' => $data],
+            'modality' => 'assertion',
+        ]));
     }
 
     /** Register a traceable child and correlate its next span with this host. */
