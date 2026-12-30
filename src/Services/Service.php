@@ -121,7 +121,7 @@ class Service extends Obj
     {
         if (Val::isNotNull($object)) {
             $this->_parent = $object;
-            if (method_exists($object, 'trace') && ($parentTrace = $object->trace()) instanceof \BlueFission\Behavioral\Record) {
+            if (method_exists($object, 'trace') && ($parentTrace = $object->traceActive()) instanceof \BlueFission\Behavioral\Record) {
                 $this->traceParent($parentTrace);
             }
         }
