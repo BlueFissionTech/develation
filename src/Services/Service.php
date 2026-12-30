@@ -120,7 +120,7 @@ class Service extends Obj
     {
         if (Val::isNotNull($object)) {
             $this->_parent = $object;
-            if (method_exists($object, 'trace') && ($parentTrace = $object->trace()) instanceof \\BlueFission\\Behavioral\\Record) {
+            if (method_exists($object, 'trace') && ($parentTrace = $object->trace()) instanceof \BlueFission\Behavioral\Record) {
                 $this->traceParent($parentTrace);
             }
         }
@@ -179,7 +179,7 @@ class Service extends Obj
             $result = $this->dispatchMessage($behavior, $args, $callback);
             $this->completeTrace($trace, ['response_type' => get_debug_type($this->_response)]);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
@@ -219,7 +219,7 @@ class Service extends Obj
             $result = $this->invokeCall($call, $args);
             $this->completeTrace($trace, ['response_type' => get_debug_type($result)]);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
