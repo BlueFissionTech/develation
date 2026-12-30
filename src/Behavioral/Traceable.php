@@ -40,7 +40,7 @@ trait Traceable
         array $metadata = [],
         ?callable $formatter = null
     ): Record {
-        $timestamp = (int) floor(microtime(true) * 1000000);
+        $timestamp = time();
         $record = new Record($operation, $metadata);
         $record->timestamp($timestamp);
 
