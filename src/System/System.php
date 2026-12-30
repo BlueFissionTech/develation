@@ -112,7 +112,7 @@ class System implements IDispatcher {
     {
         $trace = $this->beginTrace('system.command', ['command' => $command, 'options' => array_keys(Arr::toArray($options))]);
         try {
-            $process = $this->runCommand($command, $options);
+            $process = $this->runCommand($command, $options, $trace);
             $this->completeTrace($trace, [
                 'status' => $process->status(),
                 'response_type' => get_debug_type($this->_response),
@@ -125,7 +125,7 @@ class System implements IDispatcher {
         }
     }
 
-    protected function runCommand($command, $options = []) {
+    protected function runCommand($command, $options, Record $trace) {
 		$this->trigger(Action::RUN);
 		if (!$command) {
 			$message = "Command cannot be empty!";
