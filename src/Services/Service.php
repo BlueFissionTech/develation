@@ -6,6 +6,7 @@ use ReflectionClass;
 use BlueFission\Val;
 use BlueFission\Str;
 use BlueFission\Obj;
+use BlueFission\Behavioral\Traceable;
 use BlueFission\Arr;
 use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Behaviors\Behavior;
@@ -17,6 +18,7 @@ use BlueFission\Behavioral\Behaviors\Behavior;
  */
 class Service extends Obj
 {
+    use Traceable;
     /**
      * @var array $registrations
      */
@@ -118,6 +120,9 @@ class Service extends Obj
     {
         if (Val::isNotNull($object)) {
             $this->_parent = $object;
+            if (method_exists($object, 'trace') && ($parentTrace = $object->trace()) instanceof \\BlueFission\\Behavioral\\Record) {
+                $this->traceParent($parentTrace);
+            }
         }
 
         return $this->_parent;
@@ -165,6 +170,23 @@ class Service extends Obj
      */
     public function message($behavior, $args = null, $callback = null)
     {
+        $trace = $this->beginTrace('service.message', [
+            'service' => $this->name(),
+            'behavior' => is_object($behavior) && method_exists($behavior, 'name') ? $behavior->name() : $behavior,
+            'argument_type' => get_debug_type($args),
+        ]);
+        try {
+            $result = $this->dispatchMessage($behavior, $args, $callback);
+            $this->completeTrace($trace, ['response_type' => get_debug_type($this->_response)]);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function dispatchMessage($behavior, $args = null, $callback = null)
+    {
         $instance = $this->instance();
         if ($instance instanceof IDispatcher && is_callable([$instance, 'behavior'])) {
             $instance->dispatch($behavior, $args);
@@ -187,6 +209,23 @@ class Service extends Obj
      * @return mixed  The return value of the function.
      */
     public function call($call, $args = [])
+    {
+        $trace = $this->beginTrace('service.call', [
+            'service' => $this->name(),
+            'call' => is_string($call) ? $call : get_debug_type($call),
+            'argument_count' => is_countable($args) ? count($args) : null,
+        ]);
+        try {
+            $result = $this->invokeCall($call, $args);
+            $this->completeTrace($trace, ['response_type' => get_debug_type($result)]);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function invokeCall($call, $args = [])
     {
         if (is_callable([$this->instance, $call])) {
             $args = new Arr($args);
