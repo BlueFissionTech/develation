@@ -340,6 +340,13 @@ class Process implements IDispatcher
             return self::STATUS_RUNNING;
         }
         if ($result === false) {
+            if ($this->_processTrace instanceof Record) {
+                $this->completeTrace($this->_processTrace, [
+                    'status' => self::STATUS_EXITED,
+                    'exit_code' => $this->_exitCode,
+                ], ['stage' => 'exited']);
+                $this->_processTrace = null;
+            }
             return self::STATUS_EXITED;
         }
 
