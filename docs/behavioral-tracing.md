@@ -101,8 +101,15 @@ reason and suitable data-handling policy. The low-level trace records the
 transport or database operation boundary without becoming a general-purpose
 packet capture or query logger.
 
+The `Data\Storage\MySQL`, `Data\Storage\SQLite`, and
+`Data\Storage\Mongo` storage adapters also create activation, read, write,
+and delete spans. Each registers its underlying Link as a traceable child and
+passes the active storage Record into the Link before database work. This
+produces a storage-operation → connection/query hierarchy when the storage
+object is itself registered under an application service.
+
 The connection adapters are traceable independently. When a connection is
-owned by a higher-level traceable object, the owner can register it with
+owned by another traceable object, that owner can register it with
 `traceChild()` and set its parent Record to obtain a nested aggregate.
 
 ## Hierarchical and linear investigation
