@@ -21,6 +21,20 @@ final class PhaseTest extends TestCase
         $this->assertSame(Phase::SEQUENCE_MODE, $phase->compositionMode());
     }
 
+    public function testPhaseCarriesGenericContextValuesWithoutNormalizingLiveObjects(): void
+    {
+        $value = new \stdClass();
+        $value->color = 'blue';
+        $phase = new Phase('observe', State::RUNNING);
+
+        $phase->contextValue('subject', $value)
+            ->contextValue('temperature', 21.5);
+
+        $this->assertSame($value, $phase->contextValue('subject'));
+        $this->assertSame(21.5, $phase->contextValue('temperature'));
+        $this->assertSame('blue', $phase->phaseSnapshot()['context']['subject']->color);
+    }
+
     public function testPhaseAcceptsAndPreservesAStateObject(): void
     {
         $state = new State(State::PROCESSING);

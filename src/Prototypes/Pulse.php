@@ -2,88 +2,100 @@
 
 namespace BlueFission\Prototypes;
 
-use BlueFission\Arr;
+use BlueFission\Behavioral\Behaviors\Behavior;
 
 /**
  * Pulse
  *
- * Descriptive metadata for an atomic authored event or state mutation.
- * Scheduling, sequencing, blocking, and media execution belong to consumers.
+ * An immediate, stateless informative carrier. A Pulse is a Signal-bearing
+ * environmental prototype, but Signal itself does not require an event,
+ * spatial phenomenon, or delivery mechanism.
  */
-trait Pulse
+class Pulse extends Behavior
 {
-    /** @var array<string, mixed> */
-    protected array $_pulse = [];
+    use HasRoutines;
+    use Signal;
 
-    public function pulse(?array $pulse = null): array|static
+    protected ?string $_lane = null;
+    protected int|float|null $_duration = null;
+    protected int|float|null $_delay = null;
+
+    public function __construct(
+        string $name,
+        int $priority = 0,
+        bool $passive = true,
+        bool $persistent = false,
+        string $compositionMode = self::SEQUENCE_MODE
+    ) {
+        parent::__construct($name, $priority, $passive, $persistent);
+        $this->compositionMode($compositionMode);
+    }
+
+    public function source(mixed ...$source): mixed
     {
-        if ($pulse === null) {
-            return $this->_pulse;
-        }
+        return $source === [] ? $this->signalSource() : $this->signalSource($source[0]);
+    }
 
-        $this->_pulse = $pulse;
+    public function pulseSource(mixed ...$source): mixed
+    {
+        return $this->source(...$source);
+    }
 
+    public function lane(?string $lane = null): string|static|null
+    {
+        if (func_num_args() === 0) return $this->_lane;
+        $this->_lane = $lane;
         return $this;
     }
 
-    public function pulseOption(string $name, mixed $value = null): mixed
+    public function duration(int|float|null $duration = null): int|float|static|null
     {
-        if (func_num_args() === 1) {
-            return $this->_pulse[$name] ?? null;
-        }
-
-        $this->_pulse[$name] = $value;
-
+        if (func_num_args() === 0) return $this->_duration;
+        $this->_duration = $duration;
         return $this;
     }
 
-    public function followup(?string $followup = null): mixed
+    public function delay(int|float|null $delay = null): int|float|static|null
     {
-        if (func_num_args() === 0) {
-            return $this->_pulse['followup'] ?? null;
-        }
-
-        return $this->pulseOption('followup', $followup);
+        if (func_num_args() === 0) return $this->_delay;
+        $this->_delay = $delay;
+        return $this;
     }
 
-    public function delay(int|float|null $delay = null): mixed
-    {
-        if (func_num_args() === 0) {
-            return $this->_pulse['delay'] ?? null;
-        }
-
-        return $this->pulseOption('delay', $delay);
-    }
-
-    public function duration(int|float|null $duration = null): mixed
-    {
-        if (func_num_args() === 0) {
-            return $this->_pulse['duration'] ?? null;
-        }
-
-        return $this->pulseOption('duration', $duration);
-    }
-
-    public function lane(?string $lane = null): mixed
-    {
-        if (func_num_args() === 0) {
-            return $this->_pulse['lane'] ?? null;
-        }
-
-        return $this->pulseOption('lane', $lane);
-    }
-
-    public function pulseSource(mixed $source = null): mixed
-    {
-        if (func_num_args() === 0) {
-            return $this->_pulse['source'] ?? null;
-        }
-
-        return $this->pulseOption('source', $source);
-    }
-
+    /**
+     * Duration and delay are descriptive metadata, not scheduling instructions.
+     * The embedded signal values remain live; use signalSnapshot() when a
+     * portable value representation is required.
+     */
     public function pulseSnapshot(): array
     {
-        return Arr::toArray($this->_pulse);
+        $members = [];
+        foreach ($this->routine() as $key => $behavior) {
+            $members[$key] = [
+                'name' => $behavior->name(),
+                'priority' => $behavior->priority(),
+                'passive' => $behavior->is_passive(),
+                'persistent' => $behavior->is_persistent(),
+            ];
+        }
+
+        return [
+            'name' => $this->name(),
+            'priority' => $this->priority(),
+            'passive' => $this->is_passive(),
+            'persistent' => $this->is_persistent(),
+            'composition_mode' => $this->compositionMode(),
+            'signal' => [
+                'payload' => $this->signalPayload(),
+                'source' => $this->signalSource(),
+                'channel' => $this->signalChannel(),
+                'strength' => $this->signalStrength(),
+                'metadata' => $this->signalMetadata(),
+            ],
+            'lane' => $this->_lane,
+            'duration' => $this->_duration,
+            'delay' => $this->_delay,
+            'behaviors' => $members,
+        ];
     }
 }

@@ -15,6 +15,7 @@ use BlueFission\Behavioral\Behaviors\State;
 class Phase extends Behavior
 {
     use HasRoutines;
+    use Context;
 
     protected State $_state;
 
@@ -43,7 +44,11 @@ class Phase extends Behavior
         return $this;
     }
 
-    /** Return a portable description of this state-bound routine segment. */
+    /**
+     * Return a descriptive view of this state-bound routine segment.
+     * Context values remain live and retain their original identity; use
+     * contextSnapshot() when a portable value representation is required.
+     */
     public function phaseSnapshot(): array
     {
         $members = [];
@@ -68,6 +73,7 @@ class Phase extends Behavior
             'passive' => $this->is_passive(),
             'persistent' => $this->is_persistent(),
             'state' => $this->_state->name(),
+            'context' => $this->contextData(),
             'composition_mode' => $this->compositionMode(),
             'behaviors' => $members,
         ];

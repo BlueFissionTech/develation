@@ -15,31 +15,37 @@ Online entry points:
 
 - **Purpose**: Minimal todo app showing how to track tasks with owners and due dates.
 - **Key DevElation concepts**:
-  - `Date`: parsing user input, computing timestamps, formatting dates, and detecting “overdue” tasks.
-  - `Arr`: treating the todo set as a value object with helpers (`hasKey`, `get`, `set`, `delete`, `count`) instead of raw arrays.
-  - `Data\Storage\Session`: using DevElation’s storage pipeline (`activate()`, `read()`, `assign()`, `write()`) instead of working directly with `$_SESSION`.
-  - `HTML\Template` + Vibe templates: binding an associative array (`$viewData`) into `todo.vibe` and `layout.vibe` for declarative rendering.
+  - `Date`: parsing user input, computing timestamps, formatting dates, and detecting overdue tasks.
+  - `Arr`: treating the todo set as a value object with mutation and lookup helpers.
+  - `Data\Storage\Session`: using the storage pipeline rather than raw `$_SESSION`.
+  - `Prototypes\Operation` + `Macro::crud()`: coordinating create/update/delete intent with explicit conditions.
+  - `Statement`: recording an expected task condition without claiming that storage has independently verified it.
+  - `Activity` + `Exchange`: describing assignment payload, source, target, channel, and staged session persistence.
+  - `HTML\Template` + Vibe: declarative rendering.
 - **How to run**:
   - Point a PHP-capable web server at the project root and open `examples/todo/index.php` through the web server.
 
-### 2. Comment Thread – `examples/comments/index.php`
+### 2. Comment Thread – examples/comments/index.php
 
-- **Purpose**: Lightweight Reddit‑style thread with voting and simple ordering.
+- **Purpose**: Lightweight Reddit-style thread with voting and simple ordering.
 - **Key DevElation concepts**:
-  - `Data\Storage\Session` again as the backing store for the in‑memory “threads” structure.
-  - `Arr`: managing the `threads['main']` map, mutating comments via `Arr` methods before persisting.
-  - `Str::pluralize('comment')`: example of the static helper mapping (`_pluralize()` → `Str::pluralize()`) provided by `Val::__callStatic`.
-  - `HTML\Template` + Vibe: rendering comments, votes, and counts via `thread.vibe` and `layout.vibe`.
+  - Data Storage Session as the thread backing store and Arr for keyed mutation.
+  - Prototypes Operation and Macro::crud() for explicit comment creation and voting updates.
+  - Statement for the expected and observed publication state.
+  - Activity and Exchange for the comment payload, author, thread target, channel, and staged persistence record.
+  - HTML Template and Vibe for rendering comments, votes, and counts.
 - **How to run**:
-  - Serve the project and load `examples/comments/index.php` via your web server.
+  - Serve the project and load examples/comments/index.php through the web server.
 
 ### 3. CLI Territory Game – `examples/game/gangs.php`
 
 - **Purpose**: Text‑based, turn‑driven game where you and an NPC compete for territory.
 - **Key DevElation concepts**:
-  - `Behavioral\Behaves`: `GangNpc` uses the behavioral engine to register and perform states like `State::PROCESSING`, `State::CREATING`, `State::DELETING`, and `State::IDLE` around NPC decisions.
-  - Behavioral dispatch: NPC actions are framed as behaviors/state transitions rather than bare conditionals, mirroring how richer game or app logic can be modeled.
-  - `Arr`: `GangGame` keeps an `Arr` log of NPC narration and prints a recap at the end of the session.
+  - `Phase` + `Context`: each faction carries a state-bound environmental context.
+  - `Activity` + `Exchange`: player actions retain source, target, channel, payload, delivery status, and lifecycle information.
+  - `Pulse` + `Signal`: the rival contributes an immediate pressure signal; the game controller decides how to react.
+  - `Operation`, `Macro::crud()`, `HasConditions`, and `Statement`: a guarded attack is executed against a domain state and carries an expectation.
+  - `Arr`: the game records a recap while the environment retains state-change Statements and Exchange records.
 - **How to run**:
   - From the project root: `php examples/game/gangs.php` in a terminal.
 
@@ -111,3 +117,46 @@ These examples intentionally stay small, but there are several DevElation featur
 - **Example smoke tests** (`tests/Examples/ExamplesSmokeTest.php`): keep non-interactive examples executable as the helper surface evolves. Run them with `vendor/bin/phpunit --do-not-cache-result tests/Examples/ExamplesSmokeTest.php`.
 
 Each of these modules already exists in `src/` and can be layered into the examples as you grow them into more full‑featured reference apps.
+
+
+## Prototype and cybernetic examples
+
+The comments, todo, and gangs examples demonstrate the prototype substrate.
+They use Operation for explicit execution coordination, Statement for
+expectations and observations, and Activity / Exchange where an interaction
+has a delivery shape. These are composition examples, not requirements for
+every application.
+
+Exchange describes payload, source, target, channel, delivery status, receipt,
+persistence, and TTL. It does not transport a message or independently verify
+delivery. The example that sets a delivery status must be read as recording
+application knowledge, not as proof that a remote receiver accepted a message.
+
+### Cybernetics: examples/cybernetics/thermostat.php
+
+A deterministic in-memory thermostat scaffold demonstrates a feedback loop:
+desired temperature, sensor observation, conditional actuation, and a
+subsequent measurement. It runs without hardware or external services. The
+controller is explicit application code; Develation supplies composable
+records and execution coordination, not an autonomous control policy.
+
+Run:
+
+```sh
+php examples/cybernetics/thermostat.php
+```
+
+
+### Cybernetics and smart-home examples
+
+- `cybernetics/thermostat.php`: deterministic temperature feedback with a sensor Pulse, explicit deadband policy, conditional HVAC Operation, and separate actuator acknowledgement versus subsequent sensor evidence.
+- `cybernetics/smart_home_security.php`: a deterministic home composition combining climate control, occupancy and door-contact signals, armed-away security policy, alarm actuation, and conditional lighting response. It is an in-memory simulation and contacts no real devices.
+
+Run both from the project root:
+
+```sh
+php examples/cybernetics/thermostat.php
+php examples/cybernetics/smart_home_security.php
+```
+
+For the ordered review of downstream responsibilities and potential compatibility pressure, see `docs/downstream-impact-review.md`. The review is architectural only; it does not modify downstream packages.

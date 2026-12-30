@@ -109,7 +109,7 @@ A Lattice may describe relationships between a System and a FileSystem, or betwe
 
 The descriptive prototype traits are deliberately lightweight:
 
-- `Signal`: a captured input or indication.
+- `Signal`: an informative value-bearing capability; its payload may describe an object property, measurement, change, statement, or other domain value. It does not imply an event or delivery.
 - `Trace`: an ordered record of observations or transitions.
 - `Shift`: a change between conditions or positions.
 - `Flow`: movement or transfer with optional endpoints, direction, and rate.
@@ -120,7 +120,9 @@ The descriptive prototype traits are deliberately lightweight:
 - `Load`: demand or burden on a subject or resource.
 - `Strain`: a response or condition under load.
 
-These are data-bearing descriptions, not automatic calculations or behaviors. In particular, `Trace` stores trace entries; it does not promise that a carrier is observable or automatically traced. A future `IsTraceable` contract should only be introduced if a real, reusable capability contract emerges.
+These are data-bearing descriptions and compositional capabilities, not automatic calculations or behaviors. In particular, `Trace` stores trace entries; it does not promise that a carrier is observable or automatically traced. A future `IsTraceable` contract should only be introduced if a real, reusable capability contract emerges.
+
+`Context` is a generic named value collection with no prescribed value schema. `Proto` carriers may compose it as ambient context, and `Phase` carries it directly. `Activity` carries `Exchange`; `Pulse` is an immediate, stateless `Behavior` prototype carrying `Signal`. These three are sibling environmental forms, not aliases for internal `State`, `Event`, and `Action`. Live Context and Signal values retain their original types and identity. The composite `phaseSnapshot()` and `pulseSnapshot()` methods are descriptive views that preserve those live values; `contextSnapshot()` and `signalSnapshot()` are the explicit portable-normalization boundaries.
 
 `Event` and `State` remain existing concepts. Histories can later support selections of Phase, Shift, and Moment, but this foundation does not yet define a universal history query language or temporal segmentation policy.
 
@@ -130,13 +132,28 @@ These are data-bearing descriptions, not automatic calculations or behaviors. In
 
 A service or process `Result` ordinarily describes the outcome of an operation. These concepts may be composed, but should not be collapsed or made to inherit from one another without a concrete shared contract. A result may contain a resolution when resolving something was part of the operation; many results will not require one.
 
-Confidence values are finite and bounded between zero and one. Confidence does not itself establish truth, evidence quality, trust, or authorization.
+Resolution confidence is optional and, when supplied, finite and bounded between zero and one. Prototype `integrity` is a separate intrinsic condition measure and remains unassessed (`null`) until explicitly set. Condition-record confidence defaults to zero and does not change boolean predicate evaluation. Confidence does not itself establish truth, evidence quality, trust, or authorization.
+
+A `Resolution` is a portable value snapshot. Its value, alternatives,
+uncertainty, reasons, evidence, and provenance are normalized when the
+Resolution is constructed; later mutation of a supplied object does not mutate
+the Resolution. Unsupported objects and resources are rejected rather than
+retained as live references.
+
+An operation may pass through execution, expectation, observation, and resolution without being required to complete every stage. An execution acknowledgment is not necessarily evidence of a postcondition. Missing observation is not evidence of absence; `VOID` represents confirmed absence, not unknown, inaccessible, or unobserved state.
 
 ## Programmatic composition
 
 `Blueprint` remains the existing prototype for reusable patterns. `Macro` is an inspectable programmatic composition record for parameters, slots, operations, requirements, source expression, provenance, and optional expansion metadata.
 
 Neither is a parser or interpreter. Parser-specific `MacroElement` remains separate. Macro expansion, grammar, scheduling, and execution belong to the downstream system that owns those policies.
+
+Macros and Operations already provide the generic basis for recording
+expectations and comparing them with observations through a supplied resolver.
+The resolver owns comparison semantics; Develation does not prescribe a
+universal evaluator. Training- and prediction-oriented projections, such as
+those used by Automata, remain downstream models and are not equivalent to an
+Operation expectation.
 
 ## Downstream integration map
 
@@ -208,3 +225,156 @@ Explore whether prototypes and graph structures can standardize parts of StateMa
 - Predicate vocabulary is verbal; relational orientation belongs to Relator.
 - Statement accepts the earlier Automata field names `behavior`, `relationship`, and `negation` at construction and compatibility accessors, while canonical serialization uses `predicate`, `relator`, and `negated`.
 - VOID is a semantic classification only; no Void trait or class is provided.
+
+
+## Operation, Macro, And Evidence Lifecycle
+
+`Macro` remains declarative. Its CRUD factory describes one create, read,
+update, or delete intent without performing I/O or assuming that the intended
+postcondition was achieved.
+
+`Prototypes\\Operation` is the optional execution coordinator. It accepts a
+consumer-supplied executor, an optional observation callback, and an optional
+implementation of the existing `Contracts\\Resolver`. It is not the same
+thing as an internal behavioral `Action`: it coordinates a semantic
+operation lifecycle and does not require a particular dispatch engine.
+
+Execution completion is recorded independently from post-execution work.
+Observation and resolution may be omitted; a resolver may also return
+insufficient or contradictory evidence without changing the fact that the
+executor completed. Operation trace records distinguish execution failure
+from post-execution observation or resolution failure.
+
+The first domain-specific resolver is
+`Data\\Resolvers\\FileSystemResolver`. It compares expected and observed
+Statements but does not perform filesystem inspection. The observer must
+supply evidence appropriate to the access path and its limitations. A failed
+or inaccessible inspection must not be translated into confirmed absence.
+
+
+### Semantic binding and execution arguments
+
+`Macro` exposes the common Statement terms directly: subject, predicate, relator, object, indirect object, and modality. These terms may retain live objects or values; the Macro declares their semantic roles without prescribing how an executor interprets them. Macro parameters/arguments are reusable defaults, while each `Operation::execute($arguments, $context)` call supplies run-specific overrides and a separate ambient context. Effective arguments are merged for that run only and are not written back into the Macro.
+
+Callable executors receive the Macro, effective arguments, ambient context, and
+Operation. Objects implementing `Contracts\\Executor` receive only the Macro,
+arguments, and context; the contract intentionally does not couple domain
+executors to the Operation coordinator. The optional observer receives the
+result plus the same run arguments and context and may return one Statement, an
+array of Statements, or null.
+
+`Data\\Executors\\FileSystemExecutor` is the first domain executor. It interprets CRUD predicates and path subjects, accepts string or path-object subjects, can use an indirect object as a base location, and optionally confines resolution to a configured root. Its `observe()` method can be supplied as the Operation observer. `Data\\Resolvers\\FileSystemResolver` remains separate: it compares explicit Statements and does not perform filesystem I/O. This separation keeps semantic declaration, run binding, domain execution, observation, and resolution independently replaceable.
+
+
+### Operation lifecycle guarantees
+
+Operation's status describes execution only: `ready`, `blocked`, `running`,
+`executed`, or `failed`. It does not encode observation or resolution
+quality. A successful executor return marks the operation `executed`,
+including when the returned value is null or false. An exception during
+condition qualification or executor invocation marks the run `failed`; the
+trace distinguishes `qualification.failed` from `execution.failed`. Both are
+re-thrown. An observer or resolver exception
+is also rethrown, but the status remains `executed`; the trace identifies the
+specific failed stage.
+
+The executor must be configured before execution. A missing executor raises
+`LogicException` before a run is counted or traced. Conditions are evaluated
+against separately namespaced `arguments.*` and `context.*` values. A blocked
+attempt does not invoke the executor and does not consume Statements queued
+with `addObservation()`.
+
+Each admitted execution is a new run. Run arguments and context are replaced,
+not accumulated; the Macro's declared arguments remain unchanged. Expectations
+remain attached to the Operation. Observations, result, failure, and resolution
+describe the latest run. The trace is cumulative, and `run_count` includes
+blocked attempts.
+
+Observation and resolution are independently retryable after execution:
+`observe()` invokes only the observer, while `resolve()` invokes only the
+resolver against the evidence currently retained. Neither method re-executes
+the Macro. Repeated observation appends evidence. A successful retry clears a prior failure only when it succeeds at that
+same stage; success in a different stage does not erase an unresolved failure.
+A failed retry retains its exception and adds a stage-specific trace entry. Both methods require status `executed` and their
+respective configured collaborator.
+
+Recursive execution and replacement of lifecycle collaborators or expectations
+while a callback is active are rejected. Observer output is validated rather
+than silently filtered: only a Statement, an array of Statements, or null is
+accepted. These guarantees keep execution acknowledgement, observation, and
+resolution separate while making post-execution recovery explicit.
+
+
+### Expectation, evidence, feedback, and cybernetic control
+
+An Operation can participate in a feedback process without becoming a
+controller. A Statement with expectation modality records a desired or
+anticipated condition. The executor attempts the declared operation; an
+observer returns Statements describing what it can establish; and a Resolver
+evaluates those observations against the retained expectations.
+
+The resulting Resolution is feedback: it may report a resolved,
+contradictory, insufficient, or indeterminate relationship between expectation
+and evidence. It may also carry reasons, evidence, provenance, uncertainty,
+and optional confidence. It does not itself prescribe a corrective action.
+
+A downstream policy or controller may use that feedback to adjust subsequent
+arguments, context, expectations, or operations. This forms a cybernetic loop
+of desired condition, action, observation, comparison, and adjustment. The
+controller remains explicit and external; Operation does not autonomously
+adapt, repeat domain actions, or infer a correction.
+
+This distinction is important:
+
+- **Expectation** describes what should or is anticipated to be true.
+- **Execution** records that an executor returned successfully or failed.
+- **Observation** records what an observer could establish through a particular
+  access path.
+- **Resolution** evaluates evidence relative to expectations.
+- **Feedback** is the information available from that evaluation.
+- **Control** is the separate policy that decides whether and how to adjust.
+
+An execution acknowledgment is not proof of its postcondition. Missing or
+inaccessible observation is not confirmed absence. A resolution status is an
+assessment of available evidence, not a guarantee that the underlying domain
+has reached a desired state.
+
+The executable conditional example and lifecycle/feedback diagrams are
+documented in `prototypes.md` under **Operations And Evidence Lifecycle**.
+
+
+## Base-library architectural intentions and non-goals
+
+Develation provides low-level interoperable contracts and compositional
+capabilities. It should make downstream systems easier to build without
+becoming the owner of their application architecture.
+
+The foundation is intentionally composable, descriptive, explicit,
+domain-neutral, and interoperable. Capabilities can be adopted independently;
+semantic records describe meaning without silently executing policy; execution,
+observation, resolution, feedback, delivery, and control remain distinct; and
+downstream systems retain their own domain models and runtimes.
+
+The foundation is not intended to provide a universal interpreter, scheduler,
+message broker, controller, authorization engine, graph engine, simulation
+runtime, or adaptive policy system. Those may be built by downstream
+compositions, but they are not implied by the presence of descriptive
+contracts.
+
+### Responsibility boundaries
+
+| Capability | Base-library responsibility | Consumer responsibility |
+|---|---|---|
+| Macro | Declare semantic intent and parameters | Interpret intent for a domain |
+| Operation | Coordinate optional execution and evidence stages | Supply executor, observer, resolver, and policy |
+| Statement | Carry a proposition or expectation | Establish domain meaning and evidence |
+| Resolution | Represent an assessment | Decide whether and how to respond |
+| Exchange | Describe an information transfer | Perform transport, delivery, and receipt handling |
+| Phase / Activity / Pulse | Provide composable environmental behavior forms | Define domain transitions and runtime |
+| Context | Carry named values | Define schema, ownership, and interpretation |
+| Conditions | Qualify a candidate action or state | Enforce authorization and domain policy |
+| Routines | Compose behaviors and subroutines | Choose dispatch, timing, and concurrency policy |
+
+A capability should be promoted into the foundation only when it has a
+reusable contract independent of one example's domain. Example convenience
+must not become a hidden core requirement.

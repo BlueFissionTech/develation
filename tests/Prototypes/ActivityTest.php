@@ -11,16 +11,11 @@ use PHPUnit\Framework\TestCase;
 
 final class ActivityTest extends TestCase
 {
-    public function testActivityIsABehaviorWithPulseAndExchangeMetadata(): void
+    public function testActivityIsAnExchangeBearingBehaviorWithoutPulseSemantics(): void
     {
         $activity = new Activity('command.show', 5, false, true);
 
-        $activity->followup('continue')
-            ->delay(250)
-            ->duration(1200)
-            ->lane('authored')
-            ->pulseSource('user')
-            ->payload(['verb' => 'show', 'predicate' => 'todo.personal'])
+        $activity->payload(['verb' => 'show', 'predicate' => 'todo.personal'])
             ->exchangeContext(['session' => 'local'])
             ->exchangeSource('terminal')
             ->exchangeTarget('wise')
@@ -33,11 +28,6 @@ final class ActivityTest extends TestCase
             ->recordLifecycle('created');
 
         $this->assertInstanceOf(Behavior::class, $activity);
-        $this->assertSame('continue', $activity->followup());
-        $this->assertSame(250, $activity->delay());
-        $this->assertSame(1200, $activity->duration());
-        $this->assertSame('authored', $activity->lane());
-        $this->assertSame('user', $activity->pulseSource());
         $this->assertSame('cli', $activity->channel());
         $this->assertSame('terminal', $activity->exchangeSource());
         $this->assertSame('wise', $activity->exchangeTarget());
@@ -45,8 +35,9 @@ final class ActivityTest extends TestCase
         $this->assertSame(['verb' => 'show', 'predicate' => 'todo.personal'], $activity->payload());
         $this->assertSame(['handled' => true], $activity->result());
         $this->assertSame('created', $activity->lifecycle()[0]['phase']);
-        $this->assertArrayHasKey('pulse', $activity->activitySnapshot());
         $this->assertArrayHasKey('exchange', $activity->activitySnapshot());
+        $this->assertArrayNotHasKey('pulse', $activity->activitySnapshot());
+        $this->assertFalse(method_exists($activity, 'signalPayload'));
     }
 
     public function testActivityCanBeRegisteredAndHandledByExistingBehaviorDispatcher(): void
