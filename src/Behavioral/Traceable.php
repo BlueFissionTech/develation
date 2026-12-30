@@ -203,7 +203,7 @@ trait Traceable
         if ($child === $this || !method_exists($child, 'traceExport')) return $this;
         $this->_traceChildren[spl_object_id($child)] = $child;
         if (method_exists($child, 'traceParent')) {
-            $parent = $this->trace();
+            $parent = $this->traceActive();
             if ($parent instanceof Record) $child->traceParent($parent);
         }
         return $this;
