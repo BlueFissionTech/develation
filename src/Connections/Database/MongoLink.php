@@ -212,7 +212,6 @@ class MongoLink extends Connection
     }
 
     protected function executeFind($collection, $data): IObj
-    {: IObj
     {
         if (Val::isNull($this->_connection)) {
             $this->_result = false;
@@ -248,7 +247,6 @@ class MongoLink extends Connection
     }
 
     protected function executeDelete($collection, $data): IObj
-    {: IObj
     {
         if (Val::isNull($this->_connection)) {
             $this->_result = false;
@@ -284,7 +282,6 @@ class MongoLink extends Connection
     }
 
     protected function executeMapReduce($map, $reduce, $output, $action = 'replace')
-    {
     {
         if (Val::isNull($this->_connection)) {
             $this->status(self::STATUS_NOTCONNECTED);
