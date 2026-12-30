@@ -168,6 +168,22 @@ class MySQLLink extends Connection implements IConfigurable
      */
     public function query($query = null): IObj
     {
+        $trace = $this->beginTrace('connection.query', ['driver' => 'mysql', 'query_type' => get_debug_type($query), 'table' => $this->config('table')]);
+        try {
+            $result = $this->executeQuery($query);
+            $this->completeTrace($trace, [
+                'status' => $this->status(),
+                'result_type' => get_debug_type($this->result()),
+            ], ['driver' => 'mysql']);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function executeQuery($query = null): IObj
+    {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
 
         $db = $this->_connection;
