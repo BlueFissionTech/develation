@@ -32,6 +32,9 @@ abstract class Client extends Service
 
     public function get(string $endpoint = '')
     {
+        $trace = $this->beginTrace('client.http.get', ['endpoint' => $endpoint]);
+        try {
+            $this->_curl->traceParent($trace);
         $target = $this->target($endpoint);
 
         $this->_curl->config('target', $target);
@@ -40,11 +43,19 @@ abstract class Client extends Service
         $response = $this->_curl->result();
         $this->_curl->close();
 
+        $this->completeTrace($trace, ['response_type' => get_debug_type($response), 'status' => $this->_curl->status()]);
         return $response;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
     }
 
     public function post($data, string $endpoint = '')
     {
+        $trace = $this->beginTrace('client.http.post', ['endpoint' => $endpoint, 'payload_type' => get_debug_type($data)]);
+        try {
+            $this->_curl->traceParent($trace);
         $target = $this->target($endpoint);
 
         $this->_curl->config('target', $target);
@@ -53,7 +64,12 @@ abstract class Client extends Service
         $response = $this->_curl->result();
         $this->_curl->close();
 
+        $this->completeTrace($trace, ['response_type' => get_debug_type($response), 'status' => $this->_curl->status()]);
         return $response;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
     }
 
     protected function target(string $endpoint = ''): string
