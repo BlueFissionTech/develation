@@ -98,6 +98,10 @@ class Service extends Obj
             }
         }
         $this->traceChild($this->instance);
+        $parentTrace = $this->traceActive() ?? $this->traceParent();
+        if (method_exists($this->instance, 'traceParent') && $parentTrace instanceof \BlueFission\Behavioral\Record) {
+            $this->instance->traceParent($parentTrace);
+        }
         return $this->instance;
     }
 
