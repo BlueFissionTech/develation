@@ -140,6 +140,22 @@ class SQLiteLink extends Connection implements IConfigurable
      */
     public function query($query = null, $bindings = null): IObj
     {
+        $trace = $this->beginTrace('connection.query', ['driver' => 'sqlite', 'query_type' => get_debug_type($query), 'table' => $this->config('table'), 'binding_count' => is_array($bindings) ? count($bindings) : null]);
+        try {
+            $result = $this->executeQuery($query, $bindings);
+            $this->completeTrace($trace, [
+                'status' => $this->status(),
+                'result_type' => get_debug_type($this->result()),
+            ], ['driver' => 'sqlite']);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function executeQuery($query = null, $bindings = null): IObj
+    {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
 
         $db = $this->_connection;
