@@ -271,6 +271,22 @@ class Curl extends Connection implements IConfigurable
      */
     public function query($query = null): IObj
     {
+        $trace = $this->beginTrace('connection.query', ['method' => $this->config('method'), 'host' => parse_url((string)$this->config('target'), PHP_URL_HOST), 'payload_type' => get_debug_type($query)]);
+        try {
+            $result = $this->executeQuery($query);
+            $this->completeTrace($trace, [
+                'status' => $this->status(),
+                'result_type' => get_debug_type($this->result()),
+            ], ['driver' => 'curl']);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    public function executeQuery($query = null): IObj
+    {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
 
         $curl = $this->_connection;
