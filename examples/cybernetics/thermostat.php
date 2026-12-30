@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../support.php';
 
+use BlueFission\Behavioral\Traceable;
 use BlueFission\Prototypes\Activity;
 use BlueFission\Prototypes\Macro;
 use BlueFission\Prototypes\Operation;
@@ -36,6 +37,7 @@ final class ThermostatPlant
 
 final class ThermostatDemo
 {
+    use Traceable;
     private ThermostatPlant $plant;
     private Phase $phase;
     private float $target = 21.0;
@@ -168,6 +170,7 @@ final class ThermostatDemo
 
         echo "Controller policy: heat/cool outside the deadband; hold inside it.\n";
         echo "The next sensor sample closes the feedback loop; actuation acknowledgement alone is not proof of temperature change.\n";
+        echo "Trace records: " . $this->traceCount() . "\n";
     }
 }
 

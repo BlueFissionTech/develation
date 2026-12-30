@@ -1,11 +1,11 @@
 <?php
 
-namespace BlueFission\\Behavioral;
+namespace BlueFission\Behavioral;
 
-use BlueFission\\Obj;
-use BlueFission\\Prototypes\\Proto;
-use BlueFission\\Prototypes\\Trace;
-use BlueFission\\Prototypes\\Statement;
+use BlueFission\Obj;
+use BlueFission\Prototypes\Proto;
+use BlueFission\Prototypes\Trace;
+use BlueFission\Prototypes\Statement;
 
 /**
  * One ordered, portable unit in a behavioral trace.
@@ -76,10 +76,10 @@ class Record extends Obj
             if (is_string($entry)) {
                 try {
                     $decoded = json_decode($entry, false, 512, JSON_THROW_ON_ERROR);
-                } catch (\\JsonException) {
+                } catch (\JsonException) {
                     continue;
                 }
-                if (!$decoded instanceof \\stdClass) continue;
+                if (!$decoded instanceof \stdClass) continue;
                 $entry = get_object_vars($decoded);
             }
             if (is_array($entry)) {

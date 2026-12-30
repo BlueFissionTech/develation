@@ -1,12 +1,12 @@
 <?php
 
-namespace BlueFission\\Tests\\Behavioral;
+namespace BlueFission\Tests\Behavioral;
 
-use BlueFission\\Behavioral\\Record;
-use BlueFission\\Behavioral\\Traceable;
-use BlueFission\\Obj;
-use BlueFission\\Prototypes\\Statement;
-use PHPUnit\\Framework\\TestCase;
+use BlueFission\Behavioral\Record;
+use BlueFission\Behavioral\Traceable;
+use BlueFission\Obj;
+use BlueFission\Prototypes\Statement;
+use PHPUnit\Framework\TestCase;
 
 class TraceableHost extends Obj
 {

@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Prototypes;
+namespace BlueFission\Prototypes;
 
 /**
  * Minimal interoperable semantic statement.
@@ -10,7 +10,7 @@ namespace BlueFission\\Prototypes;
  * evaluator, proof system, or execution plan. Values remain opaque so
  * downstream semantic systems can retain richer domain representations.
  */
-class Statement implements \\JsonSerializable
+class Statement implements \JsonSerializable
 {
     private array $fields = [];
 
@@ -30,12 +30,12 @@ class Statement implements \\JsonSerializable
         if (is_string($data)) {
             try {
                 $decoded = json_decode($data, false, 512, JSON_THROW_ON_ERROR);
-            } catch (\\JsonException $exception) {
-                throw new \\InvalidArgumentException('Statement JSON must be valid JSON.', 0, $exception);
+            } catch (\JsonException $exception) {
+                throw new \InvalidArgumentException('Statement JSON must be valid JSON.', 0, $exception);
             }
 
-            if (!$decoded instanceof \\stdClass) {
-                throw new \\InvalidArgumentException('Statement JSON must contain an object.');
+            if (!$decoded instanceof \stdClass) {
+                throw new \InvalidArgumentException('Statement JSON must contain an object.');
             }
 
             $data = get_object_vars($decoded);
@@ -70,7 +70,7 @@ class Statement implements \\JsonSerializable
     public function field(string $name, mixed ...$value): mixed
     {
         if (trim($name) === '') {
-            throw new \\InvalidArgumentException('A statement field requires a name.');
+            throw new \InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;

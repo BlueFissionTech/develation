@@ -1,8 +1,8 @@
 <?php
 
-namespace BlueFission\\Behavioral;
+namespace BlueFission\Behavioral;
 
-use BlueFission\\Collections\\Collection;
+use BlueFission\Collections\Collection;
 use InvalidArgumentException;
 
 /**

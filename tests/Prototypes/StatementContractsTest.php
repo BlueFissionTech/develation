@@ -113,13 +113,13 @@ final class StatementContractsTest extends TestCase
 
     public function testMassAssignmentRejectsNonObjectJson(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         (new Statement())->assign('[1,2,3]');
     }
 
     public function testMassAssignmentRejectsInvalidJson(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         (new Statement())->assign('{invalid');
     }
 }
