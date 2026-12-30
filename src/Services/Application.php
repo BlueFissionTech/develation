@@ -667,12 +667,16 @@ class Application extends Obj implements IConfigurable, IDispatcher, IBehavioral
 		return '';
 	}
 
-	private function attachOperationParent(mixed $operation): void
-	{
-		if ( $operation instanceof \BlueFission\Services\Service  ) {
-			$operation->parent( $this );
-		}
-	}
+	    private function attachOperationParent(mixed $operation): void
+    {
+        $target = is_array($operation) ? ($operation[0] ?? null) : $operation;
+        if (is_object($target) && method_exists($target, 'traceExport')) {
+            $this->traceChild($target);
+        }
+        if ($target instanceof Service) {
+            $target->parent($this);
+        }
+    }
 
 	/**
 	 * Return request arguments without the transport method entry.
