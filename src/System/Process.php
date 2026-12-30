@@ -229,6 +229,7 @@ class Process implements IDispatcher
             $this->_process = false;
             $this->_startFailed = true;
             $this->completeTrace($this->_processTrace, null, ['stage' => 'start'], $exception);
+            $this->_processTrace = null;
             $this->closeOwnedPipes();
             $this->cleanupWindowsSafeCapture();
             try {
@@ -283,6 +284,7 @@ class Process implements IDispatcher
 
         if (!Ref::is($this->_process)) {
             $this->completeTrace($this->_processTrace, ['status' => self::STATUS_START_FAILED], ['outcome' => 'failure']);
+            $this->_processTrace = null;
         }
         return $this;
     }
