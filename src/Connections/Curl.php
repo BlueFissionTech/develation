@@ -279,13 +279,13 @@ class Curl extends Connection implements IConfigurable
                 'result_type' => get_debug_type($this->result()),
             ], ['driver' => 'curl']);
             return $result;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
         }
     }
 
-    public function executeQuery($query = null): IObj
+    protected function executeQuery($query = null): IObj
     {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
 
