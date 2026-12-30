@@ -237,8 +237,7 @@ class System implements IDispatcher {
         });
 
         $processId = uniqid('process_');
-        $this->_processes[$processId] = $process;        $this->_processTraces[$processId] = $trace;
-        end($this->_processes)->start();
+        $this->_processes[$processId] = $process;        end($this->_processes)->start();
         $this->completeTrace($trace, ['process_id' => $processId, 'status' => 'started']);
         unset($this->_processTraces[$processId]);
 
