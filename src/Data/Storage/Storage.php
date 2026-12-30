@@ -100,6 +100,8 @@ class Storage extends Data implements IData
      */
     protected function traceStorageOperation(string $operation, callable $callback): mixed
     {
+        $outerTrace = $this->traceActive();
+        $restoreParent = $outerTrace ?? $this->traceParent();
         $trace = $this->beginTrace('storage.' . $operation, [
             'storage' => static::class,
             'name' => $this->config('name'),
@@ -117,11 +119,16 @@ class Storage extends Data implements IData
                 'result_type' => get_debug_type($result),
             ]);
             return $result;
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
             throw $exception;
+        } finally {
+            if (is_object($this->_source) && method_exists($this->_source, 'traceParent')) {
+                $this->_source->traceParent($restoreParent);
+            }
         }
     }
+
 
 public function activate(): IObj
 	{
