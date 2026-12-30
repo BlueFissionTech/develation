@@ -233,7 +233,11 @@ trait Dispatches
 
         foreach ($behaviors as $behavior) {
             if (method_exists($this, 'captureTraceBehavior')) {
-                $this->captureTraceBehavior($behavior, $args);
+                try {
+                    $this->captureTraceBehavior($behavior, $args);
+                } catch (\\Throwable $exception) {
+                    // Optional trace capture must not replace the host behavior.
+                }
             }
             if ($this->_handlers != null) {
                 $this->_handlers->raise($behavior, $this, $args);
