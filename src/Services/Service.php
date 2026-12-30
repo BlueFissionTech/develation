@@ -189,7 +189,7 @@ class Service extends Obj
     {
         $instance = $this->instance();
         $this->traceChild($instance);
-        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->trace()) instanceof \\BlueFission\\Behavioral\\Record) {
+        if (method_exists($instance, 'traceParent') && ($parentTrace = $this->trace()) instanceof \BlueFission\Behavioral\Record) {
             $instance->traceParent($parentTrace);
         }
         if ($instance instanceof IDispatcher && is_callable([$instance, 'behavior'])) {
@@ -232,7 +232,7 @@ class Service extends Obj
     protected function invokeCall($call, $args = [])
     {
         $this->traceChild($this->instance());
-        if (method_exists($this->instance, 'traceParent') && ($parentTrace = $this->trace()) instanceof \\BlueFission\\Behavioral\\Record) {
+        if (method_exists($this->instance, 'traceParent') && ($parentTrace = $this->trace()) instanceof \BlueFission\Behavioral\Record) {
             $this->instance->traceParent($parentTrace);
         }
         if (is_callable([$this->instance, $call])) {
