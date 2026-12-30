@@ -100,7 +100,7 @@ class MongoLink extends Connection
             $this->completeTrace($trace, [
                 'status' => $this->status(),
                 'result_type' => get_debug_type($this->result()),
-            ], ['driver' => 'mongodb']);
+            ], ['driver' => 'mongodb', 'outcome' => $this->status() === self::STATUS_SUCCESS ? 'success' : 'failure']);
             return $result;
         } catch (\Throwable $exception) {
             $this->completeTrace($trace, null, [], $exception);
