@@ -241,8 +241,10 @@ trait Traceable
         }
         $metadata['outcome'] = $failure ? 'failure' : ($metadata['outcome'] ?? 'completed');
         if ($failure) {
+            $message = $failure->getMessage();
             $metadata['exception'] = get_class($failure);
-            $metadata['error'] = $failure->getMessage();
+            $metadata['error_length'] = strlen($message);
+            $metadata['error_hash'] = hash('sha256', $message);
         }
 
         $record->traceMetadata(array_merge($record->traceMetadata(), $metadata));
