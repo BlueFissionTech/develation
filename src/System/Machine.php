@@ -32,6 +32,7 @@ class Machine {
      */
     public function __construct() {
         $this->_system = new System();
+        $this->traceChild($this->_system);
     }
 
     /**
