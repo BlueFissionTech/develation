@@ -97,6 +97,7 @@ class Service extends Obj
                 }
             }
         }
+        $this->traceChild($this->instance);
         return $this->instance;
     }
 
