@@ -232,6 +232,9 @@ trait Dispatches
         }
 
         foreach ($behaviors as $behavior) {
+            if (method_exists($this, 'captureTraceBehavior')) {
+                $this->captureTraceBehavior($behavior, $args);
+            }
             if ($this->_handlers != null) {
                 $this->_handlers->raise($behavior, $this, $args);
             }
