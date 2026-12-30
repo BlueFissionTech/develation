@@ -141,6 +141,19 @@ abstract class Connection extends Obj implements IConfigurable
      */
     public function open(): IObj
     {
+        $trace = $this->beginTrace('connection.open', ['connection' => static::class]);
+        try {
+            $result = $this->openConnection();
+            $this->completeTrace($trace, ['status' => $this->status()]);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function openConnection(): IObj
+    {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::CONNECT)) ;
         $this->perform(State::CONNECTING);
 
@@ -157,6 +170,19 @@ abstract class Connection extends Obj implements IConfigurable
      * Close the connection
      */
     public function close(): IObj
+    {
+        $trace = $this->beginTrace('connection.close', ['connection' => static::class]);
+        try {
+            $result = $this->closeConnection();
+            $this->completeTrace($trace, ['status' => $this->status()]);
+            return $result;
+        } catch (\\Throwable $exception) {
+            $this->completeTrace($trace, null, [], $exception);
+            throw $exception;
+        }
+    }
+
+    protected function closeConnection(): IObj
     {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::DISCONNECT)) ;
         $this->perform(State::DISCONNECTING);
