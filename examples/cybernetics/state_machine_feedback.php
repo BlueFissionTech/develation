@@ -49,9 +49,11 @@ $operation->addCondition([
     'resolver' => fn (array $scope): bool => $controller->can('adjust-climate'),
 ]);
 $operation->addExpectation(new Statement([
-    'subject' => 'climate:living-room',
+    'type' => Statement::DECLARATION,
+    'primary' => 'climate:living-room',
     'predicate' => 'has',
-    'object' => ['temperature' => $target],
+    'focus' => 'temperature',
+    'referent' => $target,
     'modality' => 'expectation',
 ]));
 
@@ -61,9 +63,11 @@ $controller->perform(State::NORMAL);
 $operation->execute();
 $controller->recordTrace('climate-adjustment', [
     new Statement([
-        'subject' => 'climate:living-room',
+        'type' => Statement::DECLARATION,
+        'primary' => 'climate:living-room',
         'predicate' => 'observed',
-        'object' => ['temperature' => $temperature],
+        'focus' => 'temperature',
+        'referent' => $temperature,
         'modality' => 'assertion',
     ]),
 ], ['host_state' => State::NORMAL, 'operation_status' => $operation->status()]);
@@ -74,9 +78,11 @@ $controller->perform(State::MAINTENANCE);
 $operation->execute();
 $controller->recordTrace('maintenance-block', [
     new Statement([
-        'subject' => 'climate:living-room',
+        'type' => Statement::DECLARATION,
+        'primary' => 'climate:living-room',
         'predicate' => 'expects',
-        'object' => 'adjustment blocked during maintenance',
+        'focus' => 'adjustment',
+        'referent' => 'blocked during maintenance',
         'modality' => 'assertion',
     ]),
 ], ['host_state' => State::MAINTENANCE, 'operation_status' => $operation->status()]);
