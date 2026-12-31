@@ -36,6 +36,8 @@ class StorageTraceTest extends TestCase
     {
         $storage = new StorageTraceProbe();
         $source = new StorageTraceChild();
+        $storage->enableTrace();
+        $source->enableTrace();
         $storage->source($source);
 
         $storage->probe();
