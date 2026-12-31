@@ -81,7 +81,8 @@ trace-specific vocabulary.
 
 Traceable hosts compose the generic `Prototypes\\Context` capability.
 Context values are closed by default and remain local to their owning object.
-A host can label its context boundary with `contextScope()`, override an
+The default scope identity is the concrete host class; a host can refine it
+with `contextScope()` (for example, a process, domain, region, or zone), override an
 individual field's origin with `contextFieldScope()`, and selectively open
 fields for upward or downward propagation:
 
