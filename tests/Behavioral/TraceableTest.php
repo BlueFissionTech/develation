@@ -129,6 +129,8 @@ class TraceableTest extends TestCase
         self::assertNull($child->contextValue('private-token'));
         self::assertSame('process:private', $parent->contextFieldScope('private-token'));
         self::assertSame('req-42', $child->contextValue('request-id'));
+        $child->contextValue('request-id', 'service-local');
+        self::assertSame('service-local', $child->contextValue('request-id'));
 
         $child->contextScope('service:catalog');
         $child->contextValue('result-count', 3);
@@ -137,6 +139,7 @@ class TraceableTest extends TestCase
         $child->completeTrace($span);
 
         self::assertSame(3, $parent->contextValue('result-count'));
+        self::assertSame('req-42', $parent->contextValue('request-id'));
         self::assertSame('application:alpha', $parent->contextScope());
         self::assertSame('service:catalog', $child->contextScope());
     }
