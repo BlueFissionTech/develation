@@ -76,8 +76,18 @@ trait StateMachine
      */
     public function can($behaviorName): bool
     {
-        return parent::can($behaviorName)
-            && !$this->behaviorIsDenied($behaviorName)
+        if (!parent::can($behaviorName)) {
+            return false;
+        }
+
+        // State transitions are control-plane changes, not ordinary actions
+        // governed by the active state's action allow/deny lists.
+        $registered = $this->_behaviors ? $this->_behaviors->get($behaviorName) : null;
+        if ($registered instanceof State) {
+            return true;
+        }
+
+        return !$this->behaviorIsDenied($behaviorName)
             && $this->behaviorIsAllowed($behaviorName);
     }
 
