@@ -70,6 +70,25 @@ class TraceableTest extends TestCase
         self::assertSame(3, $record->describe()[1]->referent());
     }
 
+    public function testRecordProjectsToCanonicalNestedStatement(): void
+    {
+        $record = new Record('storage.read');
+        $record->stamp('storage-read-1');
+        $record->add([
+            'type' => Statement::DECLARATION,
+            'primary' => Classification::SELF,
+            'predicate' => Predicate::HAS,
+            'referent' => 'row:42',
+        ]);
+
+        $statement = $record->toStatement();
+        $this->assertSame(Statement::DECLARATION, $statement->type());
+        $this->assertSame('storage-read-1', $statement->primary());
+        $this->assertSame(Predicate::HAS, $statement->predicate());
+        $this->assertInstanceOf(Statement::class, $statement->referent()['statements'][0]);
+        $this->assertIsArray($statement->toArray()['referent']['statements'][0]);
+    }
+
     public function testLifecycleSpansCaptureRequestResponseAndBehaviorEvents(): void
     {
         $host = new TraceableHost();
