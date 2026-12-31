@@ -233,40 +233,11 @@ class SQLiteLink extends Connection implements IConfigurable
             }
 
             $positional = Arr::isList($bindings);
-            $parameterNames = [];
-            for ($index = 1; $index <= $statement->paramCount(); $index++) {
-                $parameterNames[] = $statement->paramName($index);
-            }
-
-            if ($positional) {
-                foreach ($parameterNames as $parameterName) {
-                    if ($parameterName !== null && !str_starts_with($parameterName, '?')) {
-                        throw new \InvalidArgumentException('Named placeholders require named query bindings.');
-                    }
-                }
-            } else {
-                $expectedNames = array_values(array_filter($parameterNames, static fn ($name) => $name !== null));
-                if (count($expectedNames) !== count($parameterNames)) {
-                    throw new \InvalidArgumentException('Positional placeholders require positional query bindings.');
-                }
-
-                $providedNames = [];
-                foreach (array_keys($bindings) as $key) {
-                    if (!is_string($key) || $key === '') {
-                        throw new \InvalidArgumentException('Named query bindings require string keys.');
-                    }
-                    $providedNames[] = in_array($key[0], [':', '@', '$'], true) ? $key : ':' . $key;
-                }
-
-                sort($expectedNames);
-                sort($providedNames);
-                if ($expectedNames !== $providedNames) {
-                    throw new \InvalidArgumentException('Named query bindings do not match placeholders.');
-                }
-            }
-
             $position = 0;
             foreach ($bindings as $key => $value) {
+                if (!$positional && (!is_string($key) || $key === '')) {
+                    throw new \\InvalidArgumentException('Named query bindings require string keys.');
+                }
                 $parameter = $positional
                     ? ++$position
                     : (in_array($key[0], [':', '@', '$'], true) ? $key : ':' . $key);
