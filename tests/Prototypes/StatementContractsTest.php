@@ -112,6 +112,10 @@ final class StatementContractsTest extends TestCase
         $statement = new Statement([
             'subject' => 'legacy-subject',
             'object' => 'legacy-object',
+            'indirect_object' => 'legacy-indirect',
+            'behavior' => 'legacy-behavior',
+            'relationship' => 'legacy-relationship',
+            'negation' => true,
             'predicate' => Predicate::IS,
         ]);
 
@@ -120,6 +124,10 @@ final class StatementContractsTest extends TestCase
         $this->assertNull($statement->referent());
         $this->assertSame('legacy-subject', $statement->field('subject'));
         $this->assertSame('legacy-object', $statement->field('object'));
+        $this->assertSame('legacy-indirect', $statement->field('indirect_object'));
+        $this->assertSame('legacy-behavior', $statement->field('behavior'));
+        $this->assertSame('legacy-relationship', $statement->field('relationship'));
+        $this->assertFalse($statement->negated());
         $this->assertFalse($statement->isComplete());
     }
 
