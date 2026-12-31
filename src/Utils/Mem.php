@@ -225,7 +225,7 @@ class Mem
             'bytes' => strlen($encoded),
             'priority' => (int) ($metadata['priority'] ?? 0),
             'depth' => (int) ($metadata['depth'] ?? 0),
-            'metadata' => $metadata,
+            'metadata' => self::projectMemoryValue($metadata, []),
         ];
         self::maintainMemory();
         return array_key_exists($key, self::$memory);
