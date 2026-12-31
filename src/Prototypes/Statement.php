@@ -122,42 +122,54 @@ class Statement implements \JsonSerializable
 
     public function toArray(): array
     {
+        $seen = [];
+        return $this->serializeFields($seen);
+    }
+
+    private function serializeFields(array &$seen): array
+    {
         $result = [];
         foreach ($this->fields as $name => $value) {
-            $result[$name] = $this->serializeValue($value);
+            $result[$name] = $this->serializeValue($value, $seen);
         }
         return $result;
     }
 
-    private function serializeValue(mixed $value): mixed
+    private function serializeValue(mixed $value, array &$seen): mixed
     {
-        if ($value instanceof self) return $value->toArray();
-
         if (is_array($value)) {
             $result = [];
-            foreach ($value as $key => $item) $result[$key] = $this->serializeValue($item);
+            foreach ($value as $key => $item) {
+                $result[$key] = $this->serializeValue($item, $seen);
+            }
             return $result;
         }
 
-        if ($value instanceof \JsonSerializable) {
-            return $this->serializeValue($value->jsonSerialize());
-        }
-        if (is_object($value) && method_exists($value, 'snapshot')) {
-            return $this->serializeValue($value->snapshot());
-        }
-        if (is_object($value) && method_exists($value, 'toArray')) {
-            return $this->serializeValue($value->toArray());
-        }
         if (is_object($value)) {
+            $id = spl_object_id($value);
+            if (isset($seen[$id])) {
+                return ['@type' => get_class($value), '@ref' => $id];
+            }
+            $seen[$id] = true;
+
+            if ($value instanceof self) return $value->serializeFields($seen);
+            if ($value instanceof \\DateTimeInterface) return $value->format(DATE_ATOM);
+            if ($value instanceof \\BackedEnum) return $this->serializeValue($value->value, $seen);
+            if ($value instanceof \\JsonSerializable) return $this->serializeValue($value->jsonSerialize(), $seen);
+            if (method_exists($value, 'snapshot')) return $this->serializeValue($value->snapshot(), $seen);
+            if (method_exists($value, 'toArray')) return $this->serializeValue($value->toArray(), $seen);
+            if ($value instanceof \\Stringable) return (string) $value;
+
             $reference = ['@type' => get_class($value)];
             if (method_exists($value, 'handle')) {
                 $handle = $value->handle();
                 if (is_scalar($handle) || $handle === null) $reference['@handle'] = $handle;
             } else {
-                $reference['@object_id'] = spl_object_id($value);
+                $reference['@object_id'] = $id;
             }
             return $reference;
         }
+
         if (is_resource($value)) {
             return ['@type' => 'resource', '@resource_type' => get_resource_type($value)];
         }
