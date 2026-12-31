@@ -28,6 +28,41 @@ trait Traceable
     protected array $_traceChildren = [];
     protected array $_activeTraces = [];
     protected bool $_traceObserversInitialized = false;
+    protected bool $_traceEnabled = false;
+
+    /**
+     * Enable or disable trace recording for this host.
+     *
+     * Tracing is disabled by default. Disabling preserves existing records for
+     * inspection but prevents new records and behavioral capture.
+     */
+    public function traceEnabled(?bool $enabled = null): bool|static
+    {
+        if ($enabled === null) return $this->_traceEnabled;
+        $this->_traceEnabled = $enabled;
+        return $this;
+    }
+
+    public function enableTrace(): static
+    {
+        $this->_traceEnabled = true;
+        return $this;
+    }
+
+    public function disableTrace(): static
+    {
+        $this->_traceEnabled = false;
+        return $this;
+    }
+
+    /** Release retained records and active-span bookkeeping. */
+    public function traceClear(): static
+    {
+        $this->_ledger = null;
+        $this->_traceStartedAt = [];
+        $this->_activeTraces = [];
+        return $this;
+    }
 
     protected function traceLedger(): Collection
     {
@@ -53,7 +88,8 @@ trait Traceable
         mixed $entries = [],
         array $metadata = [],
         ?callable $formatter = null
-    ): Record {
+    ): ?Record {
+        if (!$this->_traceEnabled) return null;
         $timestamp = time();
         $metadata['started_at'] ??= microtime(true);
         $record = new Record($operation, $metadata);
@@ -92,7 +128,8 @@ trait Traceable
      */
     public function trace(int|string|null $selector = null): ?Record
     {
-        $ledger = $this->traceLedger();
+        if (!$this->_ledger instanceof Collection) return null;
+        $ledger = $this->_ledger;
         if ($selector === null) {
             $last = $ledger->last();
             return $last instanceof Record ? $last : null;
@@ -158,7 +195,7 @@ trait Traceable
      */
     public function captureTraceBehavior(mixed $behavior, mixed $arguments = null): void
     {
-        if (!$this->_traceObserversInitialized) return;
+        if (!$this->_traceEnabled || !$this->_traceObserversInitialized) return;
         $record = $this->traceActive();
         if (!$record instanceof Record) return;
 
@@ -218,8 +255,9 @@ trait Traceable
      * Statement when possible; callers remain responsible for excluding
      * credentials and other sensitive payloads.
      */
-    public function beginTrace(string $operation, mixed $request = null, array $metadata = []): Record
+    public function beginTrace(string $operation, mixed $request = null, array $metadata = []): ?Record
     {
+        if (!$this->_traceEnabled) return null;
         if ($this->_traceParentHost !== null) {
             $this->contextImport($this->_traceParentHost->contextExport('down'), true);
         }
@@ -270,11 +308,12 @@ trait Traceable
      * lifecycle boundary rather than when a start method returns.
      */
     public function completeTrace(
-        Record $record,
+        ?Record $record,
         mixed $response = null,
         array $metadata = [],
         ?\Throwable $failure = null
-    ): Record {
+    ): ?Record {
+        if (!$this->_traceEnabled || !$record instanceof Record) return null;
         if ($response !== null) {
             $record->add($response instanceof Statement ? $this->traceStatement($response) : new Statement([
                 'source' => $this,
@@ -317,6 +356,7 @@ trait Traceable
      */
     public function traceAggregate(iterable $children = [], bool $hierarchical = false): array
     {
+        if (!$this->_traceEnabled) return [];
         $roots = [];
         foreach ($children as $child) $roots[] = $child;
         if ($roots === []) $roots = $this->traceChildren();
@@ -372,6 +412,7 @@ trait Traceable
      */
     public function traceRequestAggregate(Record $root, bool $hierarchical = false): array
     {
+        if (!$this->_traceEnabled) return [];
         $rootExport = [
             'stamp' => $root->stamp(),
             'operation' => $root->operation(),
@@ -469,14 +510,15 @@ trait Traceable
 
     public function traceCount(): int
     {
-        return $this->traceLedger()->count();
+        return $this->_ledger instanceof Collection ? $this->_ledger->count() : 0;
     }
 
     /** Export all records, preserving their ledger keys and temporal order. */
     public function traceExport(): array
     {
         $export = [];
-        foreach ($this->traceLedger()->toArray() as $key => $record) {
+        if (!$this->_ledger instanceof Collection) return $export;
+        foreach ($this->_ledger->toArray() as $key => $record) {
             $export[$key] = [
                 'stamp' => $record->stamp(),
                 'operation' => $record->operation(),
