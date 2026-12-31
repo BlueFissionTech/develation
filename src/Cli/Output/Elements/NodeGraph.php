@@ -16,11 +16,8 @@ class NodeGraph implements IRenderable
 {
     private array $nodes = [];
     private array $edges = [];
-    private array $options;
-
     public function __construct(array $nodes = [], array $edges = [], array $options = [])
     {
-        $this->options = $options;
         foreach ($nodes as $id => $node) {
             if (is_array($node)) {
                 $this->addNode(
@@ -152,7 +149,8 @@ class NodeGraph implements IRenderable
             $toCenterY = $to['y'] + intdiv($to['height'], 2);
 
             $path = [];
-            if (abs($toCenterX - $fromCenterX) >= abs($toCenterY - $fromCenterY)) {
+            $verticalRoute = abs($toCenterY - $fromCenterY) > abs($toCenterX - $fromCenterX);
+            if (!$verticalRoute) {
                 $forward = $toCenterX >= $fromCenterX;
                 $startX = $forward ? $from['x'] + $from['width'] : $from['x'];
                 $endX = $forward ? $to['x'] : $to['x'] + $to['width'];
@@ -202,8 +200,13 @@ class NodeGraph implements IRenderable
             }
 
             if ($edge['label'] !== null && $edge['label'] !== '') {
-                $labelX = max(1, (int)floor(($startX + $endX) / 2) - intdiv(self::visibleWidth($edge['label']), 2));
-                $labelY = max(1, min($startY, $endY) - 1);
+                if ($verticalRoute) {
+                    $labelX = max(1, min($startX, $endX) + 1);
+                    $labelY = (int)floor(($startY + $endY) / 2);
+                } else {
+                    $labelX = max(1, (int)floor(($startX + $endX) / 2) - intdiv(self::visibleWidth($edge['label']), 2));
+                    $labelY = max(1, min($startY, $endY) - 1);
+                }
                 foreach (self::characters($edge['label']) as $offset => $char) {
                     $cells[$labelY][$labelX + $offset] = [
                         'char' => $char,
