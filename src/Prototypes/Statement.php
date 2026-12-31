@@ -97,7 +97,7 @@ class Statement implements \JsonSerializable
 
     public function isComplete(): bool
     {
-        foreach (['primary', 'predicate'] as $field) {
+        foreach (['type', 'primary', 'predicate'] as $field) {
             $value = $this->field($field);
             if ($value === null || $value === '' || $value === []) return false;
         }
