@@ -52,6 +52,8 @@ trait Traceable
     public function disableTrace(): static
     {
         $this->_traceEnabled = false;
+        $this->_traceStartedAt = [];
+        $this->_activeTraces = [];
         return $this;
     }
 
@@ -356,7 +358,6 @@ trait Traceable
      */
     public function traceAggregate(iterable $children = [], bool $hierarchical = false): array
     {
-        if (!$this->_traceEnabled) return [];
         $roots = [];
         foreach ($children as $child) $roots[] = $child;
         if ($roots === []) $roots = $this->traceChildren();
@@ -412,7 +413,6 @@ trait Traceable
      */
     public function traceRequestAggregate(Record $root, bool $hierarchical = false): array
     {
-        if (!$this->_traceEnabled) return [];
         $rootExport = [
             'stamp' => $root->stamp(),
             'operation' => $root->operation(),
