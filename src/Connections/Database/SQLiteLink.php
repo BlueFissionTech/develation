@@ -169,7 +169,7 @@ class SQLiteLink extends Connection implements IConfigurable
                     $this->_data = $query;
                 } elseif (Str::is($query)) {
                     try {
-                        $this->_result = func_num_args() > 1
+                        $this->_result = $bindings !== null
                             ? $this->executePrepared($db, $query, $bindings)
                             : $db->query($query);
                         $status = $this->_result !== false
