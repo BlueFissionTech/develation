@@ -25,6 +25,14 @@ trait Context
     {
         if ($context === null) return $this->_contextValues;
         $this->_contextValues = $context;
+        $this->_contextPolicies = [];
+        foreach ($context as $key => $_) {
+            $this->_contextPolicies[(string) $key] = [
+                'scope' => $this->_contextScope,
+                'visibility' => 'closed',
+                'direction' => 'both',
+            ];
+        }
         return $this;
     }
 
