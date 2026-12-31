@@ -236,13 +236,11 @@ trait Traceable
     public function traceChild(object $child): static
     {
         if ($child === $this || !method_exists($child, 'traceExport')) return $this;
+        if (!$this->_traceEnabled) return $this;
         $this->_traceChildren[spl_object_id($child)] = $child;
         if (method_exists($child, 'traceParent')) {
             $parent = $this->traceActive();
             if ($parent instanceof Record) $child->traceParent($parent);
-        }
-        if (method_exists($child, 'contextImport')) {
-            $child->contextImport($this->contextExport('down'), true);
         }
         if (method_exists($child, 'traceParentHost')) {
             $child->traceParentHost($this);
@@ -264,9 +262,6 @@ trait Traceable
     public function beginTrace(string $operation, mixed $request = null, array $metadata = []): ?Record
     {
         if (!$this->_traceEnabled) return null;
-        if ($this->_traceParentHost !== null) {
-            $this->contextImport($this->_traceParentHost->contextExport('down'), true);
-        }
         $parent = $this->traceActive() ?? $this->_traceParent;
         if ($parent instanceof Record) {
             $metadata['parent_stamp'] = $parent->stamp();
@@ -349,9 +344,6 @@ trait Traceable
 
         $record->traceMetadata(array_merge($record->traceMetadata(), $metadata));
         unset($this->_activeTraces[spl_object_id($record)]);
-        if ($this->_traceParentHost !== null) {
-            $this->_traceParentHost->contextImport($this->contextExport('up'));
-        }
         return $record;
     }
 
