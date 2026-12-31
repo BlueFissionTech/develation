@@ -33,6 +33,7 @@ class ConnectionTraceTest extends TestCase
     public function testOpenAndCloseAreRecordedAsLifecycleSpans(): void
     {
         $connection = new TraceableTestConnection();
+        $connection->enableTrace();
 
         $connection->open();
         $connection->close();
