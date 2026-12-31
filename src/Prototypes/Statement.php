@@ -159,28 +159,9 @@ class Statement implements \JsonSerializable
         if (isset($seen[$id])) return $reference + ['@ref' => $id];
         $seen[$id] = true;
 
-        // is_callable() treats objects with __call() as callable even when no
-        // concrete handle() method exists. Calling that magic fallback can
-        // recurse through dynamic property/behavior dispatch indefinitely.
-        if (method_exists($value, 'handle') && is_callable([$value, 'handle'])) {
-            try {
-                $handle = $value->handle();
-                if ($handle instanceof \JsonSerializable) {
-                    $reference['@handle'] = $handle->jsonSerialize();
-                    return $reference;
-                }
-                if ($handle instanceof \Stringable) {
-                    $reference['@handle'] = (string) $handle;
-                    return $reference;
-                }
-                if (is_scalar($handle) || $handle === null) {
-                    $reference['@handle'] = $handle;
-                    return $reference;
-                }
-            } catch (\Throwable) {
-                // Fall through to the process-local identity.
-            }
-        }
+        // Do not invoke handle() during projection: it is application code and
+        // may dispatch behaviors, allocate values, or recurse into snapshots.
+        // Stable identity is represented without executing the referenced object.
         $reference['@object_id'] = $id;
         return $reference;
     }
@@ -210,26 +191,7 @@ class Statement implements \JsonSerializable
             if (method_exists($value, 'toArray')) return $this->serializeValue($value->toArray(), $seen);
             if ($value instanceof \Stringable) return (string) $value;
 
-            $reference = ['@type' => get_class($value)];
-            $hasHandle = false;
-            if (method_exists($value, 'handle') && is_callable([$value, 'handle'])) {
-                try {
-                    $handle = $value->handle();
-                    if ($handle instanceof \JsonSerializable) {
-                        $reference['@handle'] = $handle->jsonSerialize();
-                        $hasHandle = true;
-                    } elseif ($handle instanceof \Stringable) {
-                        $reference['@handle'] = (string) $handle;
-                        $hasHandle = true;
-                    } elseif (is_scalar($handle) || $handle === null) {
-                        $reference['@handle'] = $handle;
-                        $hasHandle = true;
-                    }
-                } catch (\Throwable) {
-                    // A descriptive reference remains available when handle lookup fails.
-                }
-            }
-            if (!$hasHandle) $reference['@object_id'] = $id;
+            $reference = ['@type' => get_class($value), '@object_id' => $id];
             return $reference;
         }
 
