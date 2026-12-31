@@ -81,7 +81,7 @@ final class FileSystemResolver implements Resolver
 
             $match = null;
             foreach ($candidates as $candidate) {
-                if ($candidate->focus() === $expectation->focus() && $candidate->referent() === $expectation->referent()) {
+                if ($candidate->focus() === $expectation->focus()) {
                     $match = $candidate;
                     break;
                 }
