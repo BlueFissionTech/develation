@@ -128,20 +128,21 @@ final class FoundationalContractsTest extends TestCase
     {
         $subject = new \stdClass();
         $statement = new Statement([
-            'subject' => $subject,
-            'behavior' => 'runs',
-            'object' => 'service',
-            'indirect_object' => 'database',
+            'primary' => $subject,
+            'predicate' => 'runs',
+            'focus' => 'service',
+            'referent' => 'database',
             'modality' => Modality::REQUIREMENT,
-            'relationship' => Relator::ON,
+            'relator' => Relator::ON,
             'context' => ['scope' => 'runtime'],
         ]);
 
         $this->assertTrue($statement->isComplete());
-        $this->assertSame($subject, $statement->subject());
-        $this->assertSame('database', $statement->indirectObject());
-        $this->assertSame('database', $statement->toArray()['indirect_object']);
-        $this->assertSame(Relator::ON, $statement->relationship());
+        $this->assertSame($subject, $statement->primary());
+        $this->assertSame('service', $statement->focus());
+        $this->assertSame('database', $statement->referent());
+        $this->assertSame('database', $statement->toArray()['referent']);
+        $this->assertSame(Relator::ON, $statement->relator());
         $this->assertSame($subject, $statement->entities()[0]);
     }
 
