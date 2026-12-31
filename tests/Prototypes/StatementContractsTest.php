@@ -3,6 +3,7 @@
 namespace BlueFission\Tests\Prototypes;
 
 use BlueFission\Prototypes\Statement;
+use BlueFission\Prototypes\Identity\Handle;
 use BlueFission\Semantics\Classification;
 use BlueFission\Semantics\Modality;
 use BlueFission\Semantics\Predicate;
