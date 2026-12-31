@@ -232,7 +232,7 @@ trait Dispatches
         }
 
         foreach ($behaviors as $behavior) {
-            if (method_exists($this, 'captureTraceBehavior')) {
+            if (method_exists($this, 'traceEnabled') && $this->traceEnabled() && method_exists($this, 'captureTraceBehavior')) {
                 try {
                     $this->captureTraceBehavior($behavior, $args);
                 } catch (\Throwable $exception) {
