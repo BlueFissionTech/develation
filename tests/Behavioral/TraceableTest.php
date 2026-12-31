@@ -144,6 +144,7 @@ class TraceableTest extends TestCase
     {
         $parent = new TraceableHost();
         $child = new TraceableHost();
+        $parent->enableTrace();
         $child->enableTrace();
 
         $parent->contextScope('application:alpha');
