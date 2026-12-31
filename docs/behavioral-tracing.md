@@ -63,14 +63,17 @@ vocabularies. Classification is optional.
 Statements can contain other Statements at any value position. Serialization
 walks nested arrays and Statements recursively. Objects that expose
 `JsonSerializable`, `snapshot()`, or `toArray()` serialize through those
-contracts; opaque objects become reference descriptors rather than having
+contracts; dates, backed enums, and stringable values are normalized, while
+opaque objects become reference descriptors rather than having
 their arbitrary properties exposed. A handle is preferred when the object
 exposes `handle()`; otherwise the descriptor carries a process-local object
 identifier. These descriptors are descriptive, not automatic rehydration.
 
-Traceable assigns `source` to the host that creates the trace evidence.
-It does not guess a `target`: callers set one only when an intended consumer
-is actually known. Low-level trace statements use `Classification`,
+Traceable assigns `source` to the host that creates the trace evidence. When a
+child records its relationship into a known parent Record, that owning parent
+is assigned as `target`; otherwise the target remains unspecified. Callers may
+set a different intended consumer explicitly. Low-level trace statements use
+`Classification`,
 `Predicate`, `Relator`, and `Modality` constants rather than introducing
 trace-specific vocabulary.
 
