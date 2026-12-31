@@ -199,7 +199,7 @@ trait Traceable
             if ($parent instanceof Record) $child->traceParent($parent);
         }
         if (method_exists($child, 'contextImport')) {
-            $child->contextImport($this->contextExport('down'));
+            $child->contextImport($this->contextExport('down'), true);
         }
         if (method_exists($child, 'traceParentHost')) {
             $child->traceParentHost($this);
@@ -221,7 +221,7 @@ trait Traceable
     public function beginTrace(string $operation, mixed $request = null, array $metadata = []): Record
     {
         if ($this->_traceParentHost !== null) {
-            $this->contextImport($this->_traceParentHost->contextExport('down'));
+            $this->contextImport($this->_traceParentHost->contextExport('down'), true);
         }
         $parent = $this->traceActive() ?? $this->_traceParent;
         if ($parent instanceof Record) {
