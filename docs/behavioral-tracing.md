@@ -96,10 +96,12 @@ $service->contextValue('result-count', 3);
 $service->contextVisibility('result-count', 'open', 'up');
 ```
 
-A child imports only fields explicitly opened for downward flow. When its
-trace span completes, fields explicitly opened for upward flow are imported
-into its owning host. Imported values retain their originating scope and
-propagation direction. This is a boundary-sharing mechanism, not a global
+A child imports only fields explicitly opened for downward flow. Imported
+values remain inherited, so a child's own local value shadows an inherited
+value with the same key rather than overwriting it. When its trace span
+completes, fields explicitly opened for upward flow are imported into its
+owning host. Imported values retain their originating scope and propagation
+direction. This is a boundary-sharing mechanism, not a global
 context registry; unrelated objects and sibling branches do not see closed
 fields. A host may still explicitly export/import context when no trace
 parent-child relationship exists.
