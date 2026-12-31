@@ -41,7 +41,7 @@ class Statement implements \JsonSerializable
             if (!$decoded instanceof \stdClass) {
                 throw new \InvalidArgumentException('Statement JSON must contain an object.');
             }
-            $data = get_object_vars($decoded);
+            $data = $this->normalizeJsonValue(get_object_vars($decoded));
         }
 
         if ($replace) $this->fields = [];
@@ -51,6 +51,21 @@ class Statement implements \JsonSerializable
         }
 
         return $this;
+    }
+
+    private function normalizeJsonValue(mixed $value): mixed
+    {
+        if ($value instanceof \\stdClass) {
+            $value = get_object_vars($value);
+        }
+        if (is_array($value)) {
+            $normalized = [];
+            foreach ($value as $key => $item) {
+                $normalized[$key] = $this->normalizeJsonValue($item);
+            }
+            return $normalized;
+        }
+        return $value;
     }
 
     public function field(string $name, mixed ...$value): mixed
