@@ -103,7 +103,8 @@ class TraceableTest extends TestCase
         $host->completeTrace($record, ['status' => 500], ['outcome' => 'failure']);
 
         self::assertSame('application.request', $record->operation());
-        self::assertSame($host, $record->describe()[0]->source());
+        self::assertSame(TraceableHost::class, $record->describe()[0]->source()['@type']);
+        self::assertSame(spl_object_id($host), $record->describe()[0]->source()['@object_id']);
         self::assertSame(Statement::QUERY, $record->describe()[0]->type());
         self::assertSame('failure', $record->traceMetadata()['outcome']);
         self::assertArrayHasKey('duration_ms', $record->traceMetadata());
