@@ -55,7 +55,7 @@ class Statement implements \JsonSerializable
 
     private function normalizeJsonValue(mixed $value): mixed
     {
-        if ($value instanceof \\stdClass) {
+        if ($value instanceof \stdClass) {
             $value = get_object_vars($value);
         }
         if (is_array($value)) {
