@@ -86,6 +86,26 @@ final class StatementContractsTest extends TestCase
         ], $statement->toArray()['target']);
     }
 
+    public function testObjectReferencesPreferStructuredHandles(): void
+    {
+        $source = new class {
+            public function handle(): Handle
+            {
+                return new Handle('service:catalog', 'urn', 'services', 'service');
+            }
+        };
+        $statement = new Statement(['source' => $source, 'primary' => Classification::SELF, 'predicate' => Predicate::IS]);
+
+        $reference = $statement->toArray()['source'];
+        $this->assertSame(get_class($source), $reference['@type']);
+        $this->assertSame([
+            'value' => 'service:catalog',
+            'scheme' => 'urn',
+            'namespace' => 'services',
+            'type' => 'service',
+        ], $reference['@handle']);
+    }
+
     public function testOptionalResolverDoesNotBecomeStatementData(): void
     {
         $statement = new Statement(['type' => Statement::QUERY, 'primary' => Classification::SELF, 'predicate' => Predicate::EXPECTS]);
