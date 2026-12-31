@@ -11,6 +11,8 @@ use BlueFission\Behavioral\Behaviors\State;
 use BlueFission\Prototypes\Macro;
 use BlueFission\Prototypes\Operation;
 use BlueFission\Prototypes\Statement;
+use BlueFission\Semantics\Predicate;
+use BlueFission\Semantics\Modality;
 
 /**
  * Demonstrates the boundary between host state policy and operation
@@ -51,10 +53,10 @@ $operation->addCondition([
 $operation->addExpectation(new Statement([
     'type' => Statement::DECLARATION,
     'primary' => 'climate:living-room',
-    'predicate' => 'has',
+    'predicate' => Predicate::HAS,
     'focus' => 'temperature',
     'referent' => $target,
-    'modality' => 'expectation',
+    'modality' => Modality::EXPECTATION,
 ]));
 
 echo "StateMachine and Operation feedback composition\n";
@@ -65,10 +67,10 @@ $controller->recordTrace('climate-adjustment', [
     new Statement([
         'type' => Statement::DECLARATION,
         'primary' => 'climate:living-room',
-        'predicate' => 'observed',
+        'predicate' => Predicate::OBSERVED,
         'focus' => 'temperature',
         'referent' => $temperature,
-        'modality' => 'assertion',
+        'modality' => Modality::ASSERTION,
     ]),
 ], ['host_state' => State::NORMAL, 'operation_status' => $operation->status()]);
 
@@ -80,7 +82,7 @@ $controller->recordTrace('maintenance-block', [
     new Statement([
         'type' => Statement::DECLARATION,
         'primary' => 'climate:living-room',
-        'predicate' => 'expects',
+        'predicate' => Predicate::EXPECTS,
         'focus' => 'adjustment',
         'referent' => 'blocked during maintenance',
         'modality' => 'assertion',
