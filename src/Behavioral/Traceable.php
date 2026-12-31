@@ -216,6 +216,9 @@ trait Traceable
      */
     public function beginTrace(string $operation, mixed $request = null, array $metadata = []): Record
     {
+        if ($this->_traceParentHost !== null) {
+            $this->contextImport($this->_traceParentHost->contextExport('down'));
+        }
         $parent = $this->traceActive() ?? $this->_traceParent;
         if ($parent instanceof Record) {
             $metadata['parent_stamp'] = $parent->stamp();
