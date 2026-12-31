@@ -4,6 +4,7 @@ namespace BlueFission\Cli\Output\Elements;
 
 use BlueFission\Cli\Output\IRenderable;
 use BlueFission\Cli\Output\Support\Ansi;
+use BlueFission\Cli\Output\Support\BorderChars;
 
 /**
  * Deterministic orthogonal node/connection display for terminal panels.
@@ -270,13 +271,13 @@ class NodeGraph implements IRenderable
         $y = $node['y'];
         $right = $x + $node['width'] - 1;
         $bottom = $y + $node['height'] - 1;
-        $double = $node['border'] === 'double';
-        $horizontal = $double ? '═' : '─';
-        $vertical = $double ? '║' : '│';
-        $tl = $double ? '╔' : '┌';
-        $tr = $double ? '╗' : '┐';
-        $bl = $double ? '╚' : '└';
-        $br = $double ? '╝' : '┘';
+        $borderStyle = $node['border'] === 'single' ? 'light' : $node['border'];
+        $horizontal = BorderChars::styled('horizontal', $borderStyle);
+        $vertical = BorderChars::styled('vertical', $borderStyle);
+        $tl = BorderChars::styled('top_left', $borderStyle);
+        $tr = BorderChars::styled('top_right', $borderStyle);
+        $bl = BorderChars::styled('bottom_left', $borderStyle);
+        $br = BorderChars::styled('bottom_right', $borderStyle);
 
         for ($column = $x + 1; $column < $right; $column++) {
             $this->putNodeCell($cells, $column, $y, $horizontal, $node);
@@ -329,23 +330,26 @@ class NodeGraph implements IRenderable
     private function junctionGlyph(array $directions, string $style): string
     {
         $key = implode('', $directions);
-        $single = [
-            'LR' => '─', 'DU' => '│',
-            'DR' => '┌', 'DL' => '┐', 'RU' => '└', 'LU' => '┘',
-            'DLR' => '┬', 'LRU' => '┴', 'DRU' => '├', 'DLU' => '┤',
-            'DLRU' => '┼',
-        ];
-        $double = [
-            'LR' => '═', 'DU' => '║',
-            'DR' => '╔', 'DL' => '╗', 'RU' => '╚', 'LU' => '╝',
-            'DLR' => '╦', 'LRU' => '╩', 'DRU' => '╠', 'DLU' => '╣',
-            'DLRU' => '╬',
+        $types = [
+            'LR' => 'horizontal',
+            'DU' => 'vertical',
+            'DR' => 'top_left',
+            'DL' => 'top_right',
+            'RU' => 'bottom_left',
+            'LU' => 'bottom_right',
+            'DLR' => 'top',
+            'LRU' => 'bottom',
+            'DRU' => 'left',
+            'DLU' => 'right',
+            'DLRU' => 'cross',
         ];
 
-        if ($style === 'dashed') {
-            return in_array($key, ['LR'], true) ? '┄' : (in_array($key, ['DU'], true) ? '┆' : '┼');
-        }
-        return ($style === 'double' ? $double : $single)[$key] ?? '┼';
+        $borderStyle = match ($style) {
+            'double' => 'double',
+            'dashed' => 'dashed',
+            default => 'light',
+        };
+        return BorderChars::styled($types[$key] ?? 'cross', $borderStyle);
     }
 
     private static function characters(string $text): array
