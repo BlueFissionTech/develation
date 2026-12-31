@@ -69,10 +69,10 @@ class NodeGraph implements IRenderable
         foreach ($content as $line) {
             if (is_object($line) && method_exists($line, 'render')) {
                 $line = $line->render();
-            } elseif ($line instanceof \\Stringable) {
+            } elseif ($line instanceof \Stringable) {
                 $line = (string)$line;
             } elseif (!is_scalar($line) && $line !== null) {
-                throw new \\InvalidArgumentException('Graph node content must be scalar or renderable.');
+                throw new \InvalidArgumentException('Graph node content must be scalar or renderable.');
             }
             $normalizedContent[] = (string)($line ?? '');
         }
