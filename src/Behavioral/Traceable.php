@@ -250,6 +250,7 @@ trait Traceable
         if ($parent instanceof Record) {
             $parent->add(new Statement([
                 'source' => $this,
+                'target' => $this->_traceParentHost,
                 'type' => Statement::DECLARATION,
                 'primary' => $parent->stamp(),
                 'predicate' => Predicate::HAS,
