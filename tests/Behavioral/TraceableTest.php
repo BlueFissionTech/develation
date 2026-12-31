@@ -71,6 +71,8 @@ class TraceableTest extends TestCase
         self::assertNull($host->recordTrace('ignored'));
         self::assertSame(0, $host->traceCount());
         self::assertSame([], $host->traceExport());
+        $host->traceChild(new TraceableHost());
+        self::assertSame([], $host->traceChildren());
 
         $host->enableTrace();
         $record = $host->recordTrace('retained');
