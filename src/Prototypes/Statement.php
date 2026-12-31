@@ -73,6 +73,15 @@ class Statement implements \JsonSerializable
         if (trim($name) === '') {
             throw new \InvalidArgumentException('A statement field requires a name.');
         }
+
+        // Preserve the familiar subject/object vocabulary as aliases for the
+        // canonical primary/focus fields used by newer semantic consumers.
+        $name = match ($name) {
+            'subject' => 'primary',
+            'object' => 'focus',
+            default => $name,
+        };
+
         if ($value === []) return $this->fields[$name] ?? null;
 
         if ($name === 'type' && !in_array($value[0], self::TYPES, true)) {
@@ -86,6 +95,8 @@ class Statement implements \JsonSerializable
     public function source(mixed ...$value): mixed { return $this->field('source', ...$value); }
     public function type(mixed ...$value): mixed { return $this->field('type', ...$value); }
     public function primary(mixed ...$value): mixed { return $this->field('primary', ...$value); }
+    public function subject(mixed ...$value): mixed { return $this->field('primary', ...$value); }
+    public function object(mixed ...$value): mixed { return $this->field('focus', ...$value); }
     public function predicate(mixed ...$value): mixed { return $this->field('predicate', ...$value); }
     public function focus(mixed ...$value): mixed { return $this->field('focus', ...$value); }
     public function relator(mixed ...$value): mixed { return $this->field('relator', ...$value); }
@@ -112,7 +123,7 @@ class Statement implements \JsonSerializable
 
     public function isComplete(): bool
     {
-        foreach (['type', 'primary', 'predicate'] as $field) {
+        foreach (['primary', 'predicate'] as $field) {
             $value = $this->field($field);
             if ($value === null || $value === '' || $value === []) return false;
         }
