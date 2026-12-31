@@ -16,6 +16,14 @@ class MagicHandleProbe
     }
 }
 
+class ConcreteHandleProbe
+{
+    public function handle(): array
+    {
+        return ['asset' => 'artifact-42'];
+    }
+}
+
 class StatementSnapshotSafetyTest extends TestCase
 {
     public function testSnapshotDoesNotInvokeMagicHandleFallback(): void
