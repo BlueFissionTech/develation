@@ -134,8 +134,12 @@ trait Context
     }
 
     /** Import explicitly exported values as inherited context without shadowing local fields. */
-    public function contextImport(array $fields): static
+    public function contextImport(array $fields, bool $replace = false): static
     {
+        if ($replace) {
+            $this->_contextInheritedValues = [];
+            $this->_contextInheritedPolicies = [];
+        }
         foreach ($fields as $key => $field) {
             if (!is_array($field) || !array_key_exists('value', $field)) continue;
             $key = (string) $key;
