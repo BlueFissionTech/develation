@@ -303,6 +303,9 @@ trait Traceable
 
         $record->traceMetadata(array_merge($record->traceMetadata(), $metadata));
         unset($this->_activeTraces[spl_object_id($record)]);
+        if ($this->_traceParentHost !== null) {
+            $this->_traceParentHost->contextImport($this->contextExport('up'));
+        }
         return $record;
     }
 
