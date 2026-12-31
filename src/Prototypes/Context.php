@@ -19,7 +19,7 @@ trait Context
 {
     protected array $_contextValues = [];
     protected array $_contextPolicies = [];
-    protected string $_contextScope = 'local';
+    protected string $_contextScope = '';
 
     public function contextData(?array $context = null): array|static
     {
@@ -28,7 +28,7 @@ trait Context
         $this->_contextPolicies = [];
         foreach ($context as $key => $_) {
             $this->_contextPolicies[(string) $key] = [
-                'scope' => $this->_contextScope,
+                'scope' => $this->contextScope(),
                 'visibility' => 'closed',
                 'direction' => 'both',
             ];
@@ -47,7 +47,7 @@ trait Context
     /** Set or retrieve the descriptive scope identity for this context owner. */
     public function contextScope(?string $scope = null): string|static
     {
-        if ($scope === null) return $this->_contextScope;
+        if ($scope === null) return $this->_contextScope !== '' ? $this->_contextScope : static::class;
         if (trim($scope) === '') throw new InvalidArgumentException('A context scope must be non-empty.');
         $this->_contextScope = $scope;
         return $this;
@@ -67,7 +67,7 @@ trait Context
             throw new InvalidArgumentException('Context propagation direction must be up, down, or both.');
         }
         $this->_contextPolicies[$key] = [
-            'scope' => $this->_contextPolicies[$key]['scope'] ?? $this->_contextScope,
+            'scope' => $this->_contextPolicies[$key]['scope'] ?? $this->contextScope(),
             'visibility' => $visibility,
             'direction' => $direction,
         ];
