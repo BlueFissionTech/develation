@@ -78,7 +78,7 @@ trait Traceable
         $record->stamp($key);
         if ($entries !== [] && $entries !== null) {
             foreach (is_array($entries) && array_is_list($entries) ? $entries : [$entries] as $entry) {
-                $record->add($entry);
+                $record->add($entry instanceof Statement ? $this->traceStatement($entry) : $entry);
             }
         }
         $ledger->add($record, $key);
@@ -235,7 +235,7 @@ trait Traceable
         $this->_activeTraces[spl_object_id($record)] = $record;
 
         if ($request !== null) {
-            $record->add($request instanceof Statement ? $request : new Statement([
+            $record->add($request instanceof Statement ? $this->traceStatement($request) : new Statement([
                 'source' => $this,
                 'type' => Statement::QUERY,
                 'primary' => Classification::SELF,
@@ -275,7 +275,7 @@ trait Traceable
         ?\Throwable $failure = null
     ): Record {
         if ($response !== null) {
-            $record->add($response instanceof Statement ? $response : new Statement([
+            $record->add($response instanceof Statement ? $this->traceStatement($response) : new Statement([
                 'source' => $this,
                 'type' => Statement::DECLARATION,
                 'primary' => Classification::SELF,
@@ -489,6 +489,16 @@ trait Traceable
             ];
         }
         return $export;
+    }
+
+    /** Clone supplied evidence and assign this host when its source is unspecified. */
+    protected function traceStatement(Statement $statement): Statement
+    {
+        $statement = clone $statement;
+        if ($statement->source() === null) {
+            $statement->source($this);
+        }
+        return $statement;
     }
 
     /** Return explicitly exposed host context without crossing a failed snapshot boundary. */
