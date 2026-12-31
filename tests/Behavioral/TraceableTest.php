@@ -153,7 +153,7 @@ class TraceableTest extends TestCase
         $parent->contextValue('ephemeral', 'first-request');
         $parent->contextVisibility('ephemeral', 'open', 'down');
         $parent->contextVisibility('request-id', 'open', 'down');
-        $parent->traceChild($child);
+        $child->contextImport($parent->contextExport('down'), true);
 
         self::assertNull($child->contextValue('private-token'));
         self::assertSame('process:private', $parent->contextFieldScope('private-token'));
@@ -163,6 +163,7 @@ class TraceableTest extends TestCase
         self::assertSame('service-local', $child->contextValue('request-id'));
 
         $parent->contextRemove('ephemeral');
+        $child->contextImport($parent->contextExport('down'), true);
         $refresh = $child->beginTrace('service.next-request');
         self::assertNull($child->contextValue('ephemeral'));
         $child->completeTrace($refresh);
@@ -171,6 +172,7 @@ class TraceableTest extends TestCase
         $child->contextVisibility('result-count', 'open', 'up');
         $span = $child->beginTrace('service.call');
         $child->completeTrace($span);
+        $parent->contextImport($child->contextExport('up'));
 
         self::assertSame(3, $parent->contextValue('result-count'));
         self::assertSame('req-42', $parent->contextValue('request-id'));
