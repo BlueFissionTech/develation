@@ -34,8 +34,8 @@ class TraceableTest extends TestCase
         self::assertSame($first, $host->trace(0));
         self::assertSame($second, $host->trace(-1));
         self::assertSame($first, $host->trace($first->stamp()));
-        self::assertSame('received', $first->describe()[0]->predicate());
-        self::assertSame('returned', $second->describe()[0]->predicate());
+        self::assertSame(Predicate::CAPTURED, $first->describe()[0]->predicate());
+        self::assertSame(Predicate::RAISES, $second->describe()[0]->predicate());
         self::assertCount(2, $host->traceExport());
         self::assertArrayHasKey('entries', $host->traceExport()[$first->stamp()]);
     }
