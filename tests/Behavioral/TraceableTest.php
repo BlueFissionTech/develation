@@ -102,11 +102,12 @@ class TraceableTest extends TestCase
         $service->completeTrace($nested, ['status' => 'nested']);
         $service->completeTrace($child, ['status' => 'ok']);
 
+        $application->completeTrace($parent, ['status' => 'ok']);
+
         $otherParent = $application->beginTrace('application.other-request');
         $service->traceParent($otherParent);
         $otherChild = $service->beginTrace('service.other-call');
         $service->completeTrace($otherChild, ['status' => 'other']);
-        $application->completeTrace($parent, ['status' => 'ok']);
         $application->completeTrace($otherParent, ['status' => 'ok']);
 
         $tree = $application->traceAggregate([], true);
