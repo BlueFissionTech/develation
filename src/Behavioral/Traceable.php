@@ -176,7 +176,7 @@ trait Traceable
         return $this;
     }
 
-    /** Set or retrieve the owning traceable host for scoped context flow. */
+    /** Set or retrieve the owning host used for trace-parent correlation. */
     public function traceParentHost(?object $host = null): mixed
     {
         if (func_num_args() === 0) return $this->_traceParentHost;
