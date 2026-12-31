@@ -489,7 +489,7 @@ trait Traceable
     {
         if (method_exists($this, 'contextSnapshot')) {
             try {
-                return $this->contextSnapshot();
+                return $this->contextExport('both');
             } catch (\\Throwable) {
                 return [];
             }
