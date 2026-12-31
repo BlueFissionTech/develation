@@ -144,10 +144,11 @@ or disable and clear its ledger; an optional bounded/TTL-aware memory fixture
 can be introduced separately without coupling Traceable to storage.
 
 - `recordTrace($operation, $entries, $metadata)` adds a completed or
-  manually assembled Record.
+  manually assembled Record when enabled; it returns `null` while disabled.
 - `beginTrace($operation, $request, $metadata)` begins a lifecycle span and
-  returns its Record.
-- `completeTrace($record, $response, $metadata, $failure)` closes that span.
+  returns its Record when enabled, or `null` while disabled.
+- `completeTrace($record, $response, $metadata, $failure)` closes that span; a
+  null record is safely ignored.
   Asynchronous operations should complete at their actual terminal boundary,
   not when the start method returns.
 - `traceActive()` returns the most recently begun, still-open span.
