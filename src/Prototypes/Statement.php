@@ -144,11 +144,11 @@ class Statement implements \JsonSerializable
         if (is_callable([$value, 'handle'])) {
             try {
                 $handle = $value->handle();
-                if ($handle instanceof \\JsonSerializable) {
+                if ($handle instanceof \JsonSerializable) {
                     $reference['@handle'] = $handle->jsonSerialize();
                     return $reference;
                 }
-                if ($handle instanceof \\Stringable) {
+                if ($handle instanceof \Stringable) {
                     $reference['@handle'] = (string) $handle;
                     return $reference;
                 }
@@ -194,10 +194,10 @@ class Statement implements \JsonSerializable
             if (is_callable([$value, 'handle'])) {
                 try {
                     $handle = $value->handle();
-                    if ($handle instanceof \\JsonSerializable) {
+                    if ($handle instanceof \JsonSerializable) {
                         $reference['@handle'] = $handle->jsonSerialize();
                         $hasHandle = true;
-                    } elseif ($handle instanceof \\Stringable) {
+                    } elseif ($handle instanceof \Stringable) {
                         $reference['@handle'] = (string) $handle;
                         $hasHandle = true;
                     } elseif (is_scalar($handle) || $handle === null) {
