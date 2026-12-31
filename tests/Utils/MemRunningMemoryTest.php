@@ -22,18 +22,6 @@ class MemorySerializableProbe implements MemorySerializable
     {
         $this->counter = (int) ($snapshot['counter'] ?? 0);
     }
-    public function testSmartSerializableUsesExplicitProjectionAndCanRestoreIt(): void
-    {
-        Mem::up();
-        $participant = new MemorySerializableProbe();
-        $participant->counter = 42;
-
-        self::assertTrue(Mem::remember('participant', $participant));
-        $participant->counter = 0;
-        self::assertTrue(Mem::restoreInto('participant', $participant));
-        self::assertSame(42, $participant->counter);
-    }
-
 }
 
 class MemRunningMemoryTest extends TestCase
@@ -119,5 +107,16 @@ class MemRunningMemoryTest extends TestCase
         self::assertSame(['value' => 3], Mem::recall('retained'));
         Mem::down(true);
         self::assertSame(0, Mem::memoryCount());
+    }
+    public function testSmartSerializableUsesExplicitProjectionAndCanRestoreIt(): void
+    {
+        Mem::up();
+        $participant = new MemorySerializableProbe();
+        $participant->counter = 42;
+
+        self::assertTrue(Mem::remember('participant', $participant));
+        $participant->counter = 0;
+        self::assertTrue(Mem::restoreInto('participant', $participant));
+        self::assertSame(42, $participant->counter);
     }
 }
