@@ -39,7 +39,11 @@ trait Traceable
     public function traceEnabled(?bool $enabled = null): bool|static
     {
         if ($enabled === null) return $this->_traceEnabled;
-        $this->_traceEnabled = $enabled;
+        if ($enabled) {
+            $this->_traceEnabled = true;
+        } else {
+            $this->disableTrace();
+        }
         return $this;
     }
 
@@ -505,7 +509,7 @@ trait Traceable
     /** Return the ordered ledger collection. */
     public function traces(): Collection
     {
-        return $this->traceLedger();
+        return $this->_ledger instanceof Collection ? $this->_ledger : new Collection();
     }
 
     public function traceCount(): int
