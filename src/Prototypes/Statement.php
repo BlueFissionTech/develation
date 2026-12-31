@@ -130,9 +130,30 @@ class Statement implements \JsonSerializable
     {
         $result = [];
         foreach ($this->fields as $name => $value) {
-            $result[$name] = $this->serializeValue($value, $seen);
+            $result[$name] = in_array($name, ['source', 'target'], true) && is_object($value)
+                ? $this->serializeObjectReference($value)
+                : $this->serializeValue($value, $seen);
         }
         return $result;
+    }
+
+    private function serializeObjectReference(object $value): array
+    {
+        $id = spl_object_id($value);
+        $reference = ['@type' => get_class($value)];
+        if (is_callable([$value, 'handle'])) {
+            try {
+                $handle = $value->handle();
+                if (is_scalar($handle) || $handle === null) {
+                    $reference['@handle'] = $handle;
+                    return $reference;
+                }
+            } catch (\Throwable) {
+                // Fall through to the process-local identity.
+            }
+        }
+        $reference['@object_id'] = $id;
+        return $reference;
     }
 
     private function serializeValue(mixed $value, array &$seen): mixed
