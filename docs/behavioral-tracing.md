@@ -102,16 +102,16 @@ $service->contextValue('result-count', 3);
 $service->contextVisibility('result-count', 'open', 'up');
 ```
 
-A child imports only fields explicitly opened for downward flow. Imported
-values remain inherited, so a child's own local value shadows an inherited
-value with the same key rather than overwriting it. When its trace span
-completes, fields explicitly opened for upward flow are imported into its
-owning host. Imported values retain their originating scope and propagation
-direction. New child spans refresh inherited downward context so values from a
-previous request do not linger. This is a boundary-sharing mechanism, not a
-global context registry; unrelated objects and sibling branches do not see
-closed fields. A host may still explicitly export/import context when no trace
-parent-child relationship exists.
+Context propagation is deliberately separate from trace registration. A host
+or downstream consumer explicitly calls `contextExport('down')` and
+`contextImport()` to share selected fields with a child, and explicitly imports
+`contextExport('up')` when upward sharing is intended. Imported values remain
+inherited, so a child's own local value shadows an inherited value with the
+same key. Re-import with the replacement flag at a new request boundary to
+prevent stale inherited values from lingering. This is a boundary-sharing
+mechanism, not a global context registry; unrelated objects and sibling
+branches do not see closed fields. `traceChild()` only registers a child for
+trace correlation when tracing is enabled; it does not propagate context.
 
 ## Traceable API
 
@@ -155,7 +155,8 @@ can be introduced separately without coupling Traceable to storage.
 - `traceParent($record)` sets or retrieves the parent Record used to correlate
   a child object's next span.
 - `traceChild($object)` registers a traceable child for recursive aggregation
-  and associates it with the host's current/latest Record.
+  and associates it with the host's current/latest Record. Registration is
+  ignored while tracing is disabled and does not share context.
 - `traceAggregate([], true)` returns a nested host tree. The default
   `traceAggregate()` returns a chronological flat list across the host and
   its registered descendants. `traceRequestAggregate($root, true)` filters
