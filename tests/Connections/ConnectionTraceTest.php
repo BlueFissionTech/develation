@@ -30,6 +30,18 @@ class TraceableTestConnection extends Connection
 
 class ConnectionTraceTest extends TestCase
 {
+    public function testConnectionTracingIsDisabledByDefault(): void
+    {
+        $connection = new TraceableTestConnection();
+
+        $connection->open();
+        $connection->close();
+
+        self::assertFalse($connection->traceEnabled());
+        self::assertSame(0, $connection->traceCount());
+        self::assertSame([], $connection->traceExport());
+    }
+
     public function testOpenAndCloseAreRecordedAsLifecycleSpans(): void
     {
         $connection = new TraceableTestConnection();
