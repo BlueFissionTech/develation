@@ -155,8 +155,8 @@ trait Configurable
     public function status($message = null): mixed
     {
         if (Val::isNull($message)) {
-            $message = end($this->_status);
-            return $message;
+            $statuses = is_array($this->_status ?? null) ? $this->_status : [];
+            return $statuses === [] ? null : end($statuses);
         }
         $this->_status[] = $message;
 
