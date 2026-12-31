@@ -36,7 +36,7 @@ final class NodeGraphTest extends TestCase
 
         $output = $graph->render();
 
-        self::assertMatchesRegularExpression('/[═=]/u', $output);
+        self::assertMatchesRegularExpression('/[═-]/u', $output);
         self::assertMatchesRegularExpression('/[┄-]/u', $output);
         self::assertStringContainsString('◆', $output);
     }
