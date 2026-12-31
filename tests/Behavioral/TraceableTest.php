@@ -136,8 +136,9 @@ class TraceableTest extends TestCase
         self::assertSame('service-local', $child->contextValue('request-id'));
 
         $parent->contextRemove('ephemeral');
-        $child->beginTrace('service.next-request');
+        $refresh = $child->beginTrace('service.next-request');
         self::assertNull($child->contextValue('ephemeral'));
+        $child->completeTrace($refresh);
         $child->contextScope('service:catalog');
         $child->contextValue('result-count', 3);
         $child->contextVisibility('result-count', 'open', 'up');
