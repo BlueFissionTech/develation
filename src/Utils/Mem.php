@@ -317,6 +317,15 @@ class Mem
         return self::$memoryStorage;
     }
 
+    /** Restore a retained snapshot into an explicitly compatible participant. */
+    public static function restoreInto(string $key, MemorySerializable $participant): bool
+    {
+        $snapshot = self::recall($key);
+        if (!is_array($snapshot)) return false;
+        $participant->restoreMemorySnapshot($snapshot);
+        return true;
+    }
+
     /** Persist one retained snapshot only when explicitly requested. */
     public static function persistMemory(string $key): bool
     {
