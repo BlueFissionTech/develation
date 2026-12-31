@@ -96,6 +96,22 @@ final class StatementContractsTest extends TestCase
         ], $statement->toArray());
     }
 
+    public function testEarlierGrammaticalNamesAreNotCompatibilityAliases(): void
+    {
+        $statement = new Statement([
+            'subject' => 'legacy-subject',
+            'object' => 'legacy-object',
+            'predicate' => Predicate::IS,
+        ]);
+
+        $this->assertNull($statement->primary());
+        $this->assertNull($statement->focus());
+        $this->assertNull($statement->referent());
+        $this->assertSame('legacy-subject', $statement->field('subject'));
+        $this->assertSame('legacy-object', $statement->field('object'));
+        $this->assertFalse($statement->isComplete());
+    }
+
     public function testInvalidStatementTypeIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
