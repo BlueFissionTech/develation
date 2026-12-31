@@ -240,27 +240,35 @@ class SQLiteLink extends Connection implements IConfigurable
             if ($positional) {
                 foreach ($parameterNames as $parameterName) {
                     if ($parameterName !== null && !str_starts_with($parameterName, '?')) {
-                        throw new \\InvalidArgumentException('Named placeholders require named query bindings.');
+                        throw new \InvalidArgumentException('Named placeholders require named query bindings.');
                     }
                 }
             } else {
                 $expectedNames = array_values(array_filter($parameterNames, static fn ($name) => $name !== null));
                 if (count($expectedNames) !== count($parameterNames)) {
-                    throw new \\InvalidArgumentException('Positional placeholders require positional query bindings.');
-                }
-                $providedNames = [];
-                foreach (array_keys($bindings) as $key) {
-                    if (!Str::is($key) || $key === '') {
-                        throw new \\InvalidArgumentException('Named query bindings require string keys.');
-                    }
-                    $providedNames[] = Arr::has([':', '@', '
-                if (!$positional && (!Str::is($key) || $key === '')) {
-                    throw new \InvalidArgumentException('Named query bindings require string keys.');
+                    throw new \InvalidArgumentException('Positional placeholders require positional query bindings.');
                 }
 
+                $providedNames = [];
+                foreach (array_keys($bindings) as $key) {
+                    if (!is_string($key) || $key === '') {
+                        throw new \InvalidArgumentException('Named query bindings require string keys.');
+                    }
+                    $providedNames[] = in_array($key[0], [':', '@', '$'], true) ? $key : ':' . $key;
+                }
+
+                sort($expectedNames);
+                sort($providedNames);
+                if ($expectedNames !== $providedNames) {
+                    throw new \InvalidArgumentException('Named query bindings do not match placeholders.');
+                }
+            }
+
+            $position = 0;
+            foreach ($bindings as $key => $value) {
                 $parameter = $positional
                     ? ++$position
-                    : (Arr::has([':', '@', '$'], $key[0], true) ? $key : ':' . $key);
+                    : (in_array($key[0], [':', '@', '$'], true) ? $key : ':' . $key);
 
                 if ($value instanceof SQLiteBlob) {
                     $value = $value->bytes();
@@ -268,7 +276,7 @@ class SQLiteLink extends Connection implements IConfigurable
                 } elseif (Val::isNull($value)) {
                     $type = SQLITE3_NULL;
                 } elseif (Flag::isBool($value)) {
-                    $value = (int)$value;
+                    $value = (int) $value;
                     $type = SQLITE3_INTEGER;
                 } elseif (Num::isInt($value)) {
                     $type = SQLITE3_INTEGER;
@@ -285,12 +293,7 @@ class SQLiteLink extends Connection implements IConfigurable
                 }
             }
 
-            $result = $statement->execute();
-            if ($result === false) {
-                $statement->close();
-            }
-
-            return $result;
+            return $statement->execute();
         } catch (\Throwable $exception) {
             $statement->close();
             throw $exception;
