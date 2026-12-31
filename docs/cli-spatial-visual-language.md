@@ -47,6 +47,12 @@ These terms should remain composable. A mounted storage view can expose regions 
 
 The existing Canvas remains a general character-cell drawing surface. BrailleCanvas is a higher-density raster projection intended primarily for charts and pointillized signal displays. NodeGraph provides a simple orthogonal graph that can be embedded in the existing Panel.
 
+## Component composition
+
+Drawable children are composited by visible terminal columns rather than raw byte offsets. Each cell retains its active SGR styling, and an overlay replaces both the glyph and its style at the occupied columns. The renderer then re-establishes the underlying style after the overlay ends. This prevents ANSI color sequences from drifting when colored children overlap or are layered.
+
+The composition path is intended for terminal styling and visible text. It does not turn cursor-control sequences into layout primitives; component position and size remain the source of spatial placement.
+
 ## BrailleCanvas
 
 A terminal cell represents a 2-by-4 dot matrix. The canvas accepts pixel coordinates, composes named layers, and packs the final dot mask into Unicode Braille.
