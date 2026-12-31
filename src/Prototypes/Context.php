@@ -40,7 +40,7 @@ trait Context
     {
         if ($value === []) return $this->_contextValues[$key] ?? null;
         $this->_contextValues[$key] = $value[0];
-        $this->_contextPolicies[$key] ??= ['scope' => $this->_contextScope, 'visibility' => 'closed', 'direction' => 'both'];
+        $this->_contextPolicies[$key] ??= ['scope' => $this->contextScope(), 'visibility' => 'closed', 'direction' => 'both'];
         return $this;
     }
 
