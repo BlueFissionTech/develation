@@ -154,6 +154,7 @@ class TraceableTest extends TestCase
         $parent->contextValue('ephemeral', 'first-request');
         $parent->contextVisibility('ephemeral', 'open', 'down');
         $parent->contextVisibility('request-id', 'open', 'down');
+        $parent->traceChild($child);
         self::assertNull($child->contextValue('request-id'));
         $child->contextImport($parent->contextExport('down'), true);
 
