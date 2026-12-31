@@ -296,7 +296,12 @@ class BrailleCanvas implements IRenderable
                         if ($composite[3] > 0.06) {
                             $bit = self::DOT_BITS[$dotY][$dotX];
                             $mask |= (1 << $bit);
-                            $colors[] = $composite;
+                            $colors[] = [
+                                $composite[0] / $composite[3],
+                                $composite[1] / $composite[3],
+                                $composite[2] / $composite[3],
+                                $composite[3],
+                            ];
                         }
                     }
                 }
