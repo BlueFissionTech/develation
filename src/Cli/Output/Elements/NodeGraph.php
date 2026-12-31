@@ -164,6 +164,7 @@ class NodeGraph implements IRenderable
                         'color' => $edge['color'],
                         'dim' => $edge['dim'],
                         'layer' => $edge['layer'],
+                        'icon' => true,
                     ];
                 }
             }
@@ -184,6 +185,9 @@ class NodeGraph implements IRenderable
 
         foreach ($routes as $key => $route) {
             [$y, $x] = array_map('intval', explode(':', $key));
+            if (!empty($cells[$y][$x]['icon'])) {
+                continue;
+            }
             if (isset($cells[$y][$x]) && ($cells[$y][$x]['layer'] ?? -1) > ($route['style']['layer'] ?? 0)) {
                 continue;
             }
