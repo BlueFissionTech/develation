@@ -84,6 +84,8 @@ class TraceableTest extends TestCase
         $host->completeTrace($record, ['status' => 500], ['outcome' => 'failure']);
 
         self::assertSame('application.request', $record->operation());
+        self::assertSame($host, $record->describe()[0]->source());
+        self::assertSame(Statement::QUERY, $record->describe()[0]->type());
         self::assertSame('failure', $record->traceMetadata()['outcome']);
         self::assertArrayHasKey('duration_ms', $record->traceMetadata());
         self::assertCount(5, $record->describe());
@@ -99,11 +101,13 @@ class TraceableTest extends TestCase
 
         $parent->contextScope('application:alpha');
         $parent->contextValue('private-token', 'not-shared');
+        $parent->contextFieldScope('private-token', 'process:private');
         $parent->contextValue('request-id', 'req-42');
         $parent->contextVisibility('request-id', 'open', 'down');
         $parent->traceChild($child);
 
         self::assertNull($child->contextValue('private-token'));
+        self::assertSame('process:private', $parent->contextFieldScope('private-token'));
         self::assertSame('req-42', $child->contextValue('request-id'));
 
         $child->contextScope('service:catalog');
