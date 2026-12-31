@@ -23,7 +23,7 @@ class TraceableTest extends TestCase
     {
         $host = new TraceableHost();
         $first = $host->recordTrace('HTTP Request', [
-            new Statement(['subject' => 'request', 'predicate' => 'received']),
+            new Statement(['type' => Statement::QUERY, 'primary' => Classification::SELF, 'predicate' => Predicate::CAPTURED]),
         ]);
         $second = $host->recordTrace('HTTP Response', [
             '{"subject":"response","predicate":"returned"}',
@@ -61,11 +61,11 @@ class TraceableTest extends TestCase
     public function testRecordAcceptsStatementArrayAndJsonEntries(): void
     {
         $record = new Record('query');
-        $record->add(['subject' => 'query', 'predicate' => 'issued']);
-        $record->add('{"subject":"database","predicate":"returned","object":3}');
+        $record->add(['type' => Statement::QUERY, 'primary' => Classification::SELF, 'predicate' => Predicate::CAPTURED]);
+        $record->add('{"type":"declaration","primary":"database","predicate":"has","referent":3}');
 
         self::assertCount(2, $record->describe());
-        self::assertSame(3, $record->describe()[1]->object());
+        self::assertSame(3, $record->describe()[1]->referent());
     }
 
     public function testLifecycleSpansCaptureRequestResponseAndBehaviorEvents(): void
@@ -85,8 +85,8 @@ class TraceableTest extends TestCase
         self::assertSame('failure', $record->traceMetadata()['outcome']);
         self::assertArrayHasKey('duration_ms', $record->traceMetadata());
         self::assertCount(5, $record->describe());
-        self::assertSame('performed', $record->describe()[2]->predicate());
-        self::assertSame('idle', $record->describe()[3]->object()['context']['from']);
+        self::assertSame(Predicate::RAISES, $record->describe()[2]->predicate());
+        self::assertSame('idle', $record->describe()[3]->referent()['context']['from']);
         self::assertNull($host->traceActive());
     }
 
