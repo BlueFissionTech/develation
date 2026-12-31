@@ -42,4 +42,20 @@ class StatementSnapshotSafetyTest extends TestCase
         self::assertSame(MagicHandleProbe::class, $snapshot['source']['@type']);
         self::assertSame(spl_object_id($source), $snapshot['source']['@object_id']);
     }
+
+    public function testSnapshotPreservesExplicitConcreteHandleValues(): void
+    {
+        $statement = new Statement([
+            'type' => Statement::DECLARATION,
+            'primary' => 'subject',
+            'predicate' => 'has',
+            'source' => new ConcreteHandleProbe(),
+        ]);
+
+        self::assertSame(
+            ['asset' => 'artifact-42'],
+            $statement->toArray()['source']['@handle']
+        );
+    }
+
 }
