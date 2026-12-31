@@ -146,17 +146,23 @@ class Statement implements \JsonSerializable
         $result = [];
         foreach ($this->fields as $name => $value) {
             $result[$name] = in_array($name, ['source', 'target'], true) && is_object($value)
-                ? $this->serializeObjectReference($value)
+                ? $this->serializeObjectReference($value, $seen)
                 : $this->serializeValue($value, $seen);
         }
         return $result;
     }
 
-    private function serializeObjectReference(object $value): array
+    private function serializeObjectReference(object $value, array &$seen): array
     {
         $id = spl_object_id($value);
         $reference = ['@type' => get_class($value)];
-        if (is_callable([$value, 'handle'])) {
+        if (isset($seen[$id])) return $reference + ['@ref' => $id];
+        $seen[$id] = true;
+
+        // is_callable() treats objects with __call() as callable even when no
+        // concrete handle() method exists. Calling that magic fallback can
+        // recurse through dynamic property/behavior dispatch indefinitely.
+        if (method_exists($value, 'handle') && is_callable([$value, 'handle'])) {
             try {
                 $handle = $value->handle();
                 if ($handle instanceof \JsonSerializable) {
@@ -206,7 +212,7 @@ class Statement implements \JsonSerializable
 
             $reference = ['@type' => get_class($value)];
             $hasHandle = false;
-            if (is_callable([$value, 'handle'])) {
+            if (method_exists($value, 'handle') && is_callable([$value, 'handle'])) {
                 try {
                     $handle = $value->handle();
                     if ($handle instanceof \JsonSerializable) {
