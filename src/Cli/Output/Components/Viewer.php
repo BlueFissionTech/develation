@@ -6,11 +6,13 @@ use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Cli\Output\Elements\{StatusBar, TextInput, Panel};
 use BlueFission\Cli\Output\IRenderable;
 use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\Dispatches;
 use BlueFission\IObj;
 use BlueFission\Arr;
 
 class Viewer implements IDrawable, IDispatcher, IObj
 {
+    use Dispatches;
     use Traits\Drawable {
         Traits\Drawable::__construct as private __componentConstruct;
         Traits\Drawable::setContent as public componentContent;
@@ -21,6 +23,7 @@ class Viewer implements IDrawable, IDispatcher, IObj
 
     public function __construct(int $x = 0, int $y = 0, int $width = 150, int $height = 10, string $content = '', int $zIndex = 0, bool $overflow = false, bool $responsive = false)
     {
+        $this->initializeDispatches();
         $this->__componentConstruct($x, $y, $width, $height, '', $zIndex);
         
         $panel = $this->buildPanel($content);
