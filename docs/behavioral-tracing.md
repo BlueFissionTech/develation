@@ -1,6 +1,8 @@
 # Request and behavioral lifecycle tracing
 
 Traceable is an optional lifecycle evidence capability for existing objects.
+Recording is **disabled by default**, even when the trait is composed into a
+host. Composition supplies the capability; it does not activate the recorder.
 It does not introduce a replacement application, service, system, machine,
 process, client, or connection abstraction. It composes with the library's
 existing architecture and preserves the distinction between behavioral
@@ -79,8 +81,12 @@ trace-specific vocabulary.
 
 ## Scoped context
 
-Traceable hosts compose the generic `Prototypes\\Context` capability.
-Context values are closed by default and remain local to their owning object.
+Traceable hosts compose the generic `Prototypes\\Context` capability. Context
+values are closed by default and remain local to their owning object. Scope
+relationships are not inferred: the owner or downstream consumer chooses scope
+names, field scopes, and explicit propagation boundaries. `traceChild()` is an
+explicit registration/correlation operation, not automatic discovery of an
+object graph.
 The default scope identity is the concrete host class; a host can refine it
 with `contextScope()` (for example, a process, domain, region, or zone), override an
 individual field's origin with `contextFieldScope()`, and selectively open
@@ -108,6 +114,34 @@ closed fields. A host may still explicitly export/import context when no trace
 parent-child relationship exists.
 
 ## Traceable API
+
+Enable recording deliberately at the boundary or for the diagnostic window:
+
+```php
+$application->enableTrace();
+$request = $application->beginTrace('application.request', $safeRequestDescriptor);
+try {
+    // Handle the request and delegate to explicitly registered trace children.
+    $application->completeTrace($request, $safeResponseDescriptor);
+} finally {
+    // Optional: stop capturing future operations while retaining this evidence.
+    $application->disableTrace();
+}
+```
+
+`traceEnabled()` reads the current setting; `traceEnabled(true)` also sets it.
+`enableTrace()` and `disableTrace()` are explicit convenience methods. A
+recording-disabled host does not allocate a ledger, create spans, or capture
+dispatcher behavior. Disabling clears active-span bookkeeping but preserves
+already retained records for inspection. `traceClear()` releases the host's
+retained ledger and active-span bookkeeping.
+
+Trace records are held **in memory on the host that recorded them**. Traceable
+does not write records to Storage, a database, or another Traceable destination.
+This avoids hidden persistence policy and recursive self-observation. A
+long-running host that leaves tracing enabled must manage retention explicitly
+or disable and clear its ledger; an optional bounded/TTL-aware memory fixture
+can be introduced separately without coupling Traceable to storage.
 
 - `recordTrace($operation, $entries, $metadata)` adds a completed or
   manually assembled Record.
