@@ -95,17 +95,16 @@ class Record extends Obj
     public function toStatement(): Statement
     {
         return new Statement([
-            'subject' => $this->stamp() ?: $this->protoId(),
-            'predicate' => 'describes',
-            'object' => [
+            'source' => $this,
+            'type' => Statement::DECLARATION,
+            'primary' => $this->stamp() ?: $this->protoId(),
+            'predicate' => Predicate::HAS,
+            'focus' => Classification::TRACE,
+            'referent' => [
                 'operation' => $this->operation(),
                 'timestamp' => $this->timestamp(),
-                'statements' => array_map(
-                    static fn (Statement $statement) => $statement->toArray(),
-                    $this->describe()
-                ),
+                'statements' => $this->describe(),
             ],
-            'modality' => 'assertion',
+            'modality' => Modality::ASSERTION,
         ]);
-    }
-}
+    }}
