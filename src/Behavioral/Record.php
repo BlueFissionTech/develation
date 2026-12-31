@@ -6,6 +6,9 @@ use BlueFission\Obj;
 use BlueFission\Prototypes\Proto;
 use BlueFission\Prototypes\Trace;
 use BlueFission\Prototypes\Statement;
+use BlueFission\Semantics\Classification;
+use BlueFission\Semantics\Predicate;
+use BlueFission\Semantics\Modality;
 
 /**
  * One ordered, portable unit in a behavioral trace.
@@ -107,4 +110,6 @@ class Record extends Obj
             ],
             'modality' => Modality::ASSERTION,
         ]);
-    }}
+    }
+}
+
