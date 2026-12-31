@@ -90,6 +90,31 @@ class TraceableTest extends TestCase
         self::assertNull($host->traceActive());
     }
 
+    public function testScopedContextIsClosedByDefaultAndPropagatesOnlyWhenOpened(): void
+    {
+        $parent = new TraceableHost();
+        $child = new TraceableHost();
+
+        $parent->contextScope('application:alpha');
+        $parent->contextValue('private-token', 'not-shared');
+        $parent->contextValue('request-id', 'req-42');
+        $parent->contextVisibility('request-id', 'open', 'down');
+        $parent->traceChild($child);
+
+        self::assertNull($child->contextValue('private-token'));
+        self::assertSame('req-42', $child->contextValue('request-id'));
+
+        $child->contextScope('service:catalog');
+        $child->contextValue('result-count', 3);
+        $child->contextVisibility('result-count', 'open', 'up');
+        $span = $child->beginTrace('service.call');
+        $child->completeTrace($span);
+
+        self::assertSame(3, $parent->contextValue('result-count'));
+        self::assertSame('application:alpha', $parent->contextScope());
+        self::assertSame('service:catalog', $child->contextScope());
+    }
+
     public function testTraceAggregationPreservesNestedHostStructure(): void
     {
         $application = new TraceableHost();
