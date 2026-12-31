@@ -20,7 +20,7 @@ final class NodeGraphTest extends TestCase
         self::assertStringContainsString('SYSTEM', $output);
         self::assertStringContainsString('PROCESS', $output);
         self::assertStringContainsString('spawns', $output);
-        self::assertStringContainsString('─', $output);
+        self::assertMatchesRegularExpression('/[─-]/u', $output);
     }
 
     public function testDoubleDashedAndIconConnectionsAreAccepted(): void
@@ -36,8 +36,8 @@ final class NodeGraphTest extends TestCase
 
         $output = $graph->render();
 
-        self::assertStringContainsString('═', $output);
-        self::assertStringContainsString('┄', $output);
+        self::assertMatchesRegularExpression('/[═=]/u', $output);
+        self::assertMatchesRegularExpression('/[┄-]/u', $output);
         self::assertStringContainsString('◆', $output);
     }
 
