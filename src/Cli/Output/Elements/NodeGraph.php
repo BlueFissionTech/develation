@@ -59,8 +59,24 @@ class NodeGraph implements IRenderable
         }
 
         $content = $options['content'] ?? [$label];
-        if (is_string($content)) $content = preg_split('/\r\n|\r|\n/', $content) ?: [''];
-        $content = array_values(array_map('strval', is_array($content) ? $content : [$content]));
+        if (is_string($content)) {
+            $content = preg_split('/\r\n|\r|\n/', $content) ?: [''];
+        } elseif (!is_array($content)) {
+            $content = [$content];
+        }
+
+        $normalizedContent = [];
+        foreach ($content as $line) {
+            if (is_object($line) && method_exists($line, 'render')) {
+                $line = $line->render();
+            } elseif ($line instanceof \\Stringable) {
+                $line = (string)$line;
+            } elseif (!is_scalar($line) && $line !== null) {
+                throw new \\InvalidArgumentException('Graph node content must be scalar or renderable.');
+            }
+            $normalizedContent[] = (string)($line ?? '');
+        }
+        $content = array_values($normalizedContent);
         $contentWidth = 0;
         foreach ($content as $line) {
             $contentWidth = max($contentWidth, self::visibleWidth($line));
