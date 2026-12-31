@@ -4,6 +4,10 @@ namespace BlueFission\Behavioral;
 
 use BlueFission\Collections\Collection;
 use BlueFission\Prototypes\Statement;
+use BlueFission\Semantics\Classification;
+use BlueFission\Semantics\Predicate;
+use BlueFission\Semantics\Relator;
+use BlueFission\Semantics\Modality;
 use InvalidArgumentException;
 
 /**
@@ -161,10 +165,15 @@ trait Traceable
         }
 
         $record->add(new Statement([
-            'subject' => static::class,
-            'predicate' => str_starts_with($eventName, 'Do') ? 'performed' : 'observed',
-            'object' => ['behavior' => $eventName, 'context' => $data],
-            'modality' => 'assertion',
+            'source' => $this,
+            'type' => Statement::DECLARATION,
+            'primary' => Classification::SELF,
+            'predicate' => str_starts_with($eventName, 'Do') ? Predicate::RAISES : Predicate::OBSERVED,
+            'focus' => Classification::EVENT,
+            'relator' => Relator::IN,
+            'referent' => ['behavior' => $eventName, 'context' => $data],
+            'modality' => Modality::ASSERTION,
+            'context' => $this->traceContextSnapshot(),
         ]));
     }
 
@@ -206,19 +215,27 @@ trait Traceable
 
         if ($request !== null) {
             $record->add($request instanceof Statement ? $request : new Statement([
-                'subject' => static::class,
-                'predicate' => 'receives',
-                'object' => $request,
-                'modality' => 'assertion',
+                'source' => $this,
+                'type' => Statement::QUERY,
+                'primary' => Classification::SELF,
+                'predicate' => Predicate::CAPTURED,
+                'focus' => Classification::TRACE,
+                'referent' => $request,
+                'modality' => Modality::ASSERTION,
+                'context' => $this->traceContextSnapshot(),
             ]));
         }
 
         if ($parent instanceof Record) {
             $parent->add(new Statement([
-                'subject' => $parent->stamp(),
-                'predicate' => 'contains',
-                'object' => ['trace' => $record->stamp(), 'operation' => $record->operation(), 'source' => static::class],
-                'modality' => 'assertion',
+                'source' => $this,
+                'type' => Statement::DECLARATION,
+                'primary' => $parent->stamp(),
+                'predicate' => Predicate::HAS,
+                'focus' => Classification::TRACE,
+                'relator' => Relator::IN,
+                'referent' => ['trace' => $record->stamp(), 'operation' => $record->operation()],
+                'modality' => Modality::ASSERTION,
             ]));
         }
 
@@ -238,10 +255,14 @@ trait Traceable
     ): Record {
         if ($response !== null) {
             $record->add($response instanceof Statement ? $response : new Statement([
-                'subject' => static::class,
-                'predicate' => 'returns',
-                'object' => $response,
-                'modality' => 'assertion',
+                'source' => $this,
+                'type' => Statement::DECLARATION,
+                'primary' => Classification::SELF,
+                'predicate' => Predicate::RAISES,
+                'focus' => Classification::VALUE,
+                'referent' => $response,
+                'modality' => Modality::ASSERTION,
+                'context' => $this->traceContextSnapshot(),
             ]));
         }
 
@@ -444,6 +465,19 @@ trait Traceable
             ];
         }
         return $export;
+    }
+
+    /** Return explicitly exposed host context without crossing a failed snapshot boundary. */
+    protected function traceContextSnapshot(): array
+    {
+        if (method_exists($this, 'contextSnapshot')) {
+            try {
+                return $this->contextSnapshot();
+            } catch (\\Throwable) {
+                return [];
+            }
+        }
+        return [];
     }
 
     protected function defaultTraceKey(string $operation, int $timestamp): string
