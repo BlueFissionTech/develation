@@ -129,6 +129,14 @@ trait Traceable
         return $this;
     }
 
+    /** Set or retrieve the owning traceable host for scoped context flow. */
+    public function traceParentHost(?object $host = null): mixed
+    {
+        if (func_num_args() === 0) return $this->_traceParentHost;
+        $this->_traceParentHost = $host;
+        return $this;
+    }
+
     /**
      * Observe common dispatcher lifecycle notifications while a trace span is
      * active. Only compact event descriptors are retained; arbitrary event
@@ -189,8 +197,8 @@ trait Traceable
         if (method_exists($child, 'contextImport')) {
             $child->contextImport($this->contextExport('down'));
         }
-        if (property_exists($child, '_traceParentHost')) {
-            $child->_traceParentHost = $this;
+        if (method_exists($child, 'traceParentHost')) {
+            $child->traceParentHost($this);
         }
         return $this;
     }
