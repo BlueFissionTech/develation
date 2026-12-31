@@ -218,7 +218,7 @@ class SQLiteLink extends Connection implements IConfigurable
      */
     protected function executePrepared(\SQLite3 $db, string $query, $bindings)
     {
-        if (!Arr::is($bindings)) {
+        if (!is_array($bindings)) {
             throw new \InvalidArgumentException('Query bindings must be an array.');
         }
 
