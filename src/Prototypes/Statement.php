@@ -164,15 +164,15 @@ class Statement implements \JsonSerializable
         if (method_exists($value, 'handle')) {
             try {
                 $handle = $value->handle();
-                if ($handle instanceof \\JsonSerializable || is_array($handle) || is_scalar($handle) || $handle === null) {
+                if ($handle instanceof \JsonSerializable || is_array($handle) || is_scalar($handle) || $handle === null) {
                     $reference['@handle'] = $this->serializeValue($handle, $seen);
                     return $reference;
                 }
-                if ($handle instanceof \\Stringable) {
+                if ($handle instanceof \Stringable) {
                     $reference['@handle'] = (string) $handle;
                     return $reference;
                 }
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 // Fall through to process-local identity.
             }
         }
@@ -209,15 +209,15 @@ class Statement implements \JsonSerializable
             if (method_exists($value, 'handle')) {
                 try {
                     $handle = $value->handle();
-                    if ($handle instanceof \\JsonSerializable || is_array($handle) || is_scalar($handle) || $handle === null) {
+                    if ($handle instanceof \JsonSerializable || is_array($handle) || is_scalar($handle) || $handle === null) {
                         $reference['@handle'] = $this->serializeValue($handle, $seen);
                         return $reference;
                     }
-                    if ($handle instanceof \\Stringable) {
+                    if ($handle instanceof \Stringable) {
                         $reference['@handle'] = (string) $handle;
                         return $reference;
                     }
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     // Fall through to process-local identity.
                 }
             }
