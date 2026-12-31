@@ -3,7 +3,38 @@
 namespace BlueFission\Tests\Utils;
 
 use BlueFission\Utils\Mem;
+use BlueFission\Utils\MemorySerializable;
+use BlueFission\Utils\SmartSerializable;
 use PHPUnit\Framework\TestCase;
+
+class MemorySerializableProbe implements MemorySerializable
+{
+    use SmartSerializable;
+
+    public int $counter = 0;
+
+    protected function exportMemoryState(): array
+    {
+        return ['counter' => $this->counter];
+    }
+
+    protected function importMemoryState(array $snapshot): void
+    {
+        $this->counter = (int) ($snapshot['counter'] ?? 0);
+    }
+    public function testSmartSerializableUsesExplicitProjectionAndCanRestoreIt(): void
+    {
+        Mem::up();
+        $participant = new MemorySerializableProbe();
+        $participant->counter = 42;
+
+        self::assertTrue(Mem::remember('participant', $participant));
+        $participant->counter = 0;
+        self::assertTrue(Mem::restoreInto('participant', $participant));
+        self::assertSame(42, $participant->counter);
+    }
+
+}
 
 class MemRunningMemoryTest extends TestCase
 {
