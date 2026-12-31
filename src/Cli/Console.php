@@ -23,6 +23,19 @@ class Console extends Obj
 {
     protected Prompt $_prompt;
 
+    protected array $_styles = [
+        'line' => ['color' => 'gray'],
+        'shadow' => ['color' => 'gray', 'styles' => ['dim']],
+        'contrast' => ['color' => 'white', 'styles' => ['bold']],
+        'warning' => ['color' => 'yellow', 'styles' => ['bold']],
+        'default' => ['color' => 'white'],
+        'alert' => ['color' => 'red', 'styles' => ['bold']],
+        'disabled' => ['color' => 'gray', 'styles' => ['dim']],
+        'success' => ['color' => 'green'],
+        'muted' => ['color' => 'gray', 'styles' => ['dim']],
+        'accent' => ['color' => 'cyan'],
+    ];
+
     public function __construct($config = null)
     {
         parent::__construct(
@@ -133,6 +146,71 @@ class Console extends Obj
     public function clearDisplay(): string
     {
         return $this->write(Display::clearDisplay());
+    }
+
+    /**
+     * Read or replace named console style definitions.
+     *
+     * A definition is an ANSI color name or ['color' => ..., 'styles' => ...].
+     * Passing an array merges roles into the existing style vocabulary.
+     */
+    public function styles(?array $styles = null): array|self
+    {
+        if ($styles === null) {
+            return $this->_styles;
+        }
+
+        foreach ($styles as $role => $definition) {
+            if (!is_string($role) || trim($role) === '') {
+                throw new \InvalidArgumentException('Console style roles must have non-empty string names.');
+            }
+            if (!is_string($definition) && !is_array($definition)) {
+                throw new \InvalidArgumentException("Console style '{$role}' must be a color name or style array.");
+            }
+        }
+
+        $this->_styles = array_replace($this->_styles, $styles);
+        return $this;
+    }
+
+    /** Read or define one named console style. */
+    public function style(string $role, string|array|null $definition = null): string|array|null|self
+    {
+        if (trim($role) === '') {
+            throw new \InvalidArgumentException('A console style role cannot be empty.');
+        }
+
+        if (func_num_args() === 1) {
+            return $this->_styles[$role] ?? null;
+        }
+
+        if ($definition === null) {
+            unset($this->_styles[$role]);
+        } else {
+            $this->_styles[$role] = $definition;
+        }
+
+        return $this;
+    }
+
+    /** Render text using a named style role. */
+    public function styled(string $text, string $role = 'default'): string
+    {
+        $definition = $this->_styles[$role] ?? null;
+        if ($definition === null) {
+            return $text;
+        }
+
+        if (is_string($definition)) {
+            return Ansi::colorize($text, $definition, [], $this->supportsColors());
+        }
+
+        return Ansi::colorize(
+            $text,
+            is_string($definition['color'] ?? null) ? $definition['color'] : null,
+            is_array($definition['styles'] ?? null) ? $definition['styles'] : [],
+            $this->supportsColors()
+        );
     }
 
     public function color(string $text, ?string $color = null, array $styles = []): string
