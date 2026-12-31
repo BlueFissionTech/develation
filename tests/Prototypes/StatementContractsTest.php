@@ -120,11 +120,12 @@ final class StatementContractsTest extends TestCase
     public function testMassAssignmentAcceptsJsonObjectsAndCanReplace(): void
     {
         $statement = new Statement(['primary' => 'old']);
-        $statement->assign('{"primary":"new","predicate":"observed","type":"declaration"}', true);
+        $statement->assign('{"primary":"new","predicate":"observed","type":"declaration","referent":{"nested":{"value":3}}}', true);
         $this->assertSame([
             'primary' => 'new',
             'predicate' => 'observed',
             'type' => Statement::DECLARATION,
+            'referent' => ['nested' => ['value' => 3]],
         ], $statement->toArray());
     }
 
