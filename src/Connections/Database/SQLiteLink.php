@@ -140,9 +140,10 @@ class SQLiteLink extends Connection implements IConfigurable
      */
     public function query($query = null, $bindings = null): IObj
     {
-        $trace = $this->beginTrace('connection.query', ['driver' => 'sqlite', 'query_type' => get_debug_type($query), 'table' => $this->config('table'), 'binding_count' => is_array($bindings) ? count($bindings) : null]);
+        $hasBindings = func_num_args() > 1;
+        $trace = $this->beginTrace('connection.query', ['driver' => 'sqlite', 'query_type' => get_debug_type($query), 'table' => $this->config('table'), 'binding_count' => is_array($bindings) ? count($bindings) : null, 'bindings_supplied' => $hasBindings]);
         try {
-            $result = $this->executeQuery($query, $bindings);
+            $result = $this->executeQuery($query, $bindings, $hasBindings);
             $this->completeTrace($trace, [
                 'status' => $this->status(),
                 'result_type' => get_debug_type($this->result()),
@@ -154,7 +155,7 @@ class SQLiteLink extends Connection implements IConfigurable
         }
     }
 
-    protected function executeQuery($query = null, $bindings = null): IObj
+    protected function executeQuery($query = null, $bindings = null, bool $hasBindings = false): IObj
     {
         $this->perform(State::PERFORMING_ACTION, new Meta(when: Action::PROCESS));
 
@@ -169,7 +170,7 @@ class SQLiteLink extends Connection implements IConfigurable
                     $this->_data = $query;
                 } elseif (Str::is($query)) {
                     try {
-                        $this->_result = $bindings !== null
+                        $this->_result = $hasBindings
                             ? $this->executePrepared($db, $query, $bindings)
                             : $db->query($query);
                         $status = $this->_result !== false
