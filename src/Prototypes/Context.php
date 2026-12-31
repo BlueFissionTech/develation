@@ -53,6 +53,24 @@ trait Context
         return $this;
     }
 
+    /** Set or retrieve the scope identity attached to one field. */
+    public function contextFieldScope(string $key, ?string $scope = null): string|static
+    {
+        if ($scope === null) {
+            return $this->_contextPolicies[$key]['scope'] ?? $this->contextScope();
+        }
+        if (trim($scope) === '') {
+            throw new InvalidArgumentException('A context field scope must be non-empty.');
+        }
+        $this->_contextPolicies[$key] ??= [
+            'scope' => $this->contextScope(),
+            'visibility' => 'closed',
+            'direction' => 'both',
+        ];
+        $this->_contextPolicies[$key]['scope'] = $scope;
+        return $this;
+    }
+
     /**
      * Mark a field open for explicit propagation in one or both directions.
      * Closed is the default and fields never cross an owner boundary implicitly.
@@ -95,7 +113,7 @@ trait Context
         return $export;
     }
 
-    /** Import an explicitly exported context boundary without opening it further. */
+    /** Import an explicitly exported context boundary while retaining its policy. */
     public function contextImport(array $fields): static
     {
         foreach ($fields as $key => $field) {
