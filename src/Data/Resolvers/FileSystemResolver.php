@@ -74,14 +74,14 @@ final class FileSystemResolver implements Resolver
             $candidates = array_values(array_filter(
                 $observations,
                 static fn (Statement $observation): bool =>
-                    $observation->subject() === $expectation->subject()
+                    $observation->primary() === $expectation->primary()
                     && $observation->predicate() === $expectation->predicate()
                     && $observation->relator() === $expectation->relator()
             ));
 
             $match = null;
             foreach ($candidates as $candidate) {
-                if ($candidate->object() === $expectation->object()) {
+                if ($candidate->focus() === $expectation->focus() && $candidate->referent() === $expectation->referent()) {
                     $match = $candidate;
                     break;
                 }
