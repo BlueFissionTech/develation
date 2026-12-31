@@ -272,12 +272,18 @@ class NodeGraph implements IRenderable
         $right = $x + $node['width'] - 1;
         $bottom = $y + $node['height'] - 1;
         $borderStyle = $node['border'] === 'single' ? 'light' : $node['border'];
-        $horizontal = BorderChars::styled('horizontal', $borderStyle);
-        $vertical = BorderChars::styled('vertical', $borderStyle);
-        $tl = BorderChars::styled('top_left', $borderStyle);
-        $tr = BorderChars::styled('top_right', $borderStyle);
-        $bl = BorderChars::styled('bottom_left', $borderStyle);
-        $br = BorderChars::styled('bottom_right', $borderStyle);
+        if (!BorderChars::supportsUnicode()) {
+            $horizontal = $borderStyle === 'double' ? '=' : ($borderStyle === 'dashed' ? '.' : '-');
+            $vertical = $borderStyle === 'double' ? '#' : ($borderStyle === 'dashed' ? ':' : '|');
+            $tl = $tr = $bl = $br = '+';
+        } else {
+            $horizontal = BorderChars::styled('horizontal', $borderStyle);
+            $vertical = BorderChars::styled('vertical', $borderStyle);
+            $tl = BorderChars::styled('top_left', $borderStyle);
+            $tr = BorderChars::styled('top_right', $borderStyle);
+            $bl = BorderChars::styled('bottom_left', $borderStyle);
+            $br = BorderChars::styled('bottom_right', $borderStyle);
+        }
 
         for ($column = $x + 1; $column < $right; $column++) {
             $this->putNodeCell($cells, $column, $y, $horizontal, $node);
@@ -343,6 +349,16 @@ class NodeGraph implements IRenderable
             'DLU' => 'right',
             'DLRU' => 'cross',
         ];
+
+        if (!BorderChars::supportsUnicode()) {
+            if ($style === 'double') {
+                return $key === 'LR' ? '=' : ($key === 'DU' ? '#' : '+');
+            }
+            if ($style === 'dashed') {
+                return $key === 'LR' ? '.' : ($key === 'DU' ? ':' : '+');
+            }
+            return $key === 'LR' ? '-' : ($key === 'DU' ? '|' : '+');
+        }
 
         $borderStyle = match ($style) {
             'double' => 'double',
