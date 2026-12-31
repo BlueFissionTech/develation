@@ -2,7 +2,7 @@
 
 namespace BlueFission\Cli\Output\Components\Traits;
 
-use BlueFission\Cli\Output\Support\Draw;
+use BlueFission\Cli\Output\Support\Draw;\nuse BlueFission\Cli\Output\Support\TerminalText;
 use BlueFission\Cli\Output\Components\IDrawable;
 use BlueFission\Cli\Output\IRenderable;
 use BlueFission\Collections\Collection;
@@ -120,72 +120,30 @@ trait Drawable
         $lines = array_slice($lines, 0, $this->getHeight());
         $this->_children->sort(fn($a, $b) => $a->getZIndex() <=> $b->getZIndex());
 
-        $aggregatedAnsiCodes = [];
-
         foreach ($this->_children as $child) {
-            // @TODO: Disable subsequent component updates to screen in `static` mode (for LLM agents and "chat" based output)
             $child->update();
             $childLines = $child->draw();
             $childX = $child->getX();
             $childY = $child->getY();
 
-            // // Display dimensions on screen
-            // $dimensions = '['.$child->getWidth().','.$child->getHeight().']';
-            // $childLines[0] = substr_replace($childLines[0] ?? '', $dimensions, 0, strlen($dimensions));
-            
-            
-            // // Display position on screen
-            // $position = '['.$child->getX().','.$child->getY().']';
-            // $childLines[0] = substr_replace($childLines[0] ?? '', $position, 0, strlen($position));
-
             foreach ($childLines as $index => $line) {
-                $parsedChildLine = Draw::parseAnsiCodes($line);
-                $childLineContent = $parsedChildLine['content'];
-
-                $lineLength = mb_strlen($childLineContent);
-                if (isset($lines[$childY + $index])) {
-                    $parsedCurrentLine = Draw::parseAnsiCodes($lines[$childY + $index]);
-                    $currentLineContent = $parsedCurrentLine['content'];
-                    // This needs to respect the ANSI codes for both the current line and the child line that is overlaying it
-                    // based on the `$parsedLine['ansiCodes'][$pos]` return from the `parseAnsiCodes` method
-                    $lines[$childY + $index] = substr_replace(
-                        $currentLineContent,
-                        $childLineContent,
-                        $childX,
-                        $lineLength
-                    );
-                } elseif ($childY + $index < $this->getHeight()) {
-                    $lines[$childY + $index] = substr(
-                        str_pad('', $this->getWidth(), ' '),
-                        0,
-                        $childX
-                    ) . $childLineContent;
+                $targetY = $childY + $index;
+                if ($targetY < 0 || $targetY >= $this->getHeight()) {
+                    continue;
                 }
 
-                // Replace ANSI codes
-                // This will sometime overlap the ANSI codes of one child with another child over iteratiosn,
-                // so we need to remap the ANSI codes to the correct position in the line
-                // running a diff or something against the previous parse line and any new changes that developed should allow us to
-                // map new positions. Now just to do that somehow...
-                
-                // At some second iteration of child, here, we will have ANSI codes that will cause a mismatch with our cached string length
-                // so we will aggregate all ANSI code positions, overwriting them with the newest ones
-                foreach ($parsedChildLine['ansiCodes'] as $pos => $ansiCode) {
-                    $aggregatedAnsiCodes[$childY + $index][$childX + $pos] = $ansiCode;
-                }
+                $base = $lines[$targetY] ?? '';
+                $lines[$targetY] = TerminalText::overlay(
+                    $base,
+                    $line,
+                    $childX,
+                    $this->getWidth()
+                );
             }
         }
 
-        foreach ($aggregatedAnsiCodes as $index => $ansiCodes) {
-            foreach (array_reverse($ansiCodes, true) as $pos => $ansiCode) {
-                $ansiCodeLength = mb_strlen($ansiCode);
-                $lines[$index] = $this->mbSubstrReplace(
-                    $lines[$index] ?? '',
-                    $ansiCode,
-                    $pos,
-                    0
-                );
-            }
+        while (count($lines) < $this->getHeight()) {
+            $lines[] = str_repeat(' ', $this->getWidth());
         }
 
         $this->_needsRedraw = $lines && $this->_renderedLines->snapshot()->val($lines)->delta() != 0;
