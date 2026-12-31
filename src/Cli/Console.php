@@ -55,6 +55,10 @@ class Console extends Obj
 
         $config = Dev::apply('_in', $config);
         if (Val::isNotNull($config) && Arr::isAssoc($config)) {
+            if (is_array($config['styles'] ?? null)) {
+                $this->styles($config['styles']);
+                unset($config['styles']);
+            }
             $this->assign($config);
         }
 
