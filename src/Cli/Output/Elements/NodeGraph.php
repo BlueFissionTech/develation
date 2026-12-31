@@ -186,7 +186,7 @@ class NodeGraph implements IRenderable
             }
 
             if ($edge['label'] !== null && $edge['label'] !== '') {
-                $labelX = max(1, $middleX - intdiv(self::visibleWidth($edge['label']), 2));
+                $labelX = max(1, (int)floor(($startX + $endX) / 2) - intdiv(self::visibleWidth($edge['label']), 2));
                 $labelY = max(1, min($startY, $endY) - 1);
                 foreach (self::characters($edge['label']) as $offset => $char) {
                     $cells[$labelY][$labelX + $offset] = [
