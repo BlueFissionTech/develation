@@ -3,28 +3,33 @@
 namespace BlueFission\Prototypes;
 
 /**
- * Minimal interoperable semantic statement.
+ * Portable semantic statement with a canonical grammatical field structure.
  *
- * A Statement describes a claim, observation, expectation, or other
- * proposition about a subject. It is a data contract, not a grammar, parser,
- * evaluator, proof system, or execution plan. Values remain opaque so
- * downstream semantic systems can retain richer domain representations.
+ * Statements describe information; they do not imply transport or execution.
+ * Object references are retained in memory and reduced to stable descriptive
+ * references when serialized.
  */
 class Statement implements \JsonSerializable
 {
+    public const DECLARATION = 'declaration';
+    public const DIRECTIVE = 'directive';
+    public const QUERY = 'query';
+
+    private const TYPES = [self::DECLARATION, self::DIRECTIVE, self::QUERY];
+
     private array $fields = [];
+    private $resolver = null;
 
     public function __construct(array $fields = [])
     {
         $this->assign($fields, true);
     }
 
-    /**
-     * Mass-assign statement fields from an array or JSON object string.
-     *
-     * Existing fields are retained unless $replace is true. Legacy field
-     * aliases are normalized at the same boundary for constructor and updates.
-     */
+    public static function types(): array
+    {
+        return self::TYPES;
+    }
+
     public function assign(array|string $data, bool $replace = false): static
     {
         if (is_string($data)) {
@@ -33,32 +38,13 @@ class Statement implements \JsonSerializable
             } catch (\JsonException $exception) {
                 throw new \InvalidArgumentException('Statement JSON must be valid JSON.', 0, $exception);
             }
-
             if (!$decoded instanceof \stdClass) {
                 throw new \InvalidArgumentException('Statement JSON must contain an object.');
             }
-
             $data = get_object_vars($decoded);
         }
 
-        $aliases = [
-            'behavior' => 'predicate',
-            'relationship' => 'relator',
-            'negation' => 'negated',
-        ];
-
-        foreach ($aliases as $alias => $canonical) {
-            if (array_key_exists($alias, $data)) {
-                if (!array_key_exists($canonical, $data)) {
-                    $data[$canonical] = $data[$alias];
-                }
-                unset($data[$alias]);
-            }
-        }
-
-        if ($replace) {
-            $this->fields = [];
-        }
+        if ($replace) $this->fields = [];
 
         foreach ($data as $name => $value) {
             $this->field((string) $name, $value);
@@ -72,60 +58,112 @@ class Statement implements \JsonSerializable
         if (trim($name) === '') {
             throw new \InvalidArgumentException('A statement field requires a name.');
         }
-        if ($value === []) {
-            return $this->fields[$name] ?? null;
+        if ($value === []) return $this->fields[$name] ?? null;
+
+        if ($name === 'type' && !in_array($value[0], self::TYPES, true)) {
+            throw new \InvalidArgumentException('Statement type must be declaration, directive, or query.');
         }
+
         $this->fields[$name] = $value[0];
         return $this;
     }
 
-    public function subject(mixed ...$value): mixed { return $this->field('subject', ...$value); }
+    public function source(mixed ...$value): mixed { return $this->field('source', ...$value); }
+    public function type(mixed ...$value): mixed { return $this->field('type', ...$value); }
+    public function primary(mixed ...$value): mixed { return $this->field('primary', ...$value); }
     public function predicate(mixed ...$value): mixed { return $this->field('predicate', ...$value); }
+    public function focus(mixed ...$value): mixed { return $this->field('focus', ...$value); }
     public function relator(mixed ...$value): mixed { return $this->field('relator', ...$value); }
-    public function object(mixed ...$value): mixed { return $this->field('object', ...$value); }
-    public function indirectObject(mixed ...$value): mixed { return $this->field('indirect_object', ...$value); }
+    public function referent(mixed ...$value): mixed { return $this->field('referent', ...$value); }
     public function modality(mixed ...$value): mixed { return $this->field('modality', ...$value); }
     public function condition(mixed ...$value): mixed { return $this->field('condition', ...$value); }
     public function context(mixed ...$value): mixed { return $this->field('context', ...$value); }
     public function position(mixed ...$value): mixed { return $this->field('position', ...$value); }
+    public function target(mixed ...$value): mixed { return $this->field('target', ...$value); }
+    public function classification(mixed ...$value): mixed { return $this->field('classification', ...$value); }
+
     public function negated(?bool ...$value): mixed
     {
         if ($value === []) return (bool) ($this->field('negated') ?? false);
         return $this->field('negated', $value[0]);
     }
 
-    public function behavior(mixed ...$value): mixed
-    {
-        return $value === [] ? $this->predicate() : $this->predicate($value[0]);
-    }
-
-    public function relationship(mixed ...$value): mixed
-    {
-        return $value === [] ? $this->relator() : $this->relator($value[0]);
-    }
-
-    public function negation(mixed ...$value): mixed
-    {
-        return $value === [] ? $this->negated() : $this->negated((bool) $value[0]);
-    }
-
     public function entities(): array
     {
         return array_values(array_filter([
-            $this->subject(), $this->object(), $this->indirectObject(),
+            $this->primary(), $this->focus(), $this->referent(), $this->target(),
         ], static fn ($value) => $value !== null));
     }
 
     public function isComplete(): bool
     {
-        foreach (['subject', 'predicate'] as $field) {
+        foreach (['primary', 'predicate'] as $field) {
             $value = $this->field($field);
             if ($value === null || $value === '' || $value === []) return false;
         }
         return true;
     }
 
-    public function toArray(): array { return $this->fields; }
+    /** Attach an optional consumer-supplied resolver without making it data. */
+    public function resolver(?callable $resolver = null): mixed
+    {
+        if (func_num_args() === 0) return $this->resolver;
+        $this->resolver = $resolver;
+        return $this;
+    }
+
+    /** Resolve descriptively through an explicitly supplied callback. */
+    public function resolve(?callable $resolver = null, array $context = []): mixed
+    {
+        $resolver ??= $this->resolver;
+        if ($resolver === null) return null;
+        return $resolver($this, $context);
+    }
+
+    public function toArray(): array
+    {
+        $result = [];
+        foreach ($this->fields as $name => $value) {
+            $result[$name] = $this->serializeValue($value);
+        }
+        return $result;
+    }
+
+    private function serializeValue(mixed $value): mixed
+    {
+        if ($value instanceof self) return $value->toArray();
+
+        if (is_array($value)) {
+            $result = [];
+            foreach ($value as $key => $item) $result[$key] = $this->serializeValue($item);
+            return $result;
+        }
+
+        if ($value instanceof \JsonSerializable) {
+            return $this->serializeValue($value->jsonSerialize());
+        }
+        if (is_object($value) && method_exists($value, 'snapshot')) {
+            return $this->serializeValue($value->snapshot());
+        }
+        if (is_object($value) && method_exists($value, 'toArray')) {
+            return $this->serializeValue($value->toArray());
+        }
+        if (is_object($value)) {
+            $reference = ['@type' => get_class($value)];
+            if (method_exists($value, 'handle')) {
+                $handle = $value->handle();
+                if (is_scalar($handle) || $handle === null) $reference['@handle'] = $handle;
+            } else {
+                $reference['@object_id'] = spl_object_id($value);
+            }
+            return $reference;
+        }
+        if (is_resource($value)) {
+            return ['@type' => 'resource', '@resource_type' => get_resource_type($value)];
+        }
+        return $value;
+    }
+
     public function snapshot(): array { return $this->toArray(); }
     public function jsonSerialize(): array { return $this->toArray(); }
 }
