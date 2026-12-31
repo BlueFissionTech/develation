@@ -68,11 +68,14 @@ class DevElation
      */
     public static function apply($name = null, $value = null)
     {
-        $requestedName = $name;
-        $name = self::generateHookName($name);
+        // Inactive hooks must be true no-ops. In particular, do not build a
+        // backtrace merely to discover that no hook will run.
         if (!self::$_isActive) {
             return $value;
         }
+
+        $requestedName = $name;
+        $name = self::generateHookName($name);
 
         // Run the caller-scoped hook first, then the literal hook as a
         // global fallback (for example, "_in" and "_out").
@@ -103,11 +106,13 @@ class DevElation
 
     public static function do($name = null, $args = [])
     {
-        $requestedName = $name;
-        $name = self::generateHookName($name);
+        // Match apply(): disabled global hooks perform no lookup or allocation.
         if (!self::$_isActive) {
             return;
         }
+
+        $requestedName = $name;
+        $name = self::generateHookName($name);
 
         $hookNames = [$name];
         if (is_string($requestedName) && str_starts_with($requestedName, '_') && $requestedName !== $name) {
@@ -163,21 +168,15 @@ class DevElation
         $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3);
         $caller = $backtrace[2] ?? null;
 
-        if (isset($caller['class']) && isset($caller['function'])) {
+        if (isset($caller['class'], $caller['function'])) {
             $class = str_replace(__NAMESPACE__ . '\\', '', $caller['class']);
-            $function = $caller['function'];
-
-            return strtolower($class . '.' . $function . $name);
-        } else { // if this is a function rather than a method with a class
-            $function = $caller['function'];
-
-            return strtolower($function . $name);
+            return strtolower($class . '.' . $caller['function'] . $name);
         }
 
-        if (!$name) {
-            $name = '.hook';
+        if (isset($caller['function'])) {
+            return strtolower($caller['function'] . $name);
         }
 
-        return 'global' . $name;
+        return 'global' . ($name !== '' ? $name : '.hook');
     }
 }
