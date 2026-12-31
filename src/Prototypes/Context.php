@@ -95,8 +95,8 @@ trait Context
             $this->_contextValues[(string) $key] = $field['value'];
             $this->_contextPolicies[(string) $key] = [
                 'scope' => (string) ($field['scope'] ?? 'external'),
-                'visibility' => 'closed',
-                'direction' => 'both',
+                'visibility' => 'open',
+                'direction' => (string) ($field['direction'] ?? 'both'),
             ];
         }
         return $this;
