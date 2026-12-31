@@ -24,6 +24,7 @@ class TraceableTest extends TestCase
     public function testRecordsAreOrderedAndSelectableByOrdinalAndKey(): void
     {
         $host = new TraceableHost();
+        $host->enableTrace();
         $first = $host->recordTrace('HTTP Request', [
             new Statement(['type' => Statement::QUERY, 'primary' => Classification::SELF, 'predicate' => Predicate::CAPTURED]),
         ]);
@@ -45,6 +46,7 @@ class TraceableTest extends TestCase
     public function testCustomFormatterAndCollisionHandling(): void
     {
         $host = new TraceableHost();
+        $host->enableTrace();
         $host->traceKeyFormatter(static fn ($operation) => strtolower($operation));
         $first = $host->recordTrace('Run');
         $second = $host->recordTrace('Run');
@@ -57,6 +59,29 @@ class TraceableTest extends TestCase
     {
         $host = new TraceableHost();
         self::assertNull($host->trace());
+        self::assertSame(0, $host->traceCount());
+    }
+
+    public function testTracingIsDisabledByDefaultAndCanBeCleared(): void
+    {
+        $host = new TraceableHost();
+
+        self::assertFalse($host->traceEnabled());
+        self::assertNull($host->beginTrace('ignored'));
+        self::assertNull($host->recordTrace('ignored'));
+        self::assertSame(0, $host->traceCount());
+        self::assertSame([], $host->traceExport());
+
+        $host->enableTrace();
+        $record = $host->recordTrace('retained');
+        self::assertInstanceOf(Record::class, $record);
+        self::assertSame(1, $host->traceCount());
+
+        $host->disableTrace();
+        self::assertSame(1, $host->traceCount());
+        self::assertNull($host->recordTrace('ignored-after-disable'));
+
+        $host->traceClear();
         self::assertSame(0, $host->traceCount());
     }
 
@@ -92,6 +117,7 @@ class TraceableTest extends TestCase
     public function testLifecycleSpansCaptureRequestResponseAndBehaviorEvents(): void
     {
         $host = new TraceableHost();
+        $host->enableTrace();
         $host->observeTraceBehaviors();
         $record = $host->beginTrace('application.request', [
             'method' => 'GET',
@@ -118,6 +144,7 @@ class TraceableTest extends TestCase
     {
         $parent = new TraceableHost();
         $child = new TraceableHost();
+        $child->enableTrace();
 
         $parent->contextScope('application:alpha');
         $parent->contextValue('private-token', 'not-shared');
@@ -155,6 +182,8 @@ class TraceableTest extends TestCase
     {
         $application = new TraceableHost();
         $service = new TraceableHost();
+        $application->enableTrace();
+        $service->enableTrace();
 
         $parent = $application->beginTrace('application.request');
         $application->traceChild($service);
