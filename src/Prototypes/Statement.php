@@ -159,9 +159,23 @@ class Statement implements \JsonSerializable
         if (isset($seen[$id])) return $reference + ['@ref' => $id];
         $seen[$id] = true;
 
-        // Do not invoke handle() during projection: it is application code and
-        // may dispatch behaviors, allocate values, or recurse into snapshots.
-        // Stable identity is represented without executing the referenced object.
+        // Only call a concrete method. is_callable() also accepts __call()
+        // fallbacks, which can dispatch behaviors and recurse into snapshots.
+        if (method_exists($value, 'handle')) {
+            try {
+                $handle = $value->handle();
+                if ($handle instanceof \\JsonSerializable || is_array($handle) || is_scalar($handle) || $handle === null) {
+                    $reference['@handle'] = $this->serializeValue($handle, $seen);
+                    return $reference;
+                }
+                if ($handle instanceof \\Stringable) {
+                    $reference['@handle'] = (string) $handle;
+                    return $reference;
+                }
+            } catch (\\Throwable) {
+                // Fall through to process-local identity.
+            }
+        }
         $reference['@object_id'] = $id;
         return $reference;
     }
@@ -191,7 +205,23 @@ class Statement implements \JsonSerializable
             if (method_exists($value, 'toArray')) return $this->serializeValue($value->toArray(), $seen);
             if ($value instanceof \Stringable) return (string) $value;
 
-            $reference = ['@type' => get_class($value), '@object_id' => $id];
+            $reference = ['@type' => get_class($value)];
+            if (method_exists($value, 'handle')) {
+                try {
+                    $handle = $value->handle();
+                    if ($handle instanceof \\JsonSerializable || is_array($handle) || is_scalar($handle) || $handle === null) {
+                        $reference['@handle'] = $this->serializeValue($handle, $seen);
+                        return $reference;
+                    }
+                    if ($handle instanceof \\Stringable) {
+                        $reference['@handle'] = (string) $handle;
+                        return $reference;
+                    }
+                } catch (\\Throwable) {
+                    // Fall through to process-local identity.
+                }
+            }
+            $reference['@object_id'] = $id;
             return $reference;
         }
 
