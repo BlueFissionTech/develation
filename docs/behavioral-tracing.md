@@ -28,6 +28,77 @@ successful local dispatch is not proof that a remote system accepted a
 message. Consumers still own their domain's meaning of success, failure,
 delivery, and verification.
 
+## Semantic Statements
+
+Trace entries use the canonical `Prototypes\\Statement` structure:
+
+```php
+new Statement([
+    'source' => $service,                 // object that generated the statement
+    'type' => Statement::DECLARATION,     // DECLARATION, DIRECTIVE, or QUERY
+    'primary' => Classification::SELF,   // grammatical perspective anchor
+    'predicate' => Predicate::CAPTURED,
+    'focus' => Classification::TRACE,    // what the predicate is about
+    'relator' => Relator::IN,
+    'referent' => $requestDescriptor,    // value/object/another Statement
+    'modality' => Modality::ASSERTION,
+    'target' => $intendedConsumer,        // optional; not a delivery instruction
+    'condition' => null,
+    'context' => [],
+    'position' => null,
+    'negated' => false,
+    'classification' => null,             // optional classification metadata
+]);
+```
+
+The three statement kinds are static constants on `Statement`: `DECLARATION`,
+`DIRECTIVE`, and `QUERY`. They describe communicative form, not transport.
+A directive with a target may describe a stored process or datum without ever
+being sent. `source` identifies the generating object; `target` identifies
+an intended consumer when one is known. Neither field requires a messaging
+protocol. `primary`, `focus`, and `referent` are grammatical roles;
+`predicate`, `relator`, and `modality` use the existing semantic token
+vocabularies. Classification is optional.
+
+Statements can contain other Statements at any value position. Serialization
+walks nested arrays and Statements recursively. Objects that expose
+`JsonSerializable`, `snapshot()`, or `toArray()` serialize through those
+contracts; opaque objects become reference descriptors rather than having
+their arbitrary properties exposed. A handle is preferred when the object
+exposes `handle()`; otherwise the descriptor carries a process-local object
+identifier. These descriptors are descriptive, not automatic rehydration.
+
+Traceable assigns `source` to the host that creates the trace evidence.
+It does not guess a `target`: callers set one only when an intended consumer
+is actually known. Low-level trace statements use `Classification`,
+`Predicate`, `Relator`, and `Modality` constants rather than introducing
+trace-specific vocabulary.
+
+## Scoped context
+
+Traceable hosts compose the generic `Prototypes\\Context` capability.
+Context values are closed by default and remain local to their owning object.
+A host can label its context boundary with `contextScope()`, and selectively
+open fields for upward or downward propagation:
+
+```php
+$application->contextScope('application:checkout');
+$application->contextValue('request-id', $requestId);
+$application->contextVisibility('request-id', 'open', 'down');
+$application->traceChild($service);
+
+$service->contextValue('result-count', 3);
+$service->contextVisibility('result-count', 'open', 'up');
+```
+
+A child imports only fields explicitly opened for downward flow. When its
+trace span completes, fields explicitly opened for upward flow are imported
+into its owning host. Imported values retain their originating scope and
+propagation direction. This is a boundary-sharing mechanism, not a global
+context registry; unrelated objects and sibling branches do not see closed
+fields. A host may still explicitly export/import context when no trace
+parent-child relationship exists.
+
 ## Traceable API
 
 - `recordTrace($operation, $entries, $metadata)` adds a completed or
@@ -114,16 +185,24 @@ owned by another traceable object, that owner can register it with
 
 ## Hierarchical and linear investigation
 
-A typical HTTP request may produce a chain such as:
+A typical request can combine transport and persistence work:
 
 ```text
 Application request
-└── Service message / call
-    └── Client HTTP request
-        └── Curl connection open
-        ├── Curl query
-        └── Curl connection close
+└── Service call
+    ├── Client HTTP request
+    │   └── Curl query
+    └── Storage operation
+        └── Database Link query
+            └── Connection lifecycle
 ```
+
+The exact tree follows the registered ownership graph. A Storage adapter
+registers its underlying Link; a Service registers its Storage or Client
+instances; Application registers its Service objects. This yields an
+Application → Service → Storage → Connection trace when those are the actual
+delegation relationships. A service may also have parallel Client and Storage
+children; the trace does not invent a parent-child edge based on class names.
 
 A service may also create further services or traceable database/storage
 adapters. Register each child with `traceChild()` at the point where the
