@@ -153,12 +153,12 @@ class Statement implements \JsonSerializable
             $seen[$id] = true;
 
             if ($value instanceof self) return $value->serializeFields($seen);
-            if ($value instanceof \\DateTimeInterface) return $value->format(DATE_ATOM);
-            if ($value instanceof \\BackedEnum) return $this->serializeValue($value->value, $seen);
-            if ($value instanceof \\JsonSerializable) return $this->serializeValue($value->jsonSerialize(), $seen);
+            if ($value instanceof \DateTimeInterface) return $value->format(DATE_ATOM);
+            if ($value instanceof \BackedEnum) return $this->serializeValue($value->value, $seen);
+            if ($value instanceof \JsonSerializable) return $this->serializeValue($value->jsonSerialize(), $seen);
             if (method_exists($value, 'snapshot')) return $this->serializeValue($value->snapshot(), $seen);
             if (method_exists($value, 'toArray')) return $this->serializeValue($value->toArray(), $seen);
-            if ($value instanceof \\Stringable) return (string) $value;
+            if ($value instanceof \Stringable) return (string) $value;
 
             $reference = ['@type' => get_class($value)];
             if (method_exists($value, 'handle')) {
