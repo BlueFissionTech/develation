@@ -4,6 +4,7 @@ namespace BlueFission\Behavioral;
 
 use BlueFission\Collections\Collection;
 use BlueFission\Prototypes\Statement;
+use BlueFission\Prototypes\Context;
 use BlueFission\Semantics\Classification;
 use BlueFission\Semantics\Predicate;
 use BlueFission\Semantics\Relator;
@@ -17,9 +18,12 @@ use InvalidArgumentException;
  */
 trait Traceable
 {
+    use Context;
+
     protected ?Collection $_ledger = null;
     protected $_traceKeyFormatter = null;
-    protected ?Record $_traceParent = null;\n    protected ?object $_traceParentHost = null;
+    protected ?Record $_traceParent = null;
+    protected ?object $_traceParentHost = null;
     protected array $_traceStartedAt = [];
     protected array $_traceChildren = [];
     protected array $_activeTraces = [];
