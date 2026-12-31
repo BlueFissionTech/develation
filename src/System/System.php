@@ -134,7 +134,7 @@ public function run($command, $options = [])
         }
     }
 
-    protected function runCommand($command, $options, Record $trace) {
+    protected function runCommand($command, $options, ?Record $trace) {
 		$this->trigger(Action::RUN);
 		if (!$command) {
 			$message = "Command cannot be empty!";
@@ -198,7 +198,7 @@ public function run($command, $options = [])
         }
     }
 
-    protected function startCommand($command, $options, Record $trace)
+    protected function startCommand($command, $options, ?Record $trace)
     {
         $this->trigger(Action::START);
 
