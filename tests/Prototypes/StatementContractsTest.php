@@ -73,6 +73,10 @@ final class StatementContractsTest extends TestCase
             '@type' => \stdClass::class,
             '@object_id' => spl_object_id($source),
         ], $statement->toArray()['source']);
+        $this->assertSame([
+            '@type' => \\stdClass::class,
+            '@object_id' => spl_object_id($target),
+        ], $statement->toArray()['target']);
     }
 
     public function testOptionalResolverDoesNotBecomeStatementData(): void
