@@ -10,6 +10,8 @@ use BlueFission\Behavioral\Record;
 use BlueFission\Behavioral\Traceable;
 use BlueFission\Obj;
 use BlueFission\Prototypes\Statement;
+use BlueFission\Semantics\Classification;
+use BlueFission\Semantics\Predicate;
 use PHPUnit\Framework\TestCase;
 
 class TraceableHost extends Obj
@@ -26,7 +28,7 @@ class TraceableTest extends TestCase
             new Statement(['type' => Statement::QUERY, 'primary' => Classification::SELF, 'predicate' => Predicate::CAPTURED]),
         ]);
         $second = $host->recordTrace('HTTP Response', [
-            '{"subject":"response","predicate":"returned"}',
+            '{"type":"declaration","primary":"response","predicate":"raises"}',
         ]);
 
         self::assertSame(2, $host->traceCount());
