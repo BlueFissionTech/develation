@@ -27,6 +27,7 @@ final class FeedbackController extends Obj
     {
         parent::__construct();
         $this->initializeProgrammable();
+        $this->behavior(State::MAINTENANCE);
         $this->behavior('adjust-climate');
         $this->allows(State::NORMAL, 'adjust-climate');
         $this->denies(State::MAINTENANCE, 'adjust-climate');
