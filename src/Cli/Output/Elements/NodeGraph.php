@@ -130,17 +130,33 @@ class NodeGraph implements IRenderable
 
             $from = $this->nodes[$edge['from']];
             $to = $this->nodes[$edge['to']];
-            $forward = $to['x'] >= $from['x'];
-            $startX = $forward ? $from['x'] + $from['width'] : $from['x'];
-            $endX = $forward ? $to['x'] : $to['x'] + $to['width'];
-            $startY = $from['y'] + intdiv($from['height'], 2);
-            $endY = $to['y'] + intdiv($to['height'], 2);
-            $middleX = (int)floor(($startX + $endX) / 2);
+            $fromCenterX = $from['x'] + intdiv($from['width'], 2);
+            $toCenterX = $to['x'] + intdiv($to['width'], 2);
+            $fromCenterY = $from['y'] + intdiv($from['height'], 2);
+            $toCenterY = $to['y'] + intdiv($to['height'], 2);
 
             $path = [];
-            $this->appendSegment($path, $startX, $startY, $middleX, $startY);
-            $this->appendSegment($path, $middleX, $startY, $middleX, $endY);
-            $this->appendSegment($path, $middleX, $endY, $endX, $endY);
+            if (abs($toCenterX - $fromCenterX) >= abs($toCenterY - $fromCenterY)) {
+                $forward = $toCenterX >= $fromCenterX;
+                $startX = $forward ? $from['x'] + $from['width'] : $from['x'];
+                $endX = $forward ? $to['x'] : $to['x'] + $to['width'];
+                $startY = $fromCenterY;
+                $endY = $toCenterY;
+                $middleX = (int)floor(($startX + $endX) / 2);
+                $this->appendSegment($path, $startX, $startY, $middleX, $startY);
+                $this->appendSegment($path, $middleX, $startY, $middleX, $endY);
+                $this->appendSegment($path, $middleX, $endY, $endX, $endY);
+            } else {
+                $forward = $toCenterY >= $fromCenterY;
+                $startY = $forward ? $from['y'] + $from['height'] : $from['y'];
+                $endY = $forward ? $to['y'] : $to['y'] + $to['height'];
+                $startX = $fromCenterX;
+                $endX = $toCenterX;
+                $middleY = (int)floor(($startY + $endY) / 2);
+                $this->appendSegment($path, $startX, $startY, $startX, $middleY);
+                $this->appendSegment($path, $startX, $middleY, $endX, $middleY);
+                $this->appendSegment($path, $endX, $middleY, $endX, $endY);
+            }
 
             for ($index = 0; $index < count($path) - 1; $index++) {
                 [$x1, $y1] = $path[$index];
