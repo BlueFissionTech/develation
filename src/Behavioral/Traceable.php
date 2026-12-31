@@ -366,7 +366,7 @@ trait Traceable
             while ($changed) {
                 $changed = false;
                 foreach ($allRecords as $key => $record) {
-                    if (isset($records[$key]) || in_array($record['stamp'] ?? null, $parentStamps, true)) continue;
+                    if (isset($records[$key])) continue;
                     if (!in_array($record['metadata']['parent_stamp'] ?? null, $stamps, true)) continue;
                     $records[$key] = $record;
                     $stamps[] = $record['stamp'];
