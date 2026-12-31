@@ -2,7 +2,8 @@
 
 namespace BlueFission\Cli\Output\Components\Traits;
 
-use BlueFission\Cli\Output\Support\Draw;\nuse BlueFission\Cli\Output\Support\TerminalText;
+use BlueFission\Cli\Output\Support\Draw;
+use BlueFission\Cli\Output\Support\TerminalText;
 use BlueFission\Cli\Output\Components\IDrawable;
 use BlueFission\Cli\Output\IRenderable;
 use BlueFission\Collections\Collection;
