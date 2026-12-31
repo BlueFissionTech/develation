@@ -161,12 +161,19 @@ class Statement implements \JsonSerializable
             if ($value instanceof \Stringable) return (string) $value;
 
             $reference = ['@type' => get_class($value)];
-            if (method_exists($value, 'handle')) {
-                $handle = $value->handle();
-                if (is_scalar($handle) || $handle === null) $reference['@handle'] = $handle;
-            } else {
-                $reference['@object_id'] = $id;
+            $hasHandle = false;
+            if (is_callable([$value, 'handle'])) {
+                try {
+                    $handle = $value->handle();
+                    if (is_scalar($handle) || $handle === null) {
+                        $reference['@handle'] = $handle;
+                        $hasHandle = true;
+                    }
+                } catch (\Throwable) {
+                    // A descriptive reference remains available when handle lookup fails.
+                }
             }
+            if (!$hasHandle) $reference['@object_id'] = $id;
             return $reference;
         }
 
