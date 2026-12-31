@@ -96,10 +96,11 @@ fields for upward or downward propagation:
 $application->contextScope('application:checkout');
 $application->contextValue('request-id', $requestId);
 $application->contextVisibility('request-id', 'open', 'down');
-$application->traceChild($service);
+$service->contextImport($application->contextExport('down'), true);
 
 $service->contextValue('result-count', 3);
 $service->contextVisibility('result-count', 'open', 'up');
+$application->contextImport($service->contextExport('up'));
 ```
 
 Context propagation is deliberately separate from trace registration. A host
