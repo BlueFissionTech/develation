@@ -66,15 +66,22 @@ final class StatementContractsTest extends TestCase
     public function testObjectReferencesSerializeAsDescriptors(): void
     {
         $source = new \stdClass();
-        $statement = new Statement(['source' => $source, 'primary' => Classification::SELF, 'predicate' => Predicate::IS]);
+        $target = new \stdClass();
+        $statement = new Statement([
+            'source' => $source,
+            'target' => $target,
+            'primary' => Classification::SELF,
+            'predicate' => Predicate::IS,
+        ]);
 
         $this->assertSame($source, $statement->source());
+        $this->assertSame($target, $statement->target());
         $this->assertSame([
             '@type' => \stdClass::class,
             '@object_id' => spl_object_id($source),
         ], $statement->toArray()['source']);
         $this->assertSame([
-            '@type' => \\stdClass::class,
+            '@type' => \stdClass::class,
             '@object_id' => spl_object_id($target),
         ], $statement->toArray()['target']);
     }
