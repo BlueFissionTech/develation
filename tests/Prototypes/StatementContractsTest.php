@@ -3,6 +3,7 @@
 namespace BlueFission\Tests\Prototypes;
 
 use BlueFission\Prototypes\Statement;
+use BlueFission\Semantics\Classification;
 use BlueFission\Semantics\Modality;
 use BlueFission\Semantics\Predicate;
 use BlueFission\Semantics\Relator;
@@ -10,105 +11,95 @@ use PHPUnit\Framework\TestCase;
 
 final class StatementContractsTest extends TestCase
 {
-    public function testNegatedExpectationUsesPredicateRelatorAndObject(): void
+    public function testCanonicalGrammaticalFieldsAndStatementTypes(): void
     {
+        $source = new \stdClass();
         $statement = new Statement([
-            'subject' => 'agent.1',
+            'source' => $source,
+            'type' => Statement::DIRECTIVE,
+            'primary' => Classification::SELF,
             'predicate' => Predicate::EXPECTS,
-            'relator' => Relator::IN,
-            'object' => 'list',
+            'focus' => Classification::NODE,
+            'relator' => Relator::THROUGH,
+            'referent' => 'storage.adapter',
+            'target' => 'service.consumer',
+            'modality' => Modality::EXPECTATION,
             'negated' => true,
         ]);
 
+        $this->assertSame([Statement::DECLARATION, Statement::DIRECTIVE, Statement::QUERY], Statement::types());
+        $this->assertSame($source, $statement->source());
+        $this->assertSame(Statement::DIRECTIVE, $statement->type());
+        $this->assertSame(Classification::SELF, $statement->primary());
+        $this->assertSame(Classification::NODE, $statement->focus());
+        $this->assertSame('storage.adapter', $statement->referent());
+        $this->assertSame('service.consumer', $statement->target());
         $this->assertTrue($statement->isComplete());
-        $this->assertSame(Predicate::EXPECTS, $statement->predicate());
-        $this->assertSame(Relator::IN, $statement->relator());
         $this->assertTrue($statement->negated());
+        $this->assertArrayNotHasKey('subject', $statement->toArray());
+        $this->assertArrayNotHasKey('object', $statement->toArray());
+    }
+
+    public function testNestedStatementsSerializeRecursively(): void
+    {
+        $inner = new Statement([
+            'type' => Statement::DECLARATION,
+            'primary' => Classification::SELF,
+            'predicate' => Predicate::HAS,
+            'focus' => Classification::HANDLE,
+            'referent' => ['value' => 'storage:users/42'],
+        ]);
+        $outer = new Statement([
+            'type' => Statement::DECLARATION,
+            'primary' => Classification::TRACE,
+            'predicate' => Predicate::CAPTURED,
+            'focus' => Classification::EVENT,
+            'referent' => ['evidence' => $inner],
+        ]);
+
+        $expected = $outer->toArray();
+        $this->assertIsArray($expected['referent']['evidence']);
+        $this->assertSame($inner->toArray(), $expected['referent']['evidence']);
+        $this->assertSame($expected, json_decode(json_encode($outer, JSON_THROW_ON_ERROR), true));
+    }
+
+    public function testObjectReferencesSerializeAsDescriptors(): void
+    {
+        $source = new \stdClass();
+        $statement = new Statement(['source' => $source, 'primary' => Classification::SELF, 'predicate' => Predicate::IS]);
+
+        $this->assertSame($source, $statement->source());
         $this->assertSame([
-            'subject' => 'agent.1',
-            'predicate' => 'expects',
-            'relator' => Relator::IN,
-            'object' => 'list',
-            'negated' => true,
-        ], $statement->toArray());
+            '@type' => \stdClass::class,
+            '@object_id' => spl_object_id($source),
+        ], $statement->toArray()['source']);
     }
 
-    public function testCompatibilityAccessorsPreserveCanonicalStatementShape(): void
+    public function testOptionalResolverDoesNotBecomeStatementData(): void
     {
-        $statement = new Statement([
-            'subject' => 'agent.1',
-            'predicate' => 'has',
-            'object' => 'handle',
-        ]);
+        $statement = new Statement(['type' => Statement::QUERY, 'primary' => Classification::SELF, 'predicate' => Predicate::EXPECTS]);
+        $statement->resolver(static fn (Statement $statement, array $context) => $context['answer'] ?? null);
 
-        $this->assertSame('has', $statement->behavior());
-        $statement->behavior('has');
-        $this->assertSame('has', $statement->behavior());
-        $this->assertSame('has', $statement->predicate());
-        $statement->relationship(Relator::ON);
-        $this->assertSame(Relator::ON, $statement->relator());
-        $statement->negation(true);
-        $this->assertTrue($statement->negated());
-        $this->assertArrayNotHasKey('behavior', $statement->toArray());
-        $this->assertArrayNotHasKey('relationship', $statement->toArray());
-        $this->assertArrayNotHasKey('negation', $statement->toArray());
-    }
-
-    public function testConstructionNormalizesEarlierAutomataFieldNames(): void
-    {
-        $statement = new Statement([
-            'subject' => 'agent.1',
-            'behavior' => 'expects',
-            'relationship' => Relator::IN,
-            'object' => 'list',
-            'negation' => true,
-            'indirect_object' => 'catalog',
-        ]);
-
-        $this->assertSame('expects', $statement->predicate());
-        $this->assertSame(Relator::IN, $statement->relator());
-        $this->assertTrue($statement->negated());
-        $this->assertSame('catalog', $statement->indirectObject());
-        $this->assertArrayNotHasKey('behavior', $statement->toArray());
-        $this->assertArrayNotHasKey('relationship', $statement->toArray());
-        $this->assertArrayNotHasKey('negation', $statement->toArray());
-    }
-
-    public function testUnaryPhenomenaCanBeCompleteWithoutAnObjectTerm(): void
-    {
-        $statement = new Statement([
-            'subject' => 'sensor.temperature',
-            'predicate' => Predicate::OBSERVED,
-            'modality' => Modality::ASSERTION,
-            'context' => ['unit' => 'celsius', 'value' => 21.5],
-        ]);
-
-        $this->assertTrue($statement->isComplete());
-        $this->assertSame(['sensor.temperature'], $statement->entities());
-        $this->assertSame($statement->toArray(), $statement->jsonSerialize());
-    }
-
-    public function testMissingSubjectOrPredicateIsNotComplete(): void
-    {
-        $this->assertFalse((new Statement(['predicate' => 'observed']))->isComplete());
-        $this->assertFalse((new Statement(['subject' => 'sensor']))->isComplete());
-    }
-
-    public function testMassAssignmentMergesAndNormalizesAliases(): void
-    {
-        $statement = new Statement(['subject' => 'sensor', 'behavior' => 'observed']);
-        $statement->assign(['object' => 21, 'relationship' => 'in']);
-        $this->assertSame('sensor', $statement->subject());
-        $this->assertSame('observed', $statement->predicate());
-        $this->assertSame('in', $statement->relator());
-        $this->assertSame(21, $statement->object());
+        $this->assertSame('resolved', $statement->resolve(null, ['answer' => 'resolved']));
+        $this->assertArrayNotHasKey('resolver', $statement->toArray());
+        $this->assertSame(Statement::QUERY, $statement->type());
     }
 
     public function testMassAssignmentAcceptsJsonObjectsAndCanReplace(): void
     {
-        $statement = new Statement(['subject' => 'old']);
-        $statement->assign('{"subject":"new","predicate":"measured"}', true);
-        $this->assertSame(['subject' => 'new', 'predicate' => 'measured'], $statement->toArray());
+        $statement = new Statement(['primary' => 'old']);
+        $statement->assign('{"primary":"new","predicate":"observed","type":"declaration"}', true);
+        $this->assertSame([
+            'primary' => 'new',
+            'predicate' => 'observed',
+            'type' => Statement::DECLARATION,
+        ], $statement->toArray());
+    }
+
+    public function testInvalidStatementTypeIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new Statement(['type' => 'message']);
     }
 
     public function testMassAssignmentRejectsNonObjectJson(): void
