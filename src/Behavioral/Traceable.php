@@ -19,7 +19,7 @@ trait Traceable
 {
     protected ?Collection $_ledger = null;
     protected $_traceKeyFormatter = null;
-    protected ?Record $_traceParent = null;
+    protected ?Record $_traceParent = null;\n    protected ?object $_traceParentHost = null;
     protected array $_traceStartedAt = [];
     protected array $_traceChildren = [];
     protected array $_activeTraces = [];
@@ -185,6 +185,12 @@ trait Traceable
         if (method_exists($child, 'traceParent')) {
             $parent = $this->traceActive();
             if ($parent instanceof Record) $child->traceParent($parent);
+        }
+        if (method_exists($child, 'contextImport')) {
+            $child->contextImport($this->contextExport('down'));
+        }
+        if (property_exists($child, '_traceParentHost')) {
+            $child->_traceParentHost = $this;
         }
         return $this;
     }
