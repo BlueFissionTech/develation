@@ -88,7 +88,7 @@ The current router is deliberately simple: it uses a horizontal–vertical–hor
 
 ## Console style roles
 
-Console exposes named style roles through styles(), style(), and styled(). Default roles include line, shadow, contrast, warning, default, alert, disabled, success, muted, and accent.
+Console exposes named style roles through styles(), style(), and styled(). Default roles include line, shadow, contrast, warning, risk, default, alert, disabled, success, muted, and accent. Warning is yellow; risk is red.
 
 Applications may supply a style map in the constructor configuration or update individual roles. A role maps to an ANSI color name or a definition containing color and styles. This keeps semantic meaning separate from terminal palette choices and gives Reactor a portable vocabulary to reinterpret.
 
