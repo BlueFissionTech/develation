@@ -1,23 +1,26 @@
 <?php
 
-namespace BlueFission\Cli\Output\Components;
+namespace BlueFission\\Cli\\Output\\Components;
 
-use BlueFission\Cli\Output\Support\Draw;
-use BlueFission\Cli\Output\Components\Traits\Drawable as DrawableTrait;
-use BlueFission\Arr;
-use BlueFission\Str;
+use BlueFission\\Cli\\Output\\Support\\Draw;
+use BlueFission\\Cli\\Output\\Components\\Traits\\Drawable as DrawableTrait;
+use BlueFission\\Behavioral\\Dispatches;
+use BlueFission\\Arr;
+use BlueFission\\Str;
 
 class Container implements IDrawable
 {
+    use Dispatches;
     use DrawableTrait {
         DrawableTrait::__construct as private __componentConstruct;
         DrawableTrait::update as private __drawableUpdate;
     }
-    use Traits\CanResize;
-    use Traits\CanMove;
+    use Traits\\CanResize;
+    use Traits\\CanMove;
 
     public function __construct(int $x = 0, int $y = 0, int $width = 150, int $height = 10, string $content = '', int $zIndex = 0, bool $overflow = false, bool $responsive = false)
     {
+        $this->initializeDispatches();
         $this->__componentConstruct($x, $y, $width, $height, $content, $zIndex);
         $this->_responsive = $responsive;
         $this->_overflow = $overflow;
@@ -26,7 +29,7 @@ class Container implements IDrawable
             $this->calculateOverflow();
         }
     }
-    
+
     public function update(): void
     {
         if ( $this->_responsive ) {
