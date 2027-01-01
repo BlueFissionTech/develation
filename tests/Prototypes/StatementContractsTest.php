@@ -153,6 +153,30 @@ final class StatementContractsTest extends TestCase
         $this->assertFalse($statement->isComplete());
     }
 
+    public function testRelationalSubstatementIsCompleteWithoutPredicateOrType(): void
+    {
+        $statement = new Statement([
+            'primary' => Classification::SELF,
+            'relator' => Relator::THROUGH,
+            'referent' => 'storage.adapter',
+        ]);
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertNull($statement->type());
+        $this->assertNull($statement->predicate());
+    }
+
+    public function testPredicateStatementDoesNotRequireType(): void
+    {
+        $statement = new Statement([
+            'primary' => Classification::SELF,
+            'predicate' => Predicate::IS,
+        ]);
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertNull($statement->type());
+    }
+
     public function testInvalidStatementTypeIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
