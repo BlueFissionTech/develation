@@ -15,7 +15,7 @@ use BlueFission\Cli\Input\Support\KeyCapture;
 use BlueFission\Cli\Output\Managers\DisplayManager;
 use BlueFission\Cli\Output\Support\{DisplayDriver, Draw};
 use BlueFission\Cli\Output\Components\{Screen, Viewer};
-use BlueFission\Cli\Output\Elements\{TextInput, Table, Panel, BrailleCanvas, NodeGraph};
+use BlueFission\Cli\Output\Elements\{TextInput, Table, Panel, RasterCanvas, NodeGraph};
 use BlueFission\Cli\Output\Support\Ansi;
 use BlueFission\Cli\Output\Prompt;
 use BlueFission\Cli\Stage;
@@ -42,7 +42,7 @@ $stage->registerInputChannel('message');
 
 $screen = new Screen();
 
-$plot = new BrailleCanvas(34, 5);
+$plot = new RasterCanvas(34, 5);
 $plot->addLayer('series-blue', 1);
 for ($x = 1; $x <= $plot->pixelWidth(); $x++) {
     $redY = 10 + (int)round(sin($x / 7) * 7);
