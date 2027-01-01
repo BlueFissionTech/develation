@@ -8,14 +8,14 @@ automatic registration.
 
 ## Prototype classifications
 
-Use `BlueFission\\Semantics\\Attributes\\Prototype` to describe a class,
+Use `BlueFission\Semantics\Attributes\Prototype` to describe a class,
 trait, method, or property as having one or more prototype classifications.
-The value is a token from `BlueFission\\Semantics\\Classification`, or a
+The value is a token from `BlueFission\Semantics\Classification`, or a
 consumer-defined term registered in a `Taxonomy`.
 
 ```php
-use BlueFission\\Semantics\\Attributes\\Prototype as PrototypeTag;
-use BlueFission\\Semantics\\Classification;
+use BlueFission\Semantics\Attributes\Prototype as PrototypeTag;
+use BlueFission\Semantics\Classification;
 
 #[PrototypeTag(Classification::BOUNDARY)]
 trait Boundary
@@ -38,13 +38,13 @@ definitions.
 
 ## Predicate methods
 
-Use `BlueFission\\Semantics\\Attributes\\Predicate` to describe the
+Use `BlueFission\Semantics\Attributes\Predicate` to describe the
 predicate represented by a method. Predicate values are checked against the
-canonical `Semantics\\Predicate` vocabulary.
+canonical `Semantics\Predicate` vocabulary.
 
 ```php
-use BlueFission\\Semantics\\Attributes\\Predicate as PredicateTag;
-use BlueFission\\Semantics\\Predicate;
+use BlueFission\Semantics\Attributes\Predicate as PredicateTag;
+use BlueFission\Semantics\Predicate;
 
 #[PredicateTag(Predicate::IS)]
 public function isComplete(): bool
