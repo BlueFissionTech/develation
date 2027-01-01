@@ -112,7 +112,7 @@ $probeOutput = '';
 $probeStatus = 'UNAVAILABLE';
 $probePid = null;
 try {
-    $processKey = $system->start([PHP_BINARY, '-v']);
+    $system->start([PHP_BINARY, '-v']);
     $probe = $system->process();
     if ($probe instanceof Process) {
         $resource = $probe->process;
@@ -250,7 +250,8 @@ if ($utilization !== null) {
 $stateText = match ($state) {
     'RISK' => $console->styled('RISK', 'risk'),
     'WARNING' => $console->styled('WARNING', 'warning'),
-    default => $console->styled($state, 'success'),
+    'NOMINAL' => $console->styled($state, 'success'),
+    default => $console->styled($state, 'default'),
 };
 
 $monitorPanel = new Panel(
@@ -302,7 +303,7 @@ $graphPanel = new Panel($graph->render(), [
 
 $signalPanel = new Panel(
     implode(PHP_EOL, [
-        'PHP heap samples · 36 observations · 1.5 ms spacing',
+        'PHP heap samples · 36 observations · requested 1.5 ms spacing',
         $plot->render(),
         'MIN ' . terminalFormatBytes($minimum) . '    MAX ' . terminalFormatBytes($maximum),
     ]),
