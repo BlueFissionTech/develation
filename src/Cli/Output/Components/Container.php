@@ -42,7 +42,7 @@ class Container implements IDrawable
             $this->calculateOverflow();
         }
 
-        parent::update();
+        $this->__drawableUpdate();
     }
 
     protected function calculateOverflow(): void
