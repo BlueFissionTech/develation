@@ -1,9 +1,12 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
-use BlueFission\Arr;
+use BlueFission\\Arr;
+use BlueFission\\Semantics\\Attributes\\Prototype as PrototypeTag;
+use BlueFission\\Semantics\\Classification;
 
+#[PrototypeTag(Classification::BOUNDARY)]
 /**
  * Boundary describes a distinction between scopes or regions.
  * Permeability and rules are descriptive inputs; access decisions are handled
