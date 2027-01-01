@@ -10,6 +10,7 @@ class Container implements IDrawable
 {
     use DrawableTrait {
         DrawableTrait::__construct as private __componentConstruct;
+        DrawableTrait::update as private __drawableUpdate;
     }
     use Traits\CanResize;
     use Traits\CanMove;
