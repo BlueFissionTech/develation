@@ -48,7 +48,7 @@ The short child-process probe demonstrates the System/Process lifecycle and PID 
 - **Resource field:** Table presents observed values and interpretation labels.
 - **Signal history:** RasterCanvas plots a short series of measured PHP heap samples.
 - **Monitor:** Meter and semantic warning/risk colors express the local strain policy.
-- **Interaction frame:** Viewer provides a bounded, scrollable Panel with status and input affordances.
+- **Interaction frame:** Viewer provides a bounded, scrollable Panel with a status bar and footer. The example uses a two-column composition on wide terminals and stacks the panels on narrower terminals.
 
 The example enables ANSI colors explicitly because it is a terminal presentation demonstration. Applications that need to respect terminal auto-detection should leave Console color support unset or set it to false when rendering to a non-ANSI destination. The semantic defaults are yellow for `warning` and red for `risk`.
 
