@@ -3,11 +3,11 @@
 namespace BlueFission\Prototypes;
 
 /**
- * Portable semantic statement with a canonical grammatical field structure.
+ * Portable semantic statement with one canonical grammatical field structure.
  *
+ * The grammatical signature is Primary, Focus, Referent. Predicate and Relator
+ * describe different statement forms; neither requires a statement Type.
  * Statements describe information; they do not imply transport or execution.
- * Object references are retained in memory and reduced to stable descriptive
- * references when serialized.
  */
 class Statement implements \JsonSerializable
 {
@@ -45,24 +45,18 @@ class Statement implements \JsonSerializable
         }
 
         if ($replace) $this->fields = [];
-
         foreach ($data as $name => $value) {
             $this->field((string) $name, $value);
         }
-
         return $this;
     }
 
     private function normalizeJsonValue(mixed $value): mixed
     {
-        if ($value instanceof \stdClass) {
-            $value = get_object_vars($value);
-        }
+        if ($value instanceof \stdClass) $value = get_object_vars($value);
         if (is_array($value)) {
             $normalized = [];
-            foreach ($value as $key => $item) {
-                $normalized[$key] = $this->normalizeJsonValue($item);
-            }
+            foreach ($value as $key => $item) $normalized[$key] = $this->normalizeJsonValue($item);
             return $normalized;
         }
         return $value;
@@ -73,21 +67,10 @@ class Statement implements \JsonSerializable
         if (trim($name) === '') {
             throw new \InvalidArgumentException('A statement field requires a name.');
         }
-
-        // Preserve the familiar subject/object vocabulary as aliases for the
-        // canonical primary/focus fields used by newer semantic consumers.
-        $name = match ($name) {
-            'subject' => 'primary',
-            'object' => 'focus',
-            default => $name,
-        };
-
         if ($value === []) return $this->fields[$name] ?? null;
-
         if ($name === 'type' && !in_array($value[0], self::TYPES, true)) {
             throw new \InvalidArgumentException('Statement type must be declaration, directive, or query.');
         }
-
         $this->fields[$name] = $value[0];
         return $this;
     }
@@ -95,8 +78,6 @@ class Statement implements \JsonSerializable
     public function source(mixed ...$value): mixed { return $this->field('source', ...$value); }
     public function type(mixed ...$value): mixed { return $this->field('type', ...$value); }
     public function primary(mixed ...$value): mixed { return $this->field('primary', ...$value); }
-    public function subject(mixed ...$value): mixed { return $this->field('primary', ...$value); }
-    public function object(mixed ...$value): mixed { return $this->field('focus', ...$value); }
     public function predicate(mixed ...$value): mixed { return $this->field('predicate', ...$value); }
     public function focus(mixed ...$value): mixed { return $this->field('focus', ...$value); }
     public function relator(mixed ...$value): mixed { return $this->field('relator', ...$value); }
@@ -121,16 +102,27 @@ class Statement implements \JsonSerializable
         ], static fn ($value) => $value !== null));
     }
 
+    /**
+     * A complete statement has a primary and one complete predicate form:
+     * Primary + Predicate, or Primary + Relator + Referent.
+     * Type is optional and does not participate in grammatical completeness.
+     */
     public function isComplete(): bool
     {
-        foreach (['primary', 'predicate'] as $field) {
-            $value = $this->field($field);
-            if ($value === null || $value === '' || $value === []) return false;
-        }
-        return true;
+        $primary = $this->field('primary');
+        if ($primary === null || $primary === '' || $primary === []) return false;
+
+        $predicate = $this->field('predicate');
+        $hasPredicate = $predicate !== null && $predicate !== '' && $predicate !== [];
+
+        $relator = $this->field('relator');
+        $referent = $this->field('referent');
+        $hasRelationalForm = $relator !== null && $relator !== '' && $relator !== []
+            && $referent !== null && $referent !== '' && $referent !== [];
+
+        return $hasPredicate || $hasRelationalForm;
     }
 
-    /** Attach an optional consumer-supplied resolver without making it data. */
     public function resolver(?callable $resolver = null): mixed
     {
         if (func_num_args() === 0) return $this->resolver;
@@ -138,7 +130,6 @@ class Statement implements \JsonSerializable
         return $this;
     }
 
-    /** Resolve descriptively through an explicitly supplied callback. */
     public function resolve(?callable $resolver = null, array $context = []): mixed
     {
         $resolver ??= $this->resolver;
@@ -169,9 +160,6 @@ class Statement implements \JsonSerializable
         $reference = ['@type' => get_class($value)];
         if (isset($seen[$id])) return $reference + ['@ref' => $id];
         $seen[$id] = true;
-
-        // Only call a concrete method. is_callable() also accepts __call()
-        // fallbacks, which can dispatch behaviors and recurse into snapshots.
         if (method_exists($value, 'handle')) {
             try {
                 $handle = $value->handle();
@@ -184,7 +172,6 @@ class Statement implements \JsonSerializable
                     return $reference;
                 }
             } catch (\Throwable) {
-                // Fall through to process-local identity.
             }
         }
         $reference['@object_id'] = $id;
@@ -195,19 +182,13 @@ class Statement implements \JsonSerializable
     {
         if (is_array($value)) {
             $result = [];
-            foreach ($value as $key => $item) {
-                $result[$key] = $this->serializeValue($item, $seen);
-            }
+            foreach ($value as $key => $item) $result[$key] = $this->serializeValue($item, $seen);
             return $result;
         }
-
         if (is_object($value)) {
             $id = spl_object_id($value);
-            if (isset($seen[$id])) {
-                return ['@type' => get_class($value), '@ref' => $id];
-            }
+            if (isset($seen[$id])) return ['@type' => get_class($value), '@ref' => $id];
             $seen[$id] = true;
-
             if ($value instanceof self) return $value->serializeFields($seen);
             if ($value instanceof \DateTimeInterface) return $value->format(DATE_ATOM);
             if ($value instanceof \BackedEnum) return $this->serializeValue($value->value, $seen);
@@ -215,7 +196,6 @@ class Statement implements \JsonSerializable
             if (method_exists($value, 'snapshot')) return $this->serializeValue($value->snapshot(), $seen);
             if (method_exists($value, 'toArray')) return $this->serializeValue($value->toArray(), $seen);
             if ($value instanceof \Stringable) return (string) $value;
-
             $reference = ['@type' => get_class($value)];
             if (method_exists($value, 'handle')) {
                 try {
@@ -229,16 +209,12 @@ class Statement implements \JsonSerializable
                         return $reference;
                     }
                 } catch (\Throwable) {
-                    // Fall through to process-local identity.
                 }
             }
             $reference['@object_id'] = $id;
             return $reference;
         }
-
-        if (is_resource($value)) {
-            return ['@type' => 'resource', '@resource_type' => get_resource_type($value)];
-        }
+        if (is_resource($value)) return ['@type' => 'resource', '@resource_type' => get_resource_type($value)];
         return $value;
     }
 
