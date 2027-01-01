@@ -41,6 +41,7 @@ class System implements IDispatcher {
 	 * @var Process $_process The process information of the command
 	 */
 	protected $_processes = [];
+    protected array $_processTraces = [];
 	/**
 	 * @var int $_timeout The maximum execution time of the command in seconds
 	 */
