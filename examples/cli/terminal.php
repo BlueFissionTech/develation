@@ -10,7 +10,7 @@ use BlueFission\Cli\Output\Elements\{Meter, NodeGraph, Panel, RasterCanvas, Stat
 use BlueFission\Data\Storage\Disk;
 use BlueFission\System\Process;
 use BlueFission\Cli\Output\Managers\DisplayManager;
-use BlueFission\Cli\Output\Support\{DisplayDriver, Draw};
+use BlueFission\Cli\Output\Support\{DisplayDriver, Draw, TerminalText};
 use BlueFission\Cli\Input\Managers\KeyInputManager;
 use BlueFission\Cli\Input\Support\KeyCapture;
 use BlueFission\Cli\Stage;
@@ -38,6 +38,26 @@ function terminalBytes(string $value): ?int
     };
 
     return (int)round((float)$match[1] * (1024 ** $power));
+}
+
+function terminalSideBySide(string $left, string $right, int $gap = 2): string
+{
+    $leftLines = preg_split('/\\r\\n|\\r|\\n/', $left) ?: [''];
+    $rightLines = preg_split('/\\r\\n|\\r|\\n/', $right) ?: [''];
+    $leftWidth = 0;
+    foreach ($leftLines as $line) {
+        $leftWidth = max($leftWidth, TerminalText::visibleWidth($line));
+    }
+
+    $rows = [];
+    $height = max(count($leftLines), count($rightLines));
+    for ($index = 0; $index < $height; $index++) {
+        $leftLine = $leftLines[$index] ?? '';
+        $rightLine = $rightLines[$index] ?? '';
+        $rows[] = TerminalText::pad($leftLine, $leftWidth) . str_repeat(' ', $gap) . $rightLine;
+    }
+
+    return implode(PHP_EOL, $rows);
 }
 
 function terminalFormatBytes(int $bytes): string
@@ -190,7 +210,7 @@ for ($x = 1; $x <= $plot->pixelWidth(); $x++) {
 }
 
 $filesystemRows = [];
-foreach (array_slice($mountedItems, 0, 8, true) as $item) {
+foreach (array_slice($mountedItems, 0, 5, true) as $item) {
     $payload = is_array($item['payload'] ?? null) ? $item['payload'] : [];
     $size = $payload['size'] ?? null;
     $filesystemRows[] = [
@@ -214,18 +234,15 @@ $cpuValue = $cpuSample === null
 $flowValue = ($flowDelta >= 0 ? '+' : '') . terminalFormatBytes(abs($flowDelta)) . ' / sample window';
 
 $metrics = Table::render(
-    ['OBSERVATION', 'VALUE', 'INTERPRETATION'],
+    ['FIELD', 'OBSERVATION'],
     [
-        ['Platform', $os, PHP_VERSION . ' / ' . PHP_SAPI],
-        ['Runtime memory', $memoryValue, 'PHP heap in use'],
-        ['Allocated memory', terminalFormatBytes($allocatedMemory), 'PHP allocator footprint'],
-        ['Peak memory', terminalFormatBytes($peakMemory), 'PHP allocator high-water mark'],
-        ['Memory limit', $limitValue, 'PHP runtime configuration'],
-        [$cpuLabel, $cpuValue, $os === 'Windows' ? 'OS-reported percentage' : 'system load average'],
-        ['Process ID', (string)getmypid(), 'Current CLI process'],
-        ['Parent PID', function_exists('getppid') ? (string)getppid() : 'unavailable', 'CLI parent process'],
-        ['Probe PID', $probePid === null ? 'unavailable' : (string)$probePid, 'Managed PHP child process'],
-        ['Memory flow', $flowValue, $flowDirection],
+        ['Platform', $os . ' / PHP ' . PHP_VERSION . ' ' . PHP_SAPI],
+        ['CLI process', getmypid() . ' / parent ' . (function_exists('getppid') ? getppid() : 'n/a')],
+        ['Runtime heap', $memoryValue . ' / ' . $limitValue . ' limit'],
+        ['Allocator', terminalFormatBytes($allocatedMemory) . ' current / ' . terminalFormatBytes($peakMemory) . ' peak'],
+        [$cpuLabel, $cpuValue],
+        ['Child process', ($probePid === null ? 'PID n/a' : 'PID ' . $probePid) . ' / ' . $probeStatus],
+        ['Memory flow', $flowValue . ' / ' . $flowDirection],
     ],
     ['title' => 'LIVE OBSERVATIONS', 'showTitle' => true, 'padding' => 1]
 );
@@ -275,26 +292,26 @@ $monitorPanel = new Panel(
 $graph = new NodeGraph();
 $graph
     ->addNode('system', 'SYSTEM', 2, 2, [
-        'width' => 18,
+        'width' => 15,
         'height' => 4,
         'border' => 'double',
         'color' => 'cyan',
         'content' => ['SYSTEM', 'command runner'],
     ])
-    ->addNode('machine', 'MACHINE', 2, 10, [
-        'width' => 18,
+    ->addNode('machine', 'MACHINE', 2, 9, [
+        'width' => 15,
         'height' => 4,
         'color' => 'green',
         'content' => ['MACHINE', $os],
     ])
-    ->addNode('process', 'PROCESS', 31, 6, [
-        'width' => 20,
+    ->addNode('process', 'PROCESS', 23, 2, [
+        'width' => 17,
         'height' => 4,
         'color' => 'yellow',
         'content' => ['PHP CLI PROBE', $probePid === null ? 'PID unavailable' : 'PID ' . $probePid],
     ])
-    ->addNode('mount', 'MOUNT', 31, 15, [
-        'width' => 20,
+    ->addNode('mount', 'MOUNT', 23, 9, [
+        'width' => 17,
         'height' => 4,
         'border' => 'dashed',
         'color' => 'magenta',
