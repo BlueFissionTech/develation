@@ -114,7 +114,7 @@ $state = $utilization === null
 $cpuSample = null;
 $cpuLabel = $os === 'Windows' ? 'CPU UTILIZATION' : '1M LOAD AVERAGE';
 $cpuAvailable = $os === 'Windows'
-    ? $system->isValidCommand('wmic')
+    ? false // WMIC is deprecated and absent on current Windows installations.
     : (function_exists('sys_getloadavg') && @sys_getloadavg() !== false);
 if ($cpuAvailable) {
     try {
