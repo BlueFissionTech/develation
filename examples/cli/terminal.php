@@ -7,6 +7,8 @@ require __DIR__ . '/../support.php';
 use BlueFission\Cli\Console;
 use BlueFission\Cli\Output\Components\{Screen, Viewer};
 use BlueFission\Cli\Output\Elements\{Meter, NodeGraph, Panel, RasterCanvas, StatusBar, Table};
+use BlueFission\Data\Storage\Disk;
+use BlueFission\System\Process;
 use BlueFission\Cli\Output\Managers\DisplayManager;
 use BlueFission\Cli\Output\Support\{DisplayDriver, Draw};
 use BlueFission\Cli\Input\Managers\KeyInputManager;
@@ -108,12 +110,50 @@ $flowDirection = abs($flowDelta) < 1024
 
 $probeOutput = '';
 $probeStatus = 'UNAVAILABLE';
+$probePid = null;
 try {
-    $probe = $system->run([PHP_BINARY, '-v']);
-    $probeOutput = trim((string)$system->response());
-    $probeStatus = $probe->status();
+    $processKey = $system->start([PHP_BINARY, '-v']);
+    $probe = $system->process();
+    if ($probe instanceof Process) {
+        $resource = $probe->process;
+        if (is_resource($resource)) {
+            $processInfo = proc_get_status($resource);
+            $probePid = $processInfo['pid'] ?? null;
+        }
+
+        $deadline = microtime(true) + 5.0;
+        while ($probe->status() === Process::STATUS_RUNNING && microtime(true) < $deadline) {
+            usleep(10000);
+        }
+
+        $probeStatus = $probe->status();
+        if ($probeStatus === Process::STATUS_RUNNING) {
+            $probe->stop();
+            $probeStatus = 'TIMED OUT';
+        } else {
+            $probeOutput = trim((string)$probe->output());
+            $probe->close();
+        }
+    }
 } catch (Throwable $exception) {
     $probeOutput = $exception->getMessage();
+}
+
+$mountedItems = [];
+$mountLabel = 'examples/cli';
+$disk = null;
+try {
+    // Disk exposes a bounded, non-recursive directory listing through IMountable.
+    $disk = new Disk(['location' => __DIR__, 'name' => basename(__FILE__)]);
+    $disk->activate();
+    $mountedItems = $disk->mountContents(null, [
+        'include_files' => true,
+        'include_directories' => true,
+        'include_hidden' => false,
+    ]);
+    $disk->deactivate();
+} catch (Throwable $exception) {
+    $mountLabel = 'mount unavailable: ' . $exception->getMessage();
 }
 
 $plot = new RasterCanvas(36, 6, true);
@@ -141,6 +181,22 @@ for ($x = 1; $x <= $plot->pixelWidth(); $x++) {
     $previous = [$x, $y];
 }
 
+$filesystemRows = [];
+foreach (array_slice(is_array($mountedItems) ? $mountedItems : iterator_to_array($mountedItems), 0, 12, true) as $item) {
+    $payload = is_array($item['payload'] ?? null) ? $item['payload'] : [];
+    $size = $payload['size'] ?? null;
+    $filesystemRows[] = [
+        (string)($item['name'] ?? ''),
+        (string)($item['type'] ?? 'unknown'),
+        $size === null ? '—' : terminalFormatBytes((int)$size),
+    ];
+}
+$filesystemTable = Table::render(
+    ['MOUNTED ENTRY', 'TYPE', 'SIZE'],
+    $filesystemRows,
+    ['title' => 'READ-ONLY MOUNT: ' . $mountLabel, 'showTitle' => true, 'padding' => 1]
+);
+
 $memoryValue = terminalFormatBytes($runtimeMemory);
 $limitValue = $memoryLimit === null ? 'unlimited' : terminalFormatBytes($memoryLimit);
 $utilizationValue = $utilization === null ? 'not rated' : number_format($utilization, 1) . '%';
@@ -159,6 +215,8 @@ $metrics = Table::render(
         ['Memory limit', $limitValue, 'PHP runtime configuration'],
         [$cpuLabel, $cpuValue, $os === 'Windows' ? 'OS-reported percentage' : 'system load average'],
         ['Process ID', (string)getmypid(), 'Current CLI process'],
+        ['Parent PID', function_exists('getppid') ? (string)getppid() : 'unavailable', 'CLI parent process'],
+        ['Probe PID', $probePid === null ? 'unavailable' : (string)$probePid, 'Managed PHP child process'],
         ['Memory flow', $flowValue, $flowDirection],
     ],
     ['title' => 'LIVE OBSERVATIONS', 'showTitle' => true, 'padding' => 1]
@@ -216,10 +274,10 @@ $graph
         'width' => 20,
         'height' => 4,
         'color' => 'yellow',
-        'content' => ['PHP CLI PROBE', 'PID ' . getmypid()],
+        'content' => ['PHP CLI PROBE', $probePid === null ? 'PID unavailable' : 'PID ' . $probePid],
     ])
     ->connect('system', 'process', 'single', ['label' => 'starts', 'color' => 'gray'])
-    ->connect('machine', 'system', 'dashed', ['label' => 'measures', 'color' => 'gray', 'dim' => true]);
+    ->connect('machine', 'system', 'dashed', ['label' => 'delegates probes', 'color' => 'gray', 'dim' => true]);
 
 $graphPanel = new Panel($graph->render(), [
     'title' => 'SYSTEM / PROCESS RELATIONSHIP',
@@ -244,6 +302,7 @@ $statusBar = (new StatusBar())
 $body = implode(PHP_EOL . PHP_EOL, [
     $console->styled('COORDINATED REALISM // LOCAL SYSTEM DISPLAY', 'accent'),
     $metrics,
+    $filesystemTable,
     $monitorPanel->render(),
     $signalPanel->render(),
     $graphPanel->render(),
