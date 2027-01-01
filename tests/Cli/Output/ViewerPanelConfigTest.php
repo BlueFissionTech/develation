@@ -21,7 +21,7 @@ final class ViewerPanelConfigTest extends TestCase
             ['title' => 'SYSTEM DISPLAY']
         );
 
-        $output = implode(PHP_EOL, $viewer->draw());
+        $output = (string)$viewer->getContent();
 
         self::assertStringContainsString('SYSTEM DISPLAY', $output);
         self::assertStringContainsString('SYSTEM TELEMETRY', $output);
