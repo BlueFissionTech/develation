@@ -29,13 +29,15 @@ The example uses four descriptive quantities:
 
 The warning and risk boundaries (70% and 90%) are local demonstration policy. They are not universal Develation risk semantics and are not embedded in the Risk prototype. A missing or unlimited memory limit produces an unrated strain rather than a fabricated score.
 
+The monitor includes a minimal human-in-the-loop feedback path: measurement → local interpretation → operator-facing response. A warning recommends inspection; a risk state recommends reducing allocation or pausing nonessential work. These are prompts to the operator, not actuator commands.
+
 The monitor is deterministic and procedural:
 
 1. Read available measurements.
 2. Preserve source and unit distinctions.
 3. Derive only the local strain classification and sample delta.
 4. Render the observations through Table, Meter, Panel, RasterCanvas, NodeGraph, StatusBar, and Viewer.
-5. Do not perform automatic remediation or control actions.
+5. Emit an explicit operator-facing response recommendation; do not perform automatic remediation or control actions.
 
 The short child-process probe demonstrates the System/Process lifecycle and PID projection. It is not a complete operating-system process inventory.
 
