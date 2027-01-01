@@ -210,3 +210,107 @@ No collection production API change is recommended from this evidence alone.
 For `ValFactory::make()`, the selected class is passed through this filter seam. The hook system is therefore part of the library's extensibility architecture, not an incidental workaround for static construction. It provides broad customization at mechanism boundaries while remaining inactive by default.
 
 This changes the earlier assessment: static factory calls routed through `DevElation::apply()` should not be classified as inherently non-injectable or unreplaceable. The correct audit question is whether the generated hook boundary is sufficiently precise, discoverable, deterministic, and testable for the intended customization. A separate injectable factory should be considered only for a distinct requirement—such as independent per-instance policies or concurrent isolated construction contexts—not as a replacement for the existing global hook model.
+
+
+## Library-internal contract and signature assessment
+
+This section assesses Develation's own declared intentions and implementation. Downstream repositories are deliberately outside the scope: their compatibility work and adaptation decisions are their responsibility.
+
+### 1. IVal — cohesive value model, but mixed contract vocabulary
+
+The breadth of `IVal` is not by itself a reason to split it. Develation's value objects are more than primitive wrappers: they carry typed value behavior, mutable state, snapshots, validation, constraints, reference binding, tagging, and fluent conditional operations. These capabilities can reasonably belong to one value-object model.
+
+There are nevertheless signature and discoverability issues worth distinguishing from that design choice:
+
+- The interface describes `val($value = null)` as both getter and setter. Unless callers inspect argument count, setting a value to `null` is ambiguous at the contract level. The implementation can distinguish omitted from explicitly supplied arguments using `func_num_args()`; the interface documentation should state that semantic rule.
+- `_constraint($callable, $priority = 10)` leaves the callable contract and priority ordering unspecified.
+- `_isValid($value = null)` has the same omitted-versus-explicit-null ambiguity, even though the implementation distinguishes it using argument count.
+- `delta()` has no declared return type despite being part of the common value contract. Its result is naturally value-type-dependent, so `mixed` may be appropriate, but should be explicit.
+- Static methods `make`, `grab`, `use`, `slot`, and `grp` describe the value family’s construction and instance-tracking conventions. They are unusual on an interface, but they are not accidental: the concrete value family implements these as late-static-bound conveniences and shared tracking behavior. Keep them unless the library's own model changes; do not split them merely to satisfy conventional interface minimalism.
+
+**Assessment:** The value-object concept is meaningful and needed. Improve the precision of its documented contracts and signatures before considering decomposition. The main risk is not that `IVal` is broad, but that some methods leave their behavioral semantics implicit.
+
+### 2. IObj — deliberately minimal, with an under-specified field contract
+
+`IObj` is a compact contract for field-oriented objects. Its three methods describe a coherent basic interaction: access a field, clear fields, and assign data.
+
+The `field(string $var, $value = null)` signature shares the same omitted-versus-explicit-null issue as `IVal::val()`. The concrete implementation can distinguish these cases, but the interface documentation should make the rule explicit. The contract also does not state whether unknown fields are created, whether reads of missing fields return null, or how immutable objects signal rejected mutations.
+
+These are meaningful semantics for an object contract, not merely implementation details. They determine whether an `IObj` can be safely used without knowing its concrete class.
+
+**Assessment:** Keep `IObj` small. Clarify its behavioral guarantees rather than expanding it to mirror every capability in `HasProperties`.
+
+### 3. IDispatcher — legacy vocabulary obscures the primary operation
+
+`IDispatcher` requires `echo()`, while `Dispatches` exposes `relay()` as the clearer operation and implements `echo()` as a backwards-compatible alias.
+
+The interface therefore advertises the compatibility name as canonical and omits the clearer method. This is a real mismatch between the intended vocabulary and the public contract.
+
+The rest of the interface also leaves useful details implicit:
+- `behavior()` accepts a behavior or name and optionally a callback.
+- `when()` requires a callback.
+- `dispatch()` accepts mixed behavior and argument forms, including metadata.
+- The interface does not define the argument normalization or handler invocation contract.
+
+**Assessment:** The dispatch capability is clear and useful. The naming mismatch should be resolved deliberately, with compatibility considered, rather than allowing the legacy alias to define the abstraction indefinitely. Document argument forms and event/handler semantics.
+
+### 4. IBehavioral — the most significant signature mismatch
+
+`IBehavioral::perform()` declares no parameters. The `Behaves` implementation obtains its behavior and additional context through `func_get_args()`, and its documented intended usage accepts a behavior plus optional context.
+
+This hides the primary operation from the interface itself. A consumer holding an `IBehavioral` reference cannot discover the behavior argument or context convention from the contract. It is not simply a missing type annotation: the contract omits the input that defines the capability.
+
+Other methods also need clearer semantics:
+- `can($behaviorName)` should specify whether it checks registration, current state, or execution eligibility.
+- `is($behaviorName = null)` combines a state/behavior query with a special no-argument return convention. The return type is therefore intentionally variable, but the contract should define that variation.
+- `halt($behaviorName)` should document whether one name, multiple names, or behavior objects are accepted and what happens when the target is not active.
+
+**Assessment:** This is a priority contract-clarity issue. The capability itself is coherent; its declared interface does not currently describe how to use it. Any signature correction should preserve PHP compatibility and the library's established variadic/context calling convention.
+
+### 5. Trait and interface pairing — sound pattern, unevenly documented
+
+The pairing of `Dispatches` with `IDispatcher` and `Behaves` with `IBehavioral` is an intentional distinction between reusable implementation and public capability. This is a sound pattern for Develation.
+
+The documentation is uneven, however. Some traits state their required interface in their docblocks, while others rely on implementation knowledge. The host requirements also include methods and initialization ordering, not just the nominal interface.
+
+**Assessment:** Retain the pattern. Improve trait-level documentation so each trait declares:
+- Required interfaces and companion traits.
+- Required host methods and state.
+- Initialization and finalization obligations.
+- Whether the trait assumes a constructor or explicit initialization call.
+- Which behavior is supplied by the trait versus expected from the host.
+
+Do not turn traits into self-initializing pseudo-base classes.
+
+### 6. ICollection — a basic collection capability, but the label semantics are too narrow in the documentation
+
+The interface currently guarantees `contents()`, `add()`, `has()`, `get()`, and `remove()`. The method names form a useful basic collection vocabulary. However, the documentation consistently describes `get()` and `has()` in terms of labels, while Develation's specialized registries use domain identity and lookup behavior.
+
+The key point is not to force every collection to mean "dictionary." The contract should describe the shared interaction at the level the library actually intends. If `get()` is allowed to mean "resolve by the collection's identity convention," that should be explicit. If it must always mean keyed lookup, then specialized registries should not claim that exact contract. This is an internal design decision; no downstream adaptation is in scope here.
+
+The interface also omits useful collection guarantees such as whether `contents()` preserves keys and order, whether `add()` with no label appends or uses a default key, and what `remove()` does when a key is absent.
+
+**Assessment:** Keep the contract's basic capability shape. Clarify identity, ordering, cardinality, and mutation semantics. Do not add `toArray()` simply because the concrete class has it; `contents()` already expresses the intended extraction operation.
+
+### 7. Signature consistency — return types and fluent contracts
+
+Across these interfaces, fluent methods often return the interface type, while trait implementations return `static` or a more specific interface. This is generally useful: it preserves fluent use while allowing concrete implementations to return themselves.
+
+The audit should not mechanically add strict types to every legacy method. The meaningful distinction is:
+- Stable scalar or object outcomes should have explicit return types where the implementation consistently guarantees them.
+- Value-dependent outcomes should explicitly use `mixed` rather than leaving return behavior undocumented.
+- Fluent methods should consistently promise the capability/interface that callers can rely on.
+- Variadic or overloaded conventions should be documented as actual calling contracts, not hidden in implementation details.
+
+**Assessment:** Signature normalization should be incremental and compatibility-aware. The most important immediate improvements are semantic documentation and exposing the actual parameters of core operations, not wholesale strict typing.
+
+## Revised priorities
+
+1. Clarify the semantics of overloaded getter/setter methods (`IVal::val`, `IObj::field`, `IVal::_isValid`).
+2. Make `IBehavioral::perform()` describe the behavior and context it already accepts.
+3. Reconcile `IDispatcher`'s public vocabulary with `relay()` and its compatibility alias `echo()`.
+4. Define `ICollection` identity, ordering, and mutation semantics without forcing dictionary semantics onto every specialized collection.
+5. Document trait host requirements and initialization obligations consistently.
+6. Only then consider stricter types or narrower supplemental interfaces where a real ambiguity remains.
+
+These are assessments of Develation's own contracts. No downstream changes are requested or implied by this audit.
