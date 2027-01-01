@@ -31,7 +31,7 @@ class RasterCanvas implements IRenderable
         'black' => [0, 0, 0],
         'red' => [255, 0, 0],
         'green' => [0, 190, 80],
-        'blue' => [40, 100, 255],
+        'blue' => [0, 0, 255],
         'cyan' => [0, 210, 220],
         'magenta' => [220, 60, 220],
         'yellow' => [240, 210, 40],
