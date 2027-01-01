@@ -63,7 +63,11 @@ remain resolver and invocation-policy responsibilities.
 
 A resolver can inspect declarations using Reflection:
 
-- Class/trait attributes identify prototype classifications.
+- Class attributes identify prototype classifications directly.
+- Trait attributes describe reusable capabilities. A resolver examining a
+  class that composes such a trait should inspect `ReflectionClass::getTraits()`
+  and read the trait's attributes; PHP does not copy trait-level attributes
+  onto the consuming class.
 - Method and property attributes add more specific classifications.
 - Predicate method attributes identify candidate predicate implementations.
 - Parameter and return types, visibility, staticness, and other signature
