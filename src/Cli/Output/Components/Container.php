@@ -4,11 +4,11 @@ namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
 use BlueFission\Cli\Output\Components\Traits\Drawable as DrawableTrait;
-use BlueFission\Behavioral\Dispatches;
+use BlueFission\Behavioral\{IDispatcher, Dispatches};
 use BlueFission\Arr;
 use BlueFission\Str;
 
-class Container implements IDrawable
+class Container implements IDrawable, IDispatcher
 {
     use Dispatches;
     use DrawableTrait {
