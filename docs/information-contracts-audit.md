@@ -1,0 +1,156 @@
+# Information Contracts and Composability Audit
+
+**Branch:** `general-fixes-2026`  
+**Scope:** Shared contracts, trait composition, dependency direction, substitutability, dependency injection, extensibility, and graceful implementation across information-bearing abstractions.
+
+## Purpose
+
+Develation's contracts are not intended merely to make classes look alike. They provide common points of interaction across different forms of information so consumers can accept, inspect, transform, relay, compose, and extend concrete implementations without depending on their internal classes.
+
+The design target is **consistent capability contracts, not one universal information interface**. Values, property-bearing objects, collections, behavioral hosts, storage providers, and semantic prototypes have different responsibilities. Their contracts should be similar where the interaction is genuinely similar, and distinct where the semantics differ.
+
+A useful abstraction should make a real dependency explicit, reduce knowledge required by a consumer, and preserve meaningful behavior when an implementation is substituted. A shared name or method signature alone is insufficient.
+
+## Current architecture observed
+
+| Layer | Existing contract / mechanism | Responsibility |
+|---|---|---|
+| Value objects | `IVal`, `Val`, `Arr`, `Str`, `Num`, `Flag`, and related types | Typed or generic value handling, mutation, validation, snapshots, and change notifications |
+| Property-bearing objects | `IObj`, `Obj`, `HasPropertyState`, `HasProperties` | Named fields, typed field values, constraints, and property notifications |
+| Collections | `ICollection`, `Collection`, specialized collections | Named or ordered groups of values and objects |
+| Event dispatch | `IDispatcher`, `Dispatches` | Behavior registration, handler registration, dispatch, and event relay |
+| Stateful behavior | `IBehavioral`, `Behaves` | Behavior execution, state, history, and lifecycle |
+| Prototype capabilities | Traits such as `Signal`, `Context`, and `HasConditions` | Composable semantic capabilities without forcing a common concrete base class |
+| Provider/mount capabilities | Storage contracts and `IMountable` | Access to external or mounted information without forcing all providers to expose the same backend API |
+
+This layering is directionally sound. It already supports composition rather than requiring every information-bearing class to inherit from one large base class.
+
+## Findings
+
+### 1. Contracts should describe the consumer-facing capability, not the implementation family
+
+**Positive:** `IVal`, `IObj`, `ICollection`, `IDispatcher`, and `IBehavioral` provide separate interaction surfaces. `Obj` composes property and behavioral capabilities rather than making every `IVal` behavioral or every collection an object.
+
+**Risk:** Some interfaces currently mix core instance behavior with convenience, lifecycle, or factory concerns. This makes a contract harder to implement outside the library and can force consumers to depend on methods they do not need.
+
+**Direction:** Keep capability boundaries separate. Prefer small interfaces that describe stable operations required by consumers. Compose those interfaces where a concrete type genuinely supports multiple capabilities.
+
+### 2. IVal combines several distinct responsibilities
+
+The current `IVal` includes:
+- Live value access and mutation (`val`, `clear`, `cast`).
+- Snapshot/history operations (`snapshot`, `recall`, `reset`, `delta`).
+- Validation and constraints (`_is`, `_isValid`, `_constraint`).
+- Instance copying and reference binding (`copy`, `as`, `ref`).
+- Static construction and global registry conveniences (`make`, `grab`, `use`, `slot`, `grp`).
+
+These operations are related in the current value-object family, but they are not one indivisible capability. In particular, static factory/registry methods make `IVal` less convenient as a dependency-injection boundary: an injected `IVal` represents an existing value, while creating an `IVal` requires static methods on the interface or knowledge of a concrete class.
+
+**Direction:** Preserve `IVal` as the established value-object contract for now. Evaluate splitting factory/creation, snapshot/history, and validation capabilities only where real consumers need those narrower contracts. Do not remove existing methods or create speculative interfaces in this audit phase.
+
+### 3. IObj is intentionally smaller than HasProperties, but its boundary is under-described
+
+`IObj` currently guarantees only `field()`, `clear()`, and `assign()`. `HasProperties` additionally exposes constraints, field configuration, and value-object exposure, and depends on a larger runtime substrate.
+
+That small interface is not inherently a defect: it may be the right minimal contract for a field-addressable object. The problem is that the trait's actual host requirements are broader than the public contract suggests.
+
+`HasProperties` currently depends directly on:
+- Property state declared by `HasPropertyState`.
+- Dispatcher methods such as `echo()` and `trigger()`.
+- Concrete static helpers and factories including `Val::is()`, `Arr::is()`, `Arr::use()`, `Flag::make()`, and `ValFactory::make()`.
+
+The dispatcher dependency is an intentional capability composition. The static value helpers and factory are tighter dependencies and make alternate factories or test doubles harder to inject.
+
+**Direction:** First document the actual host requirements and identify which static calls are essential semantics versus convenience. Consider an injectable value-construction boundary only if multiple implementations or tests demonstrate a need. Do not expand `IObj` to expose every method in `HasProperties` by default.
+
+### 4. Collection inheritance has a substitutability concern
+
+`HandlerCollection` and `BehaviorCollection` extend `Collection`, which is reasonable for reuse of storage and iteration mechanics. However, the meaning of the second `add()` argument differs:
+
+- `Collection::add($object, $key)` uses the second argument as a key.
+- `HandlerCollection::add($handler, $priority)` uses it as handler priority.
+- `BehaviorCollection::add($behavior, $label)` accepts a label but currently ignores it.
+
+The signatures are compatible, but the behavioral meaning is not. A consumer accepting `Collection` cannot safely assume that the second argument to `add()` has the same meaning on every subtype. `HandlerCollection::get()` also returns an array of matching handlers, while `BehaviorCollection::get()` returns one nullable behavior; both differ from the base collection's keyed lookup.
+
+**Direction:** Treat this as a genuine Liskov/substitutability concern, not merely naming style. Preserve specialized collection behavior, but consider composition over inheritance or narrower collection contracts for behavior/handler registries. Any correction must retain the existing useful collection mechanics and be covered by contract tests.
+
+### 5. Behavioral contracts need signature and dependency review
+
+`IDispatcher` describes registration, dispatch, and relay-like behavior, but currently requires the legacy `echo()` method while the implementation has `relay()` as the clearer operation and retains `echo()` as a compatibility alias.
+
+`IBehavioral::perform()` declares no parameters even though the implementation consumes a behavior and optional context through variadic argument handling. Its contract therefore does not communicate the operation it actually supports. The interface also leaves several argument and return types unspecified.
+
+**Direction:** Normalize the documented signatures around actual public behavior, preserving compatibility where possible. Decide separately whether `echo()` remains a required interface method or becomes a compatibility method on the implementation. Avoid silently breaking external implementers.
+
+### 6. Traits are reusable implementation capabilities, not self-contained contracts
+
+The lifecycle audit demonstrated this clearly:
+- `Dispatches` must be paired with `IDispatcher`.
+- `Behaves` composes `Dispatches` and must be paired with `IBehavioral` and dispatcher contracts.
+- `HasProperties` requires property state and notification methods from its host.
+- Concrete hosts determine initialization order.
+
+This is a useful pattern when the required host surface is explicit. It becomes fragile when trait requirements are only discoverable by reading implementation details or when traits call global static factories that cannot be substituted.
+
+**Direction:** Document trait host requirements as contracts. Add focused contract tests for representative host compositions. Do not add constructors to traits or rely on trait initialization order being automatic.
+
+### 7. Prototype capabilities should remain orthogonal
+
+`Signal` and `Context` both support heterogeneous information while preserving live values and providing explicit snapshots. `HasConditions` adds evaluation behavior without dictating the host's overall object model.
+
+This supports composability: an object can adopt the capabilities it needs without inheriting an all-purpose semantic base. There is some repeated snapshot-normalization logic between `Signal` and `Context`; it may eventually justify a shared utility if additional prototypes need the same exact conversion rules.
+
+**Direction:** Keep these capabilities orthogonal. Before extracting common snapshot machinery, establish a stable snapshot contract and verify the semantics for `IVal`, dates, enums, serializable objects, resources, and opaque objects. Avoid a universal `Information` or `Data` class.
+
+### 8. Dependency injection should follow actual dependency direction
+
+Current examples show both good and weaker patterns:
+
+- Good: `initializeDispatches(?HandlerCollection $handlers)` accepts a handler collection, allowing a caller to supply registrations.
+- Good: storage providers can accept externally created connections and preserve caller ownership.
+- Weaker: `HasProperties` directly invokes static factories for value creation and normalization.
+- Weaker: some contracts require static global instance/registry methods, which are not naturally injectable.
+- Risk: inheriting a specialized collection can expose a wider base API whose semantics the subtype does not preserve.
+
+**Direction:** Prefer constructor or explicit initialization injection for replaceable collaborators. Keep static convenience APIs at the edges; do not make them the only route to core functionality. Inject stable collaborators, not every primitive or internal implementation detail.
+
+## Provisional design principles
+
+1. **Common interaction, distinct meaning.** Similar information forms should expose comparable operations where semantics align, not be forced into identical APIs.
+2. **Capabilities compose.** Concrete objects may implement multiple small contracts; traits provide reusable implementation without becoming hidden base classes.
+3. **Dependencies are explicit.** A trait's host requirements and a class's collaborators should be discoverable and testable.
+4. **Substitution must preserve semantics.** Matching signatures are insufficient if argument meaning or return shape changes.
+5. **Concrete behavior remains available.** Abstraction must not erase useful specialized behavior or force provider-specific APIs into false uniformity.
+6. **Factories are replaceable.** Static conveniences should not prevent injected construction where construction is a real dependency.
+7. **Lifecycle is capability-scoped.** Initialization and finalization of a behavior, property store, payload, connection, and process are not interchangeable events.
+8. **No speculative universal base.** Do not create a universal information interface, data class, or semantic parent merely to maximize nominal uniformity.
+
+## Recommended audit sequence
+
+### Phase 1 — Contract inventory and semantic compatibility
+- Map each interface to its concrete implementers and consumer use.
+- Identify signature drift, semantic drift, optional/required methods, and static/global dependencies.
+- Add contract tests for stable shared behavior.
+- Record findings without broad API changes.
+
+### Phase 2 — Dependency boundaries
+- Trace factories, registries, singleton access, static helpers, and constructor-time dependencies.
+- Separate essential internal convenience from collaborators that should be injectable.
+- Establish the smallest useful factory/provider contracts only where multiple consumers justify them.
+
+### Phase 3 — Composition and inheritance
+- Review inheritance where subclasses change base method semantics, particularly specialized collections.
+- Prefer composition or focused contracts when substitutability is not real.
+- Preserve concrete extension points and backwards compatibility.
+
+### Phase 4 — Documentation and implementation
+- Document canonical contracts, host requirements, extension points, and lifecycle boundaries.
+- Apply only evidence-backed changes.
+- Run focused contract tests and the full PHPUnit suite after each coherent change set.
+
+## Scope limits
+
+This audit does not propose a new universal information model, replace the current value-object family, or flatten provider-specific APIs. It does not assume every information-bearing object should be an `Obj`, every value should be behavioral, or every provider should expose the same operations.
+
+The goal is a library where abstractions make complex concrete designs easier to build and extend—not a library where every concrete design has to conform to an abstraction that is broader than its actual responsibility.
