@@ -71,10 +71,10 @@ class Console extends Obj
         $value = Dev::apply('_in', $value);
         Dev::do('_before', [$value, $this]);
         if (Val::isNull($value)) {
-            $supports = $this->_data['supportsColors'];
+            $supports = $this->field('supportsColors');
             if (Val::isNull($supports)) {
                 $supports = Ansi::supportsColors();
-                $this->_data['supportsColors'] = $supports;
+                $this->field('supportsColors', $supports);
             }
             $supports = (bool)Dev::apply('_out', $supports);
             $this->trigger(Event::PROCESSED, new Meta(data: $supports));
@@ -82,7 +82,7 @@ class Console extends Obj
             return $supports;
         }
 
-        $this->_data['supportsColors'] = $value;
+        $this->field('supportsColors', $value);
         $value = (bool)Dev::apply('_out', $value);
         $this->trigger(Event::PROCESSED, new Meta(data: $value));
         Dev::do('_after', [$value, $this]);
