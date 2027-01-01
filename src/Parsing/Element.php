@@ -11,7 +11,6 @@ use BlueFission\Flag;
 use BlueFission\IVal;
 use BlueFission\Collections\Collection;
 use BlueFission\Behavioral\IDispatcher;
-use BlueFission\Behavioral\Dispatches;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Parsing\Registry\TagRegistry;
 use BlueFission\Parsing\Registry\DatatypeRegistry;
@@ -21,7 +20,6 @@ use BlueFission\DevElation as Dev;
  * Represents a matched element in the template
  */
 class Element extends Obj {
-    use Dispatches;
 
     protected const ATTRIBUTE_INTERPOLATION_PATTERN = '/\[\[\s*(.*?)\s*\]\]/';
 
@@ -42,7 +40,7 @@ class Element extends Obj {
     public function __construct(string $tag, string $match, string $raw, array $attributes = [])
     {
         parent::__construct();
-        $this->initializeDispatches();
+
         $this->tag = $tag;
         $this->match = $match;
         $this->raw = Dev::apply('_in', $raw);
