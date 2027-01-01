@@ -9,6 +9,7 @@ use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Dispatches;
 use BlueFission\IObj;
 use BlueFission\Arr;
+use BlueFission\Str;
 
 class Viewer implements IDrawable, IDispatcher, IObj
 {
