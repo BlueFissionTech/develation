@@ -30,6 +30,23 @@ final class SemanticAttributesTest extends TestCase
         $this->assertTrue($signal->isCanonical());
     }
 
+    public function testPrototypeClassificationsCanBeAppliedToMembers(): void
+    {
+        $reflection = new ReflectionClass(SemanticAttributeFixture::class);
+
+        $property = $reflection->getProperty('boundary');
+        $propertyTags = $property->getAttributes(PrototypeTag::class);
+        $this->assertCount(2, $propertyTags);
+        $this->assertSame(
+            [Classification::BOUNDARY, Classification::SIGNAL],
+            array_map(static fn ($tag) => $tag->newInstance()->classification, $propertyTags)
+        );
+
+        $methodTags = $reflection->getMethod('signal')->getAttributes(PrototypeTag::class);
+        $this->assertCount(1, $methodTags);
+        $this->assertSame(Classification::SIGNAL, $methodTags[0]->newInstance()->classification);
+    }
+
     public function testPrototypeAttributeAllowsConsumerDefinedTaxonomyTerms(): void
     {
         $attribute = new PrototypeTag('custom.sensor');
@@ -60,5 +77,18 @@ final class SemanticAttributesTest extends TestCase
         $this->assertContains(Predicate::CAPTURES, Predicate::all());
         $this->assertNotContains('observed', Predicate::all());
         $this->assertNotContains('captured', Predicate::all());
+    }
+}
+
+final class SemanticAttributeFixture
+{
+    #[PrototypeTag(Classification::BOUNDARY)]
+    #[PrototypeTag(Classification::SIGNAL)]
+    public mixed $boundary = null;
+
+    #[PrototypeTag(Classification::SIGNAL)]
+    public function signal(): mixed
+    {
+        return null;
     }
 }
