@@ -203,7 +203,7 @@ $utilizationValue = $utilization === null ? 'not rated' : number_format($utiliza
 $cpuValue = $cpuSample === null
     ? 'unavailable'
     : number_format($cpuSample, 2) . ($os === 'Windows' ? '%' : '');
-$flowValue = ($flowDelta >= 0 ? '+' : '') . terminalFormatBytes($flowDelta) . ' / sample window';
+$flowValue = ($flowDelta >= 0 ? '+' : '') . terminalFormatBytes(abs($flowDelta)) . ' / sample window';
 
 $metrics = Table::render(
     ['OBSERVATION', 'VALUE', 'INTERPRETATION'],
@@ -276,8 +276,16 @@ $graph
         'color' => 'yellow',
         'content' => ['PHP CLI PROBE', $probePid === null ? 'PID unavailable' : 'PID ' . $probePid],
     ])
+    ->addNode('mount', 'MOUNT', 31, 15, [
+        'width' => 20,
+        'height' => 4,
+        'border' => 'dashed',
+        'color' => 'magenta',
+        'content' => ['DISK MOUNT', count(is_array($mountedItems) ? $mountedItems : iterator_to_array($mountedItems)) . ' entries'],
+    ])
     ->connect('system', 'process', 'single', ['label' => 'starts', 'color' => 'gray'])
-    ->connect('machine', 'system', 'dashed', ['label' => 'delegates probes', 'color' => 'gray', 'dim' => true]);
+    ->connect('machine', 'system', 'dashed', ['label' => 'delegates probes', 'color' => 'gray', 'dim' => true])
+    ->connect('machine', 'mount', 'dashed', ['label' => 'enumerates', 'color' => 'gray', 'dim' => true]);
 
 $graphPanel = new Panel($graph->render(), [
     'title' => 'SYSTEM / PROCESS RELATIONSHIP',
