@@ -370,7 +370,8 @@ class NodeGraph implements IRenderable
 
     private static function characters(string $text): array
     {
-        return preg_split('/\X/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        preg_match_all('/\\X/u', $text, $matches);
+        return $matches[0] ?? [];
     }
 
     private static function visibleWidth(string $text): int
