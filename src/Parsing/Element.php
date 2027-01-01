@@ -10,7 +10,6 @@ use BlueFission\Val;
 use BlueFission\Flag;
 use BlueFission\IVal;
 use BlueFission\Collections\Collection;
-use BlueFission\Behavioral\IDispatcher;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Parsing\Registry\TagRegistry;
 use BlueFission\Parsing\Registry\DatatypeRegistry;
