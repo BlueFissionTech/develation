@@ -182,7 +182,7 @@ for ($x = 1; $x <= $plot->pixelWidth(); $x++) {
 }
 
 $filesystemRows = [];
-foreach (array_slice(is_array($mountedItems) ? $mountedItems : iterator_to_array($mountedItems), 0, 12, true) as $item) {
+foreach (array_slice(is_array($mountedItems) ? $mountedItems : iterator_to_array($mountedItems), 0, 8, true) as $item) {
     $payload = is_array($item['payload'] ?? null) ? $item['payload'] : [];
     $size = $payload['size'] ?? null;
     $filesystemRows[] = [
@@ -328,7 +328,7 @@ $viewer = new Viewer(
     $height,
     $body,
     0,
-    true,
+    false,
     false,
     [
         'title' => 'SYSTEM DISPLAY // OBSERVATION CONSOLE',
