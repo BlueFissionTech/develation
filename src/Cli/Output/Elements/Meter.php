@@ -255,7 +255,7 @@ class Meter extends Obj implements IConfigurable
         $remaining = $width - $filled;
 
         // Build the main capacity segment.
-        $bar = $this->colorizeComponent(
+        $bar = $this->colorizeElement(
             Str::repeat($filledChar, $filled),
             $this->colorSetting('filled')
         ) . Ansi::dim(
