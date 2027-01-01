@@ -8,6 +8,7 @@ use BlueFission\Cli\Console;
 use BlueFission\Cli\Output\Components\{Screen, Viewer};
 use BlueFission\Cli\Output\Elements\{Meter, NodeGraph, Panel, RasterCanvas, StatusBar, Table};
 use BlueFission\Data\Storage\Disk;
+use BlueFission\Ref;
 use BlueFission\System\Process;
 use BlueFission\Cli\Output\Managers\DisplayManager;
 use BlueFission\Cli\Output\Support\{DisplayDriver, Draw, TerminalText};
@@ -141,6 +142,9 @@ try {
     $probe = $system->process();
     if ($probe instanceof Process) {
         $resource = $probe->process;
+        if ($resource instanceof Ref) {
+            $resource = $resource->unwrap();
+        }
         if (is_resource($resource)) {
             $processInfo = proc_get_status($resource);
             $probePid = $processInfo['pid'] ?? null;
