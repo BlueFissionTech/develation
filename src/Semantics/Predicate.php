@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\Semantics;
+namespace BlueFission\\Semantics;
 
 /**
  * Verbal predicates used to express what a statement says about its subject.
@@ -18,8 +18,8 @@ final class Predicate
     public const IS = 'is';
     public const HAS = 'has';
     public const EXPECTS = 'expects';
-    public const OBSERVED = 'observed';
-    public const CAPTURED = 'captured';
+    public const OBSERVES = 'observes';
+    public const CAPTURES = 'captures';
     public const RESEMBLES = 'resembles';
     public const SUPPORTS = 'supports';
     public const CONTRADICTS = 'contradicts';
@@ -38,8 +38,8 @@ final class Predicate
             self::IS,
             self::HAS,
             self::EXPECTS,
-            self::OBSERVED,
-            self::CAPTURED,
+            self::OBSERVES,
+            self::CAPTURES,
             self::RESEMBLES,
             self::SUPPORTS,
             self::CONTRADICTS,
