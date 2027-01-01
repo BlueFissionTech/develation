@@ -11,7 +11,7 @@ The terminal example is an integration projection of existing Develation capabil
 | Allocated memory | `Machine::getMemoryUsage()` | PHP allocator footprint (`memory_get_usage(true)`), not total host RAM |
 | Peak memory | `Machine::getMemoryPeakUsage()` | PHP allocator high-water mark |
 | Memory limit | `ini_get('memory_limit')` | PHP runtime configuration; unlimited limits cannot produce a utilization ratio |
-| CPU/load | `Machine::getCPUUsage()` | Platform-dependent: Windows reports a WMIC CPU percentage when available; Unix-like systems return the one-minute system load average. These are not interchangeable units. |
+| CPU/load | `Machine::getCPUUsage()` | Unix-like systems return the one-minute system load average. The example reports Windows CPU utilization as unavailable rather than invoking deprecated/removed WMIC installations; the units are not interchangeable. |
 | Process identity | `getmypid()`, optional `getppid()` | Current CLI process and parent PID |
 | Child process | `System::start()` with `Process` | A bounded `PHP_BINARY -v` probe, including the child PID where the platform exposes it |
 | Filesystem entries | `Disk::mountContents()` | Non-recursive, read-only traversal of the example directory through the mountable storage contract; hidden entries and symbolic links are excluded by the provider defaults/options |
