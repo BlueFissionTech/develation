@@ -21,9 +21,10 @@ class Viewer implements IDrawable, IDispatcher, IObj
     use Traits\CanResize;
     use Traits\CanMove;
 
-    public function __construct(int $x = 0, int $y = 0, int $width = 150, int $height = 10, string $content = '', int $zIndex = 0, bool $overflow = false, bool $responsive = false)
+    public function __construct(int $x = 0, int $y = 0, int $width = 150, int $height = 10, string $content = '', int $zIndex = 0, bool $overflow = false, bool $responsive = false, array $panelConfig = [])
     {
         $this->initializeDispatches();
+        $this->_panelConfig = $panelConfig;
         $this->__componentConstruct($x, $y, $width, $height, '', $zIndex);
         
         $panel = $this->buildPanel($content);
@@ -52,9 +53,7 @@ class Viewer implements IDrawable, IDispatcher, IObj
                 'overflow' => 'clip'
             ]);
 
-        $panel = new Panel(
-            (string)$content,
-            [
+        $defaults = [
                 'title' => 'Panel Name',
                 'width' => $this->getWidth(),
                 'height' => $this->getHeight(),
@@ -67,8 +66,8 @@ class Viewer implements IDrawable, IDispatcher, IObj
                     'title' => 'cyan',
                     'status' => ['styles' => ['dim']],
                 ],
-            ]
-        );
+            ];
+        $panel = new Panel((string)$content, array_replace_recursive($defaults, $this->_panelConfig));
 
         return $panel;
     }
