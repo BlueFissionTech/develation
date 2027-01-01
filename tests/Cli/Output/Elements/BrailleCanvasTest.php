@@ -2,14 +2,14 @@
 
 namespace BlueFission\Tests\Cli\Output\Elements;
 
-use BlueFission\Cli\Output\Elements\BrailleCanvas;
+use BlueFission\Cli\Output\Elements\RasterCanvas;
 use PHPUnit\Framework\TestCase;
 
-final class BrailleCanvasTest extends TestCase
+final class RasterCanvasTest extends TestCase
 {
     public function testPixelCoordinatesMapToUnicodeBrailleDots(): void
     {
-        $canvas = new BrailleCanvas(2, 1, false);
+        $canvas = new RasterCanvas(2, 1, false);
         $canvas->setPixel(1, 1, 'white');
         $canvas->setPixel(4, 4, 'white');
 
@@ -20,7 +20,7 @@ final class BrailleCanvasTest extends TestCase
 
     public function testIndependentLayersMergeDotColorsWithinOneCell(): void
     {
-        $canvas = new BrailleCanvas(1, 1, true);
+        $canvas = new RasterCanvas(1, 1, true);
         $canvas->setPixel(1, 1, 'red', 1.0, 'red');
         $canvas->setPixel(2, 1, 'blue', 1.0, 'blue');
 
@@ -32,7 +32,7 @@ final class BrailleCanvasTest extends TestCase
 
     public function testFadeAndTextOverlayAreSupported(): void
     {
-        $canvas = new BrailleCanvas(2, 1, false);
+        $canvas = new RasterCanvas(2, 1, false);
         $canvas->setPixel(1, 1, 'green');
         self::assertSame('⠁⠀', $canvas->render());
 
@@ -45,7 +45,7 @@ final class BrailleCanvasTest extends TestCase
 
     public function testPixelSinkAcceptsDownstreamFrameData(): void
     {
-        $canvas = new BrailleCanvas(1, 1, false);
+        $canvas = new RasterCanvas(1, 1, false);
         $sink = $canvas->pixelSink('video');
         $sink(1, 1, '#ffffff');
         self::assertSame('⠁', $canvas->render());
