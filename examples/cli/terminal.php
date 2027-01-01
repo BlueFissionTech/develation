@@ -284,7 +284,8 @@ $monitorPanel = new Panel(
         'STRAIN    ' . $meterText,
         'RISK      ' . $stateText . '  (local thresholds: 70% warning / 90% risk)',
         'FLOW      ' . $flowDirection . '  ' . $flowValue,
-        'RESPONSE  ' . $response . '  (operator feedback; no automatic actuation)',
+        'RESPONSE  ' . $response,
+        'CONTROL   operator-only; no automatic actuation',
     ]),
     ['title' => 'DETERMINISTIC RESOURCE MONITOR', 'padding' => 1]
 );
@@ -296,7 +297,7 @@ $graph
         'height' => 4,
         'border' => 'double',
         'color' => 'cyan',
-        'content' => ['SYSTEM', 'command runner'],
+        'content' => ['SYSTEM', 'runner'],
     ])
     ->addNode('machine', 'MACHINE', 2, 9, [
         'width' => 15,
@@ -328,7 +329,7 @@ $graphPanel = new Panel($graph->render(), [
 
 $signalPanel = new Panel(
     implode(PHP_EOL, [
-        'PHP heap samples · 36 observations · requested 1.5 ms spacing',
+        'PHP HEAP · 36 samples · 1.5ms cadence',
         $plot->render(),
         'MIN ' . terminalFormatBytes($minimum) . '    MAX ' . terminalFormatBytes($maximum),
     ]),
@@ -339,7 +340,7 @@ $statusBar = (new StatusBar())
     ->set('MODE', 'OBSERVE')
     ->set('STATE', $state)
     ->set('FLOW', $flowDirection)
-    ->set('ACTION', $response)
+    ->set('ACTION', match ($state) { 'RISK' => 'REDUCE', 'WARNING' => 'INSPECT', 'NOMINAL' => 'OBSERVE', default => 'UNRATED' })
     ->set('PROBE', $probeStatus);
 
 $body = implode(PHP_EOL . PHP_EOL, [
