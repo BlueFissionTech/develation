@@ -191,6 +191,11 @@ class Panel extends Obj implements IRenderable, IConfigurable
         }
 
         $contentWidth = 0;
+        $titleText = $this->optionalText($config['title'] ?? null);
+        if ($configuredWidth === 0 && $titleText !== null && $titleText !== '') {
+            // Leave room for the title plus the border's surrounding spaces.
+            $contentWidth = max($contentWidth, TerminalText::visibleWidth($titleText) + 4 - ($padding * 2));
+        }
         foreach (array_merge($allLines, $footer) as $line) {
             $contentWidth = (int)Num::max(
                 $contentWidth,
