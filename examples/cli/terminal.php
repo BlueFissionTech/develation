@@ -112,10 +112,15 @@ $state = $utilization === null
 
 $cpuSample = null;
 $cpuLabel = $os === 'Windows' ? 'CPU UTILIZATION' : '1M LOAD AVERAGE';
-try {
-    $cpuSample = (float)$machine->getCPUUsage();
-} catch (Throwable) {
-    $cpuSample = null;
+$cpuAvailable = $os === 'Windows'
+    ? $system->isValidCommand('wmic')
+    : function_exists('sys_getloadavg');
+if ($cpuAvailable) {
+    try {
+        $cpuSample = (float)$machine->getCPUUsage();
+    } catch (Throwable) {
+        $cpuSample = null;
+    }
 }
 
 $memorySamples = [];
