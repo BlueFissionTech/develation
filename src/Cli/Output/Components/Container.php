@@ -3,7 +3,7 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
-use Traits\Drawable as DrawableTrait;
+use BlueFission\Cli\Output\Components\Traits\Drawable as DrawableTrait;
 use BlueFission\Arr;
 
 class Container implements IDrawable
