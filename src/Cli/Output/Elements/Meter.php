@@ -278,7 +278,7 @@ class Meter extends Obj implements IConfigurable
             // The boundary is active red when overflowing,
             // otherwise it remains visible but dimmed.
             $boundary = $hasOverflow
-                ? $this->colorizeComponent(
+                ? $this->colorizeElement(
                     $boundaryChar,
                     $this->colorSetting('boundary')
                 )
@@ -287,14 +287,14 @@ class Meter extends Obj implements IConfigurable
             $bar .= $boundary;
 
             // Filled overflow cells use the configured overflow color.
-            $bar .= $this->colorizeComponent(
+            $bar .= $this->colorizeElement(
                 Str::repeat($filledChar, $overflowFilled),
                 $this->colorSetting('overflow')
             );
 
             // Remaining overflow cells retain the overflow color,
             // but are dimmed to distinguish them from filled cells.
-            $bar .= $this->colorizeComponent(
+            $bar .= $this->colorizeElement(
                 Str::repeat($remainingChar, $overflowRemaining),
                 [
                     'color' => Arr::is($this->colorSetting('overflow'))
