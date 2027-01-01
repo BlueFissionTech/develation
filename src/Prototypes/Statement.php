@@ -1,6 +1,9 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
+
+use BlueFission\\Semantics\\Attributes\\Predicate as PredicateTag;
+use BlueFission\\Semantics\\Predicate;
 
 /**
  * Minimal interoperable semantic statement.
@@ -15,7 +18,7 @@ namespace BlueFission\Prototypes;
  * or through); it does not define a structural Link or storage channel.
  * Modality qualifies the kind or force of the statement.
  */
-class Statement implements \JsonSerializable
+class Statement implements \\JsonSerializable
 {
     private array $fields = [];
 
@@ -45,7 +48,7 @@ class Statement implements \JsonSerializable
     public function field(string $name, mixed ...$value): mixed
     {
         if (trim($name) === '') {
-            throw new \InvalidArgumentException('A statement field requires a name.');
+            throw new \\InvalidArgumentException('A statement field requires a name.');
         }
         if ($value === []) {
             return $this->fields[$name] ?? null;
@@ -108,6 +111,7 @@ class Statement implements \JsonSerializable
      * predicate. Object terms are optional because many observed or asserted
      * phenomena are unary; domain-specific validation may impose more.
      */
+    #[PredicateTag(Predicate::IS)]
     public function isComplete(): bool
     {
         foreach (['subject', 'predicate'] as $field) {
