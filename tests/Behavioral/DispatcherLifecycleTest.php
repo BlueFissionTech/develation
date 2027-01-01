@@ -79,13 +79,15 @@ class DispatcherLifecycleTest extends \PHPUnit\Framework\TestCase
         $handlers = new HandlerCollection();
 
         $handlers->add(new Handler(new Event(Event::INITIALIZED), function ($behavior, $args) use (&$metadata): void {
-            if ($args instanceof Meta) {
-                $metadata['initialized'][] = $args->data['capability'] ?? null;
+            $meta = $args instanceof Meta ? $args : (is_array($args) ? ($args[0] ?? null) : null);
+            if ($meta instanceof Meta) {
+                $metadata['initialized'][] = $meta->data['capability'] ?? null;
             }
         }));
         $handlers->add(new Handler(new Event(Event::FINALIZED), function ($behavior, $args) use (&$metadata): void {
-            if ($args instanceof Meta) {
-                $metadata['finalized'][] = $args->data['capability'] ?? null;
+            $meta = $args instanceof Meta ? $args : (is_array($args) ? ($args[0] ?? null) : null);
+            if ($meta instanceof Meta) {
+                $metadata['finalized'][] = $meta->data['capability'] ?? null;
             }
         }));
 
