@@ -8,7 +8,6 @@ use BlueFission\Str;
 use BlueFission\Val;
 use BlueFission\Flag;
 use BlueFission\DataTypes;
-use BlueFission\Behavioral\Dispatches;
 use BlueFission\Behavioral\Behaviors\Meta;
 use BlueFission\Behavioral\Behaviors\Event;
 use BlueFission\Behavioral\Behaviors\State;
@@ -26,8 +25,7 @@ use BlueFission\DevElation as Dev;
  * Represents a logical block of content, used for root or element scope
  */
 class Block extends Obj {
-    use Dispatches;
-    
+
     public Block $block;
     public string $content = '';
     public bool $closed = false;
@@ -56,7 +54,7 @@ class Block extends Obj {
             lockDataType: true,
             exposeValueObject: true,
         );
-        $this->initializeDispatches();
+
         $this->content = $content;
         $this->closed = $closed;
 
