@@ -28,6 +28,7 @@ class Console extends Obj
         'shadow' => ['color' => 'gray', 'styles' => ['dim']],
         'contrast' => ['color' => 'white', 'styles' => ['bold']],
         'warning' => ['color' => 'yellow', 'styles' => ['bold']],
+        'risk' => ['color' => 'red', 'styles' => ['bold']],
         'default' => ['color' => 'white'],
         'alert' => ['color' => 'red', 'styles' => ['bold']],
         'disabled' => ['color' => 'gray', 'styles' => ['dim']],
