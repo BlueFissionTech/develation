@@ -59,9 +59,11 @@ That small interface is not inherently a defect: it may be the right minimal con
 - Dispatcher methods such as `echo()` and `trigger()`.
 - Concrete static helpers and factories including `Val::is()`, `Arr::is()`, `Arr::use()`, `Flag::make()`, and `ValFactory::make()`.
 
-The dispatcher dependency is an intentional capability composition. The static value helpers and factory are tighter dependencies and make alternate factories or test doubles harder to inject.
+The dispatcher dependency is an intentional capability composition. The static value helpers and factory are tighter dependencies, but the factory path has an existing extension seam: `ValFactory::make()` passes its selected class through `DevElation::apply(null, $class)`. When the global hook system is active, a caller-scoped filter can replace that class. This is not equivalent to constructor injection, but it is a deliberate library-level extension mechanism and should be evaluated on its own terms rather than dismissed as an unreplaceable static call.
 
-**Direction:** First document the actual host requirements and identify which static calls are essential semantics versus convenience. Consider an injectable value-construction boundary only if multiple implementations or tests demonstrate a need. Do not expand `IObj` to expose every method in `HasProperties` by default.
+Current direct factory consumers include `Obj` property initialization and `Data\\Schema` value construction; `Val::make()` also routes through `ValFactory`. That is a small, coherent construction boundary, not yet evidence of a broad consumer need for a new factory interface.
+
+**Direction:** Document the actual host requirements and preserve the existing `DevElation` filter extension point. Do not introduce a second factory abstraction merely because the current factory is static. Revisit injection only if concrete consumers need independent factory instances, isolated construction policies, or deterministic per-object substitution that the existing hook mechanism cannot provide. Do not expand `IObj` to expose every method in `HasProperties` by default.
 
 ### 4. Specialized registries reuse collection mechanics, but do not share the full keyed-collection meaning
 
