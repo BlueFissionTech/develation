@@ -3,12 +3,13 @@
 namespace BlueFission\Cli\Output\Components;
 
 use BlueFission\Cli\Output\Support\Draw;
+use Traits\Drawable as DrawableTrait;
 use BlueFission\Arr;
 
 class Container implements IDrawable
 {
-    use Traits\Drawable {
-        Drawable::__construct as private __componentConstruct;
+    use DrawableTrait {
+        DrawableTrait::__construct as private __componentConstruct;
     }
     use Traits\CanResize;
     use Traits\CanMove;
