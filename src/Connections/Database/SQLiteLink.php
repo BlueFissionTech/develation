@@ -236,7 +236,7 @@ class SQLiteLink extends Connection implements IConfigurable
             $position = 0;
             foreach ($bindings as $key => $value) {
                 if (!$positional && (!is_string($key) || $key === '')) {
-                    throw new \\InvalidArgumentException('Named query bindings require string keys.');
+                    throw new \InvalidArgumentException('Named query bindings require string keys.');
                 }
                 $parameter = $positional
                     ? ++$position
