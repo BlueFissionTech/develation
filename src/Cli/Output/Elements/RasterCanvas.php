@@ -241,7 +241,8 @@ class RasterCanvas implements IRenderable
             return $this;
         }
 
-        $characters = preg_split('/\X/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        preg_match_all('/\\X/u', $text, $matches);
+        $characters = $matches[0] ?? [];
         foreach ($characters as $offset => $character) {
             $column = $x + $offset;
             if ($column > $this->width) break;
