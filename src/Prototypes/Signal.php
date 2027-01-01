@@ -1,13 +1,16 @@
 <?php
 
-namespace BlueFission\Prototypes;
+namespace BlueFission\\Prototypes;
 
-use BlueFission\IVal;
+use BlueFission\\IVal;
+use BlueFission\\Semantics\\Attributes\\Prototype as PrototypeTag;
+use BlueFission\\Semantics\\Classification;
 use DateTimeInterface;
 use BackedEnum;
 use Stringable;
 use InvalidArgumentException;
 
+#[PrototypeTag(Classification::SIGNAL)]
 /**
  * Signal
  *
@@ -86,7 +89,7 @@ trait Signal
             return $this->signalSnapshotValue($value->value);
         }
 
-        if ($value instanceof \JsonSerializable) {
+        if ($value instanceof \\JsonSerializable) {
             return $this->signalSnapshotValue($value->jsonSerialize());
         }
 
