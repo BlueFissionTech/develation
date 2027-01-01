@@ -378,6 +378,7 @@ $viewer = new Viewer(
     false,
     [
         'title' => 'SYSTEM DISPLAY // OBSERVATION CONSOLE',
+        'height' => max(18, $height - 4),
         'colors' => [
             'title' => 'cyan',
             'status' => ['styles' => ['dim']],
