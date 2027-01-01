@@ -115,7 +115,7 @@ $cpuSample = null;
 $cpuLabel = $os === 'Windows' ? 'CPU UTILIZATION' : '1M LOAD AVERAGE';
 $cpuAvailable = $os === 'Windows'
     ? $system->isValidCommand('wmic')
-    : function_exists('sys_getloadavg');
+    : (function_exists('sys_getloadavg') && @sys_getloadavg() !== false);
 if ($cpuAvailable) {
     try {
         $cpuSample = (float)$machine->getCPUUsage();
