@@ -316,16 +316,8 @@ $graph
         'color' => 'yellow',
         'content' => ['PHP CLI PROBE', $probePid === null ? 'PID unavailable' : 'PID ' . $probePid],
     ])
-    ->addNode('mount', 'MOUNT', 23, 9, [
-        'width' => 17,
-        'height' => 4,
-        'border' => 'dashed',
-        'color' => 'magenta',
-        'content' => ['DISK MOUNT', count($mountedItems) . ' entries'],
-    ])
     ->connect('system', 'process', 'single', ['label' => 'starts', 'color' => 'gray'])
-    ->connect('machine', 'system', 'dashed', ['label' => 'delegates probes', 'color' => 'gray', 'dim' => true])
-    ->connect('machine', 'mount', 'dashed', ['label' => 'enumerates', 'color' => 'gray', 'dim' => true]);
+    ->connect('machine', 'system', 'dashed', ['label' => 'probe', 'color' => 'gray', 'dim' => true]);
 
 $graphPanel = new Panel($graph->render(), [
     'title' => 'SYSTEM / PROCESS RELATIONSHIP',
