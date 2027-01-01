@@ -1,10 +1,10 @@
 <?php
 
-namespace BlueFission\\Semantics\\Attributes;
+namespace BlueFission\Semantics\Attributes;
 
 use Attribute;
 use InvalidArgumentException;
-use BlueFission\\Semantics\\Predicate as PredicateVocabulary;
+use BlueFission\Semantics\Predicate as PredicateVocabulary;
 
 /**
  * Declares the semantic predicate represented by a method.
@@ -16,9 +16,10 @@ use BlueFission\\Semantics\\Predicate as PredicateVocabulary;
 #[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
 final class Predicate
 {
-    public function __construct(
-        public readonly string $predicate
-    ) {
+    public readonly string $predicate;
+
+    public function __construct(string $predicate)
+    {
         $predicate = trim($predicate);
         if (!PredicateVocabulary::isKnown($predicate)) {
             throw new InvalidArgumentException("Unknown semantic predicate: {$predicate}");
