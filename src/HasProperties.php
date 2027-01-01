@@ -157,7 +157,7 @@ trait HasProperties
         return $value;
     }
 
-    protected function addField($name, $default = null, $type = null): IObj
+    protected function addField($name, $default = null, $type = null): static
     {
         if (!isset($this->_data[$name])) {
             $this->_data[$name] = $default;
@@ -178,7 +178,7 @@ trait HasProperties
         return $this;
     }
 
-    protected function updateField($name, $type): IObj
+    protected function updateField($name, $type): static
     {
         if (isset($this->_data[$name])) {
             $this->_types[$name] = $type;
@@ -195,7 +195,7 @@ trait HasProperties
         return $this;
     }
 
-    protected function addOrUpdateField($name, $default = null, $type = null): IObj
+    protected function addOrUpdateField($name, $default = null, $type = null): static
     {
         if (!isset($this->_data[$name])) {
             return $this->addField($name, $default, $type);
