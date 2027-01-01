@@ -63,18 +63,20 @@ The dispatcher dependency is an intentional capability composition. The static v
 
 **Direction:** First document the actual host requirements and identify which static calls are essential semantics versus convenience. Consider an injectable value-construction boundary only if multiple implementations or tests demonstrate a need. Do not expand `IObj` to expose every method in `HasProperties` by default.
 
-### 4. Collection inheritance has a substitutability concern
+### 4. Specialized registries reuse collection mechanics, but do not share the full keyed-collection meaning
 
-`HandlerCollection` and `BehaviorCollection` extend `Collection`, which is reasonable for reuse of storage and iteration mechanics. However, the meaning of the second `add()` argument differs:
+The specialized behavioral collections are not arbitrary `Collection` variants:
 
-- `Collection::add($object, $key)` uses the second argument as a key.
-- `HandlerCollection::add($handler, $priority)` uses it as handler priority.
-- `BehaviorCollection::add($behavior, $label)` accepts a label but currently ignores it.
+- `BehaviorCollection` is a behavior registry. It appends behaviors, prevents duplicate names, and resolves a behavior by its name. Its optional second `add()` argument is currently unused.
+- `HandlerCollection` is an ordered handler registry. It appends handlers, assigns priority, sorts by priority, and resolves a name to *all* matching handlers.
+- `Collection` is a general keyed collection. Its second `add()` argument is a key and `get()` resolves that key.
+- `Group` and `Hierarchical` also extend `Collection`, but their overrides retain the keyed collection model while adding type conversion or parent/label relationships.
 
-The signatures are compatible, but the behavioral meaning is not. A consumer accepting `Collection` cannot safely assume that the second argument to `add()` has the same meaning on every subtype. `HandlerCollection::get()` also returns an array of matching handlers, while `BehaviorCollection::get()` returns one nullable behavior; both differ from the base collection's keyed lookup.
+The commonality is real: ordered storage, iteration, contents, and mutation mechanics. The differences are also real: registry identity, duplicate policy, priority, and lookup cardinality. The inheritance therefore appears to be reuse of a concrete storage mechanism, not a claim that all specialized registries are interchangeable as keyed collections.
 
-**Direction:** Treat this as a genuine Liskov/substitutability concern, not merely naming style. Preserve specialized collection behavior, but consider composition over inheritance or narrower collection contracts for behavior/handler registries. Any correction must retain the existing useful collection mechanics and be covered by contract tests.
+There is still a contract seam worth making explicit. `BehaviorCollection` and `HandlerCollection` inherit `ICollection` through `Collection`, although their `get()` and `add()` semantics do not fully match the keyed-label description in `ICollection`. This matters most to consumers that accept an `ICollection` and expect key-addressed behavior. It does not, by itself, prove that the specialized classes should be rewritten using composition.
 
+**Direction:** Preserve the domain-specific registry semantics. First map actual consumers of `ICollection` and the specialized registry types, and identify whether any consumer relies on keyed lookup or the second `add()` argument. If the shared contract is only used for genuinely common operations such as `contents()`, `add()`, or `remove()`, clarify that capability boundary rather than forcing registry semantics into `Collection`. If consumers need keyed semantics, keep that contract on the general collection family and give registries a narrower or distinct contract only where the code demonstrates that need. Do not replace inheritance merely to satisfy a generic preference for composition.
 ### 5. Behavioral contracts need signature and dependency review
 
 `IDispatcher` describes registration, dispatch, and relay-like behavior, but currently requires the legacy `echo()` method while the implementation has `relay()` as the clearer operation and retains `echo()` as a compatibility alias.
