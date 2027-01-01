@@ -26,9 +26,9 @@ final class FileSystemResolverTest extends TestCase
                 },
                 static function () use ($path): Statement {
                     return new Statement([
-                        'subject' => $path,
+                        'primary' => $path,
                         'predicate' => 'is',
-                        'object' => is_file($path),
+                        'focus' => is_file($path),
                         'modality' => 'assertion',
                     ]);
                 },
@@ -36,9 +36,9 @@ final class FileSystemResolverTest extends TestCase
             );
 
             $operation->addExpectation(new Statement([
-                'subject' => $path,
+                'primary' => $path,
                 'predicate' => 'is',
-                'object' => true,
+                'focus' => true,
                 'modality' => 'expectation',
             ]));
 
@@ -70,18 +70,18 @@ final class FileSystemResolverTest extends TestCase
                 static fn (Macro $macro): string|false => file_get_contents($macro->operations()[0]['resource']),
                 static function (string|false $result) use ($path): Statement {
                     return new Statement([
-                        'subject' => $path,
+                        'primary' => $path,
                         'predicate' => 'contents',
-                        'object' => $result,
+                        'focus' => $result,
                         'modality' => 'assertion',
                     ]);
                 },
                 new FileSystemResolver()
             );
             $operation->addExpectation(new Statement([
-                'subject' => $path,
+                'primary' => $path,
                 'predicate' => 'contents',
-                'object' => 'report',
+                'focus' => 'report',
                 'modality' => 'expectation',
             ]));
 
@@ -109,18 +109,18 @@ final class FileSystemResolverTest extends TestCase
                 ) !== false,
                 static function () use ($path): Statement {
                     return new Statement([
-                        'subject' => $path,
+                        'primary' => $path,
                         'predicate' => 'contents',
-                        'object' => file_get_contents($path),
+                        'focus' => file_get_contents($path),
                         'modality' => 'assertion',
                     ]);
                 },
                 new FileSystemResolver()
             );
             $operation->addExpectation(new Statement([
-                'subject' => $path,
+                'primary' => $path,
                 'predicate' => 'contents',
-                'object' => 'updated',
+                'focus' => 'updated',
                 'modality' => 'expectation',
             ]));
 
@@ -149,18 +149,18 @@ final class FileSystemResolverTest extends TestCase
                     }
 
                     return new Statement([
-                        'subject' => $path,
+                        'primary' => $path,
                         'predicate' => 'exists',
-                        'object' => file_exists($path),
+                        'focus' => file_exists($path),
                         'modality' => 'assertion',
                     ]);
                 },
                 new FileSystemResolver()
             );
             $operation->addExpectation(new Statement([
-                'subject' => $path,
+                'primary' => $path,
                 'predicate' => 'exists',
-                'object' => false,
+                'focus' => false,
                 'modality' => 'expectation',
             ]));
 
@@ -177,9 +177,9 @@ final class FileSystemResolverTest extends TestCase
         $resolver = new FileSystemResolver();
         $resolution = $resolver->resolve([
             'expectations' => [new Statement([
-                'subject' => '/tmp/report.txt',
+                'primary' => '/tmp/report.txt',
                 'predicate' => 'is',
-                'object' => true,
+                'focus' => true,
                 'modality' => 'expectation',
             ])],
             'observations' => [],
@@ -195,15 +195,15 @@ final class FileSystemResolverTest extends TestCase
         $path = '/tmp/report.txt';
         $resolution = (new FileSystemResolver())->resolve([
             'expectations' => [new Statement([
-                'subject' => $path,
+                'primary' => $path,
                 'predicate' => 'is',
-                'object' => true,
+                'focus' => true,
                 'modality' => 'expectation',
             ])],
             'observations' => [new Statement([
-                'subject' => $path,
+                'primary' => $path,
                 'predicate' => 'is',
-                'object' => false,
+                'focus' => false,
                 'modality' => 'assertion',
             ])],
         ]);
@@ -218,9 +218,9 @@ final class FileSystemResolverTest extends TestCase
         $resolution = (new FileSystemResolver())->resolve([
             'expectations' => [],
             'observations' => [new Statement([
-                'subject' => '/tmp/report.txt',
+                'primary' => '/tmp/report.txt',
                 'predicate' => 'is',
-                'object' => true,
+                'focus' => true,
                 'modality' => 'assertion',
             ])],
         ]);
