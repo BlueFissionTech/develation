@@ -252,7 +252,7 @@ $metrics = Table::render(
     ['title' => 'LIVE OBSERVATIONS', 'showTitle' => true, 'padding' => 1]
 );
 
-$meterText = 'Strain / configured PHP memory limit: ' . $utilizationValue;
+$meterText = 'PHP LIMIT ' . $utilizationValue;
 if ($utilization !== null) {
     $meter = new Meter(100, 28, 0, null, null, null, [
         'colors' => [
@@ -270,10 +270,10 @@ if ($utilization !== null) {
 }
 
 $response = match ($state) {
-    'RISK' => 'reduce allocation / pause nonessential work',
-    'WARNING' => 'inspect allocation trend',
+    'RISK' => 'pause nonessential work',
+    'WARNING' => 'inspect memory trend',
     'NOMINAL' => 'continue observation',
-    default => 'collect a usable capacity measurement',
+    default => 'check capacity source',
 };
 
 $stateText = match ($state) {
@@ -290,7 +290,7 @@ $monitorPanel = new Panel(
         'RISK      ' . $stateText . '  (local thresholds: 70% warning / 90% risk)',
         'FLOW      ' . $flowDirection . '  ' . $flowValue,
         'RESPONSE  ' . $response,
-        'CONTROL   operator-only; no automatic actuation',
+        'CONTROL   operator-only',
     ]),
     ['title' => 'DETERMINISTIC RESOURCE MONITOR', 'padding' => 1]
 );
