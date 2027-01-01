@@ -1,16 +1,16 @@
 <?php
 
-namespace BlueFission\\Tests\\Behavioral;
+namespace BlueFission\Tests\Behavioral;
 
-use BlueFission\\Behavioral\\Behaves;
-use BlueFission\\Behavioral\\Dispatches;
-use BlueFission\\Behavioral\\IDispatcher;
-use BlueFission\\Behavioral\\Behaviors\\Event;
-use BlueFission\\Behavioral\\Behaviors\\Handler;
-use BlueFission\\Behavioral\\Behaviors\\HandlerCollection;
-use BlueFission\\Behavioral\\Behaviors\\Meta;
+use BlueFission\Behavioral\Behaves;
+use BlueFission\Behavioral\Dispatches;
+use BlueFission\Behavioral\IDispatcher;
+use BlueFission\Behavioral\Behaviors\Event;
+use BlueFission\Behavioral\Behaviors\Handler;
+use BlueFission\Behavioral\Behaviors\HandlerCollection;
+use BlueFission\Behavioral\Behaviors\Meta;
 
-class DispatcherLifecycleTest extends \\PHPUnit\\Framework\\TestCase
+class DispatcherLifecycleTest extends \PHPUnit\Framework\TestCase
 {
     public function testDispatcherInitializationNotificationFailureIsAtMostOnce(): void
     {
@@ -18,7 +18,7 @@ class DispatcherLifecycleTest extends \\PHPUnit\\Framework\\TestCase
         $handlers = new HandlerCollection();
         $handlers->add(new Handler(new Event(Event::INITIALIZED), function () use (&$attempts): void {
             $attempts++;
-            throw new \\RuntimeException('Initialization observer failed.');
+            throw new \RuntimeException('Initialization observer failed.');
         }));
 
         $dispatcher = new class implements IDispatcher {
@@ -28,7 +28,7 @@ class DispatcherLifecycleTest extends \\PHPUnit\\Framework\\TestCase
         try {
             $dispatcher->initializeDispatches($handlers);
             $this->fail('The initialization observer exception should propagate.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertSame('Initialization observer failed.', $exception->getMessage());
         }
 
@@ -52,10 +52,10 @@ class DispatcherLifecycleTest extends \\PHPUnit\\Framework\\TestCase
         $handlers = new HandlerCollection();
 
         $handlers->add(new Handler(new Event(Event::INITIALIZED), function ($behavior, $args) use (&$metadata): void {
-            $metadata['initialized'] = $args[0] ?? null;
+            $metadata['initialized'] = $args instanceof Meta ? $args : null;
         }));
         $handlers->add(new Handler(new Event(Event::FINALIZED), function ($behavior, $args) use (&$metadata): void {
-            $metadata['finalized'] = $args[0] ?? null;
+            $metadata['finalized'] = $args instanceof Meta ? $args : null;
         }));
 
         $dispatcher = new class implements IDispatcher {
@@ -79,15 +79,13 @@ class DispatcherLifecycleTest extends \\PHPUnit\\Framework\\TestCase
         $handlers = new HandlerCollection();
 
         $handlers->add(new Handler(new Event(Event::INITIALIZED), function ($behavior, $args) use (&$metadata): void {
-            $meta = $args[0] ?? null;
-            if ($meta instanceof Meta) {
-                $metadata['initialized'][] = $meta->data['capability'] ?? null;
+            if ($args instanceof Meta) {
+                $metadata['initialized'][] = $args->data['capability'] ?? null;
             }
         }));
         $handlers->add(new Handler(new Event(Event::FINALIZED), function ($behavior, $args) use (&$metadata): void {
-            $meta = $args[0] ?? null;
-            if ($meta instanceof Meta) {
-                $metadata['finalized'][] = $meta->data['capability'] ?? null;
+            if ($args instanceof Meta) {
+                $metadata['finalized'][] = $args->data['capability'] ?? null;
             }
         }));
 
