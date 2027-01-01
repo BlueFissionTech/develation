@@ -1,6 +1,6 @@
 <?php
 
-namespace BlueFission\\Semantics;
+namespace BlueFission\Semantics;
 
 /**
  * Verbal predicates used to express what a statement says about its subject.
