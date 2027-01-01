@@ -343,19 +343,29 @@ $statusBar = (new StatusBar())
     ->set('ACTION', match ($state) { 'RISK' => 'REDUCE', 'WARNING' => 'INSPECT', 'NOMINAL' => 'OBSERVE', default => 'UNRATED' })
     ->set('PROBE', $probeStatus);
 
-$body = implode(PHP_EOL . PHP_EOL, [
-    $console->styled('COORDINATED REALISM // LOCAL SYSTEM DISPLAY', 'accent'),
+$leftColumn = implode(PHP_EOL . PHP_EOL, [
     $metrics,
     $filesystemTable,
     $monitorPanel->render(),
-    $signalPanel->render(),
+]);
+$rightColumn = implode(PHP_EOL . PHP_EOL, [
     $graphPanel->render(),
-    'PROCESS PROBE  ' . ($probeOutput !== '' ? strtok($probeOutput, "\r\n") : 'No output captured.'),
-    $statusBar->render(),
+    $signalPanel->render(),
 ]);
 
 $width = max(58, min(104, Draw::$screenWidth > 0 ? Draw::$screenWidth - 2 : 82));
 $height = max(24, min(38, Draw::$screenHeight > 0 ? Draw::$screenHeight - 2 : 30));
+$dashboard = $width >= 104
+    ? terminalSideBySide($leftColumn, $rightColumn, 2)
+    : implode(PHP_EOL . PHP_EOL, [$leftColumn, $rightColumn]);
+
+$body = implode(PHP_EOL, [
+    $console->styled('COORDINATED REALISM // LOCAL SYSTEM DISPLAY', 'accent'),
+    $dashboard,
+    'PROCESS PROBE  ' . ($probeOutput !== '' ? strtok($probeOutput, "\r\n") : 'No output captured.') . '  [' . $probeStatus . ']',
+    $statusBar->render(),
+]);
+
 $screen = new Screen();
 $viewer = new Viewer(
     1,
