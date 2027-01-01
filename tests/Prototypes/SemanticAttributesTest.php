@@ -33,6 +33,9 @@ final class SemanticAttributesTest extends TestCase
     public function testPrototypeClassificationsCanBeAppliedToMembers(): void
     {
         $reflection = new ReflectionClass(SemanticAttributeFixture::class);
+        $classTags = $reflection->getAttributes(PrototypeTag::class);
+        $this->assertCount(1, $classTags);
+        $this->assertSame(Classification::NODE, $classTags[0]->newInstance()->classification);
 
         $property = $reflection->getProperty('boundary');
         $propertyTags = $property->getAttributes(PrototypeTag::class);
@@ -80,6 +83,7 @@ final class SemanticAttributesTest extends TestCase
     }
 }
 
+#[PrototypeTag(Classification::NODE)]
 final class SemanticAttributeFixture
 {
     #[PrototypeTag(Classification::BOUNDARY)]
