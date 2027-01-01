@@ -151,9 +151,17 @@ try {
         'include_directories' => true,
         'include_hidden' => false,
     ]);
-    $disk->deactivate();
+    $mountedItems = is_array($mountedItems) ? $mountedItems : iterator_to_array($mountedItems);
 } catch (Throwable $exception) {
     $mountLabel = 'mount unavailable: ' . $exception->getMessage();
+} finally {
+    if ($disk instanceof Disk) {
+        try {
+            $disk->deactivate();
+        } catch (Throwable) {
+            // The projection is read-only; a failed close must not hide the view.
+        }
+    }
 }
 
 $plot = new RasterCanvas(36, 6, true);
@@ -182,7 +190,7 @@ for ($x = 1; $x <= $plot->pixelWidth(); $x++) {
 }
 
 $filesystemRows = [];
-foreach (array_slice(is_array($mountedItems) ? $mountedItems : iterator_to_array($mountedItems), 0, 8, true) as $item) {
+foreach (array_slice($mountedItems, 0, 8, true) as $item) {
     $payload = is_array($item['payload'] ?? null) ? $item['payload'] : [];
     $size = $payload['size'] ?? null;
     $filesystemRows[] = [
@@ -281,7 +289,7 @@ $graph
         'height' => 4,
         'border' => 'dashed',
         'color' => 'magenta',
-        'content' => ['DISK MOUNT', count(is_array($mountedItems) ? $mountedItems : iterator_to_array($mountedItems)) . ' entries'],
+        'content' => ['DISK MOUNT', count($mountedItems) . ' entries'],
     ])
     ->connect('system', 'process', 'single', ['label' => 'starts', 'color' => 'gray'])
     ->connect('machine', 'system', 'dashed', ['label' => 'delegates probes', 'color' => 'gray', 'dim' => true])
