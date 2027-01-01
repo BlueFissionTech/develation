@@ -4,7 +4,7 @@
 
 The CLI is the first concrete projection of Develation's information and interaction model. It is not merely a text interface. It provides a constrained, deterministic spatial representation of the same domains, regions, boundaries, processes, actors, assets, links, flows, states, loads, strains, and risks that higher-level interfaces may later project.
 
-A GUI should extend this visual grammar rather than invent a separate one. Reactor can render a higher-definition interpretation of the same semantic scene: the terminal remains the compact reference projection, while the GUI adds resolution, depth, animation, and interaction without changing the represented relationships.
+A future GUI should extend this visual grammar rather than invent a separate one. Reactor is a separate repository and remains deferred until the CLI and prototype contracts are mature; the terminal is the compact reference projection, while a later GUI can add resolution, depth, animation, and interaction without changing represented relationships.
 
 This is a representation convention, not a requirement to introduce an AI, Automata, or simulation dependency. Initial monitors and feedback loops can remain procedural and deterministic.
 
@@ -105,3 +105,8 @@ The intended monitor can be built in small deterministic increments:
 7. Introduce persistence, history, and more advanced control only when the use case requires them.
 
 No AI or Automata layer is necessary for these steps. The first goal is a trustworthy, legible instrument panel whose measurements, transformations, and control decisions can all be inspected.
+
+
+## Visualization gap register
+
+Potential missing capabilities are tracked separately in [CLI Visualization Gap Register](cli-visualization-gap-register.md). The current priority is to validate those gaps against the mounted filesystem view, process/PID view, and deterministic system monitor before implementing additional primitives. The system display's measurement semantics and limitations are documented in [CLI System Display and Deterministic Monitor](cli-system-display-monitor.md).
