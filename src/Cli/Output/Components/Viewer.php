@@ -21,6 +21,8 @@ class Viewer implements IDrawable, IDispatcher, IObj
     use Traits\CanResize;
     use Traits\CanMove;
 
+    protected array $_panelConfig = [];
+
     public function __construct(int $x = 0, int $y = 0, int $width = 150, int $height = 10, string $content = '', int $zIndex = 0, bool $overflow = false, bool $responsive = false, array $panelConfig = [])
     {
         $this->initializeDispatches();
