@@ -91,13 +91,12 @@ A notification handler exception during dispatcher initialization can therefore 
 
 ## Regression coverage
 
-The existing dispatcher test suite already covers explicit, idempotent dispatcher finalization. The terminal composition regression now exercises Container construction and styled child composition. The reported full suite is green.
+The existing dispatcher test suite covers explicit, idempotent dispatcher finalization. `DispatcherLifecycleTest` now adds focused coverage for:
+- initialization notification failure, propagation, and the at-most-once retry contract;
+- dispatcher initialization/finalization metadata;
+- the distinct `behaves` and `dispatches` lifecycle notifications emitted by a composed behavioral host.
 
-Future lifecycle changes should add focused tests for the exact contract being changed, particularly:
-- initialization notification failure and retry behavior;
-- behavioral-versus-dispatcher lifecycle event metadata;
-- subclass `init()` hooks that must run before property initialization;
-- explicit finalization ownership for resource-bearing objects.
+The terminal composition regression exercises Container construction and styled child composition. The full suite was green before these new lifecycle tests were added; the new focused tests and full suite must now be run locally.
 
 Do not add automatic destructor-based finalization without a demonstrated ownership requirement. Resource-bearing classes should retain explicit, deterministic shutdown paths.
 
@@ -111,3 +110,10 @@ Keep the current capability split:
 - Concrete hosts own initialization order and explicit shutdown.
 
 The audit does not justify merging these capabilities or making every property-bearing object behavioral by default.
+
+
+## Follow-up lifecycle verification
+
+The notification-failure test deliberately preserves the current policy: dispatcher collections are initialized before observers are notified. If an observer throws, the exception propagates, but the dispatcher remains initialized and a subsequent initialization call does not retry the notification. The capability remains usable. This is an at-most-once notification contract, not an all-or-nothing initialization transaction.
+
+The metadata tests establish that lifecycle event names are shared across capability layers while `Meta.data.capability` identifies the layer. Consumers that subscribe to `INITIALIZED` or `FINALIZED` on a composed host may receive both events and should discriminate by metadata when that distinction matters.
