@@ -247,6 +247,13 @@ if ($utilization !== null) {
     $meterText .= PHP_EOL . 'No finite memory_limit is configured; strain is not calculated.';
 }
 
+$response = match ($state) {
+    'RISK' => 'reduce allocation / pause nonessential work',
+    'WARNING' => 'inspect allocation trend',
+    'NOMINAL' => 'continue observation',
+    default => 'collect a usable capacity measurement',
+};
+
 $stateText = match ($state) {
     'RISK' => $console->styled('RISK', 'risk'),
     'WARNING' => $console->styled('WARNING', 'warning'),
@@ -260,6 +267,7 @@ $monitorPanel = new Panel(
         'STRAIN    ' . $meterText,
         'RISK      ' . $stateText . '  (local thresholds: 70% warning / 90% risk)',
         'FLOW      ' . $flowDirection . '  ' . $flowValue,
+        'RESPONSE  ' . $response . '  (operator feedback; no automatic actuation)',
     ]),
     ['title' => 'DETERMINISTIC RESOURCE MONITOR', 'padding' => 1]
 );
@@ -314,6 +322,7 @@ $statusBar = (new StatusBar())
     ->set('MODE', 'OBSERVE')
     ->set('STATE', $state)
     ->set('FLOW', $flowDirection)
+    ->set('ACTION', $response)
     ->set('PROBE', $probeStatus);
 
 $body = implode(PHP_EOL . PHP_EOL, [
