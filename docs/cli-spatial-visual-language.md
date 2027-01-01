@@ -40,12 +40,12 @@ These terms should remain composable. A mounted storage view can expose regions 
 | Cluster and precedence | Node proximity, nested panels, z/layer order |
 | Load, strain, risk | Meter or battery-style indicator |
 | Lifecycle and expected outcome | Progress bar or state label |
-| Continuous or snapshotted activity | Line chart, bar chart, braille canvas |
+| Continuous or snapshotted activity | Line chart, bar chart, raster canvas |
 | Trace and history | Timeline, dimmed layer, retained chart series |
 | Flow and transfer | Directional connection and movement across regions |
 | Access and constraint | Boundary, blocked link, warning/alert treatment |
 
-The existing Canvas remains a general character-cell drawing surface. BrailleCanvas is a higher-density raster projection intended primarily for charts and pointillized signal displays. NodeGraph provides a simple orthogonal graph that can be embedded in the existing Panel.
+The existing Canvas remains a general character-cell drawing surface. RasterCanvas is a higher-density raster projection intended primarily for charts and pointillized signal displays. NodeGraph provides a simple orthogonal graph that can be embedded in the existing Panel.
 
 ## Component composition
 
@@ -53,9 +53,9 @@ Drawable children are composited by visible terminal columns rather than raw byt
 
 The composition path is intended for terminal styling and visible text. It does not turn cursor-control sequences into layout primitives; component position and size remain the source of spatial placement.
 
-## BrailleCanvas
+## RasterCanvas
 
-A terminal cell represents a 2-by-4 dot matrix. The canvas accepts pixel coordinates, composes named layers, and packs the final dot mask into Unicode Braille.
+A terminal cell represents a 2-by-4 dot matrix. RasterCanvas accepts pixel coordinates, composes named layers, and packs the final dot mask into Unicode Braille.
 
 - Pixel coordinates are 1-based.
 - Layers have explicit z-order and opacity.
@@ -66,6 +66,12 @@ A terminal cell represents a 2-by-4 dot matrix. The canvas accepts pixel coordin
 - drawPixels() and pixelSink() provide a simple pixel-ingress boundary for downstream bitmap or video adapters. Image decoding and video playback are intentionally outside this library component.
 
 The canvas is suitable for compact line charts, histograms, bars, and low-resolution image projections. More sophisticated interpolation, temporal decay curves, and image/video adapters can be layered on later without changing the basic pixel contract.
+
+## Statement grammar
+
+Statements use one canonical grammatical vocabulary: `Primary`, `Focus`, and `Referent`. The earlier `subject` and `object` names are not aliases and are not interpreted as canonical fields. `Type` is optional. A complete statement may use `Primary + Predicate`, or a relational substatement may use `Primary + Relator + Referent` without a predicate or type.
+
+Two grammatical extensions are intentionally documented but deferred: **Properties** will express adjectival qualities of `Primary` and `Focus`; **Qualifiers** will express adverbial qualification of a `Predicate`. They should be introduced when a concrete application establishes the required data shape and behavior, rather than pre-emptively adding generic fields.
 
 ## NodeGraph
 
