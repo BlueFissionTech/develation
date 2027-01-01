@@ -158,3 +158,55 @@ Current examples show both good and weaker patterns:
 This audit does not propose a new universal information model, replace the current value-object family, or flatten provider-specific APIs. It does not assume every information-bearing object should be an `Obj`, every value should be behavioral, or every provider should expose the same operations.
 
 The goal is a library where abstractions make complex concrete designs easier to build and extend—not a library where every concrete design has to conform to an abstraction that is broader than its actual responsibility.
+
+
+## Downstream consumer evidence — collection contracts
+
+The review was extended beyond Develation to the named ecosystem consumers. The repositories were inspected at their current default branches; where code search returned no indexed matches, that absence is not treated as proof that a repository has no collection usage.
+
+### Automata
+
+Automata provides the clearest evidence for the intended specialized-collection pattern:
+
+- `OrganizedCollection` extends Develation's `Collection`, explicitly implements `ICollection`, and delegates weighted storage/ranking to Chronicler's `WeightedCollection`.
+- It preserves keyed operations (`get`, `has`, `add`, `remove`, `clear`) while adding weight, decay, sorting, statistics, and synchronized collection contents.
+- `OrganizedBehaviorCollection` specializes the same mechanism with behavior-name identity and duplicate prevention.
+- `OrganizedHandlerCollection` specializes it with priority assignment and behavior-name lookup returning multiple handlers.
+
+This is important counter-evidence to a simplistic "subclasses must preserve every base semantic" conclusion. The ecosystem deliberately builds domain-specific registries on top of the collection substrate. The specialized classes retain useful collection storage and traversal while adding a domain-facing lookup model. The boundary is not perfectly substitutable for every keyed operation, but it is also not accidental inheritance.
+
+The newer Chronicler `WeightedCollection` is injected into `OrganizedCollection` and owns the ranking data. This is a good example of the ecosystem's actual style: inheritance for the collection-facing surface, composition for a distinct algorithmic/storage responsibility.
+
+### BlueCore
+
+BlueCore uses `Collection` directly for application plans, migration histories, installation stages, model data, and other internal ordered/keyed data transformations. These usages commonly construct a concrete `Collection` locally and chain operations such as `map`, `filter`, `sort`, and `toArray`. They do not establish a need for every such consumer to accept `ICollection`.
+
+One consumer does accept `ICollection`: `AddOnManager` checks `$records instanceof ICollection` and then calls `$records->toArray(true)`. However, `toArray()` is not declared by `ICollection`. The concrete `Collection` implementation provides it, but the interface does not guarantee it. This is a real contract mismatch at a consumer boundary: the code narrows by one interface and then assumes a method outside that interface.
+
+This is stronger evidence for clarifying the interface's guaranteed operations than the mere existence of specialized subclasses. The appropriate repair may be to use the method actually promised by `ICollection` (for example, `contents()`) or to declare a distinct conversion capability if array conversion is genuinely part of the intended contract. The decision should preserve the semantics of the records being normalized; it should not be made solely to align method names.
+
+### Chronicler, Synematic, Presence, and Opus
+
+The current repository metadata confirms Chronicler and Synematic depend on Develation, while Opus builds on BlueCore and the wider package ecosystem. Searches for direct `ICollection` references in Chronicler, Synematic, Presence, and Opus did not return indexed source matches. Opus's standards explicitly distinguish `Arr` for array/path operations from `Collection` for collection semantics and object lists, which supports retaining the concrete collection abstraction where it fits.
+
+Search indexing is incomplete for some repositories, including private repositories. Therefore these results are not a complete inventory of all runtime collection consumers. They are sufficient to establish that:
+- Automata deliberately extends and specializes the collection model.
+- BlueCore mostly consumes concrete `Collection` operations and exposes one identifiable interface/method mismatch.
+- Opus's own standards already articulate a domain distinction between array values and collection objects.
+- No evidence currently justifies replacing the collection hierarchy wholesale or adding a generic collection abstraction above it.
+
+### Revised collection conclusion
+
+Do not remove `BehaviorCollection` or `HandlerCollection` inheritance merely because their registry lookup differs from keyed dictionary lookup. Their domain semantics are deliberate and have a direct analogue in Automata.
+
+The next implementation-level target is narrower: audit every place that accepts `ICollection` and verify that it only calls methods declared by that contract. Separately document which specialized collection methods intentionally redefine the meaning of `get()` and `add()`. If a consumer needs only traversal or conversion, it should depend on that actual capability rather than infer it from a broader collection name.
+
+No collection production API change is recommended from this evidence alone.
+
+## DevElation hook clarification
+
+`DevElation::apply(null, $value)` is not merely a static global shortcut around a factory. When hooks are active, it generates a caller-scoped hook name from the calling class and method, allowing a specific mechanism to be customized without requiring every caller to pass an explicit hook identifier. This is deliberately analogous to WordPress's dynamically named hooks and filters.
+
+For `ValFactory::make()`, the selected class is passed through this filter seam. The hook system is therefore part of the library's extensibility architecture, not an incidental workaround for static construction. It provides broad customization at mechanism boundaries while remaining inactive by default.
+
+This changes the earlier assessment: static factory calls routed through `DevElation::apply()` should not be classified as inherently non-injectable or unreplaceable. The correct audit question is whether the generated hook boundary is sufficiently precise, discoverable, deterministic, and testable for the intended customization. A separate injectable factory should be considered only for a distinct requirement—such as independent per-instance policies or concurrent isolated construction contexts—not as a replacement for the existing global hook model.
